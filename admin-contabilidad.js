@@ -721,6 +721,12 @@
     function imprimir() { document.body.classList.add('acc-printing'); window.print(); setTimeout(() => document.body.classList.remove('acc-printing'), 500); }
 
     // ---------- Ingresos
+    function openOtherIncome() {
+        return showBookIncomeForm({
+            fecha: today(), cliente: '', servicio: '', categoria: 'Otro ingreso', metodo: '', monto: null, libro: 'LLC', nota: '',
+        });
+    }
+
     async function editBookIncome(id) {
         if (!db) await open();
         if (db) return editIncome('inc:' + id);
@@ -730,16 +736,23 @@
         const income = db.ingresos.find(row => row.id === id);
         if (!income || income.anulado) return;
         if (income.tabla === 'payments') return editPayment(income.pid);
+        return showBookIncomeForm(income, id.slice(4));
+    }
+
+    function showBookIncomeForm(income, id) {
+        if ($('acc-income-dialog')) return;
+        const creating = !id;
         const dialog = document.createElement('dialog');
+        dialog.id = 'acc-income-dialog';
         dialog.className = 'acc';
         dialog.innerHTML = `<form class="p-5 space-y-3">
-          <h3 class="text-xl">Editar ingreso del libro</h3>
+          <h3 class="text-xl">${creating ? 'Nuevo ingreso' : 'Editar ingreso del libro'}</h3>
           <div class="grid grid-cols-2 gap-3">
-            <label>Fecha<input name="received_on" type="date"></label>
-            <label>Monto ($)<input name="amount" type="number" min="-99999999.99" max="99999999.99" step="0.01"></label>
-            <label>Cliente<input name="client" required></label>
-            <label>Servicio<input name="service"></label>
-            <label>Categoría<input name="category"></label>
+            <label>Fecha<input name="received_on" type="date" ${creating ? 'required' : ''}></label>
+            <label>Monto ($)<input name="amount" type="number" min="${creating ? '0.01' : '-99999999.99'}" max="99999999.99" step="0.01" ${creating ? 'required' : ''}></label>
+            <label>${creating ? 'Quién pagó o de dónde viene' : 'Cliente u origen'}<input name="client" required></label>
+            <label>Concepto<input name="service" ${creating ? 'required' : ''}></label>
+            ${creating ? '<input name="category" type="hidden">' : '<label>Categoría<input name="category"></label>'}
             <label>Método<input name="method"></label>
           </div>
           <label>Libro<select name="ledger"></select></label>
@@ -758,15 +771,18 @@
             const button = form.querySelector('button:last-child');
             if (button.disabled) return;
             const row = Object.fromEntries(Object.keys(initial).map(key => [key, fields[key].value.trim() || null]));
-            if (!row.client) { alert('Escribe el nombre del cliente.'); return; }
+            if (!row.client || creating && !row.service) { alert('Indica el origen y el concepto del ingreso.'); return; }
             row.amount = row.amount == null ? null : Number(row.amount);
             button.disabled = true;
             try {
-                const { error } = await _supabase.from('acct_income').update(row).eq('id', id.slice(4)).is('deleted_at', null).select('id').single();
+                const table = _supabase.from('acct_income');
+                const { error } = creating
+                    ? await table.insert({ ...row, source: 'admin', created_by: await userId() })
+                    : await table.update(row).eq('id', id).is('deleted_at', null).select('id').single();
                 if (error) { alert('No se pudo guardar el ingreso: ' + error.message); return; }
                 dialog.close();
-                await Promise.all([refresh(), refreshPayIncomeIfOpen(row.received_on)]);
-                toast('Ingreso actualizado.');
+                await Promise.all([db && refresh(), refreshPayIncomeIfOpen(row.received_on)]);
+                toast(creating ? 'Ingreso registrado.' : 'Ingreso actualizado.');
             } finally { button.disabled = false; }
         };
         document.body.append(dialog);
@@ -1236,6 +1252,6 @@
         openIphone();
     }
 
-    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, delMov, verEstado, imprimir, editBookIncome,
+    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
         guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet };
 })();
