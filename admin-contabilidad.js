@@ -7,8 +7,11 @@
     'use strict';
     const SOCIOS = ['Freddy', 'Samuel'];
     const ESTADOS = ['Pendiente', 'Parcial', 'Reembolsado', 'Aportado como capital', 'No aplica (pagó la LLC)', 'Sin dato'];
-    const FUND_SOURCES = ['Capital aportado', 'Fondos de operación', 'Ganancias reservadas', 'Otro'];
-    const PAGADORES = ['LLC', 'Freddy', 'Samuel', 'Ambos (50/50)', 'Otra persona', 'Sin dato'];
+    const DEBT_STATES = ['Deuda pendiente', 'Deuda pagada parcialmente', 'Deuda pagada'];
+    const ALLOCATION_TYPES = ['Pago de tarjeta LLC', 'Pago de otra deuda', 'Reembolso a socio'];
+    const FUND_SOURCES = ['Capital aportado', 'Ingresos de la LLC', 'Fondos de operación', 'Ganancias reservadas', 'Otro'];
+    const PAGADORES = ['LLC', 'Freddy LLC', 'Samuel LLC', 'Freddy', 'Samuel', 'Ambos (50/50)', 'Otra persona', 'Sin dato'];
+    const FIXED_PAYERS = PAGADORES.slice(0, 6);
     const LIBROS = ['LLC', 'NJ (fuera de la LLC)', 'Revisar'];
     const CUENTAS = ['Chase Ink Business', 'Amex Business', 'Débito Chase Business', 'Cuenta LLC (Zelle/cheque)', 'Tarjeta Chase', 'BofA Mastercard',
         'BofA Travel', 'Visa (sin identificar)', 'Tarjeta personal', 'Zelle / transferencia personal', 'Efectivo', 'Cheque', 'Sin dato'];
@@ -39,8 +42,11 @@
     const SHARE = s => s === 'Freddy' ? Number(db.cfg.share_freddy) : Number(db.cfg.share_samuel);
     const catTipo = c => (db.categorias.find(x => x.name === c) || {}).kind || 'Revisar';
     const refundRecorded = status => status === 'Reembolsado' || status === 'Parcial';
-    const refundAmount = g => g.estado === 'Reembolsado' ? g.monto : g.monto_reembolsado || 0;
-    const reembolsable = g => g.libro === 'LLC' && (g.estado === 'Pendiente' || refundRecorded(g.estado)) && g.pagado_por !== 'LLC';
+    const isPartial = status => status === 'Parcial' || status === 'Deuda pagada parcialmente';
+    const paymentRecorded = status => refundRecorded(status) || DEBT_STATES.slice(1).includes(status);
+    const refundAmount = g => g.estado === 'Reembolsado' || g.estado === 'Deuda pagada' ? g.monto : g.monto_reembolsado || 0;
+    const companyPayer = payer => FIXED_PAYERS.slice(0, 3).includes(payer);
+    const reembolsable = g => g.libro === 'LLC' && (g.estado === 'Pendiente' || refundRecorded(g.estado)) && !companyPayer(g.pagado_por);
     const paidFrom = g => [g.metodo_pago, g.cuenta, g.pagado_por].filter(Boolean).join(' · ');
     const refundFrom = g => [g.reembolsado_desde, g.origen_fondos].filter(Boolean).join(' · ');
     const isCard = m => m === 'Tarjeta de crédito' || m === 'Tarjeta de débito';
@@ -94,7 +100,8 @@
                 monto: Number(e.amount), cuenta: e.account || '', pagado_por: e.paid_by, estado: e.reimb_status, fecha_reembolso: e.reimbursed_on, metodo_pago: e.payment_method, reembolsado_desde: e.reimbursed_from, origen_fondos: e.reimbursement_funds, monto_reembolsado: Number(e.reimbursed_amount || 0), nota: e.note || '',
                 receipt: e.receipt_path, source: e.source, fijo: !!e.recurring_id })),
             movimientos: mov.map(m => ({ id: m.id, fecha: m.moved_on, socio: m.partner, tipo: m.kind, monto: Number(m.amount), concepto: m.concept,
-                confirmado: m.confirmed, nota: (m.note || '').replace(' [libro]', '').replace('[libro]', '') })),
+                confirmado: m.confirmed, nota: (m.note || '').replace(' [libro]', '').replace('[libro]', ''),
+                destino: m.allocation_kind, asignado: Number(m.allocation_amount || 0), detalle: m.allocation_detail })),
             ingresos: [
                 ...inc.map(i => ({ id: 'inc:' + i.id, tabla: 'acct_income', fecha: i.received_on, cliente: i.client, servicio: i.service || '', categoria: i.category || '',
                     metodo: i.method || '', monto: i.amount == null ? null : Number(i.amount), impuesto: 0, recargo: 0, total: i.amount == null ? null : Number(i.amount),
@@ -116,6 +123,7 @@
                         metodo: PAY_LABEL[p.method] || p.method, monto: r2(servBase + prod), baseServ: servBase, baseProd: prod,
                         taxServ: Number(p.service_tax || 0) || (prod ? 0 : Number(p.tax || 0)), taxProd: Number(p.product_tax || 0), impuesto: Number(p.tax || 0),
                         recargo: Number(p.surcharge || 0), total: Number(p.total), comision: Number(p.processor_fee || 0), libro: p.ledger || 'LLC',
+                        original: p.original_total, ajuste: p.original_total == null ? 0 : r2(Number(p.total) - Number(p.original_total)),
                         nota: p.notes || '', anulado: !!p.voided_at, conciliado: !!p.reconciled_at };
                 }),
             ],
@@ -162,7 +170,7 @@
         const r = { mes: m, serv: 0, otros: 0, cv: 0, op: 0, act: 0, nod: 0, rev: 0 };
         db.ingresos.filter(i => !i.anulado && i.libro === 'LLC' && ym(i.fecha) === m).forEach(i => {
             if (i.categoria === 'Otro ingreso') r.otros += i.monto || 0; else r.serv += i.monto || 0;
-            r.otros += i.recargo || 0;
+            r.otros += (i.recargo || 0) + (i.ajuste || 0);
         });
         db.gastos.filter(g => g.libro === 'LLC' && ym(g.fecha) === m).forEach(g => {
             const t = catTipo(g.categoria), v = g.monto || 0;
@@ -285,7 +293,7 @@
     // ---------- Gastos
     const gf = { q: '', mes: '', pag: '', est: '', cat: '' };
     function badgeEstado(e) {
-        const c = { 'Pendiente': 'b-pendr', 'Parcial': 'b-pendr', 'Reembolsado': 'b-ok', 'Aportado como capital': 'b-cap', 'No aplica (pagó la LLC)': 'b-llc', 'Sin dato': 'b-sd' }[e] || 'b-llc';
+        const c = { 'Pendiente': 'b-pendr', 'Parcial': 'b-pendr', 'Reembolsado': 'b-ok', 'Aportado como capital': 'b-cap', 'No aplica (pagó la LLC)': 'b-llc', 'Sin dato': 'b-sd', 'Deuda pendiente': 'b-pendr', 'Deuda pagada parcialmente': 'b-pendr', 'Deuda pagada': 'b-ok' }[e] || 'b-llc';
         return `<span class="badge ${c}">${esc(e === 'No aplica (pagó la LLC)' ? 'Pagó la LLC' : e === 'Aportado como capital' ? 'Capital' : e)}</span>`;
     }
     function viewGastos(body) {
@@ -314,7 +322,7 @@
         }
         $('acc-gord').value = `${sortState.gastos.k}|${sortState.gastos.d}`;
         fill($('acc-gmes'), months().slice().reverse().map(m => ({ v: m, t: mesLabel(m) })), 'Todos');
-        fill($('acc-gpag'), PAGADORES, 'Todos'); fill($('acc-gest'), ESTADOS, 'Todos'); fill($('acc-gcat'), db.categorias.map(c => c.name), 'Todas');
+        fill($('acc-gpag'), PAGADORES, 'Todos'); fill($('acc-gest'), [...ESTADOS, ...DEBT_STATES], 'Todos'); fill($('acc-gcat'), db.categorias.map(c => c.name), 'Todas');
         $('acc-gq').value = gf.q; $('acc-gmes').value = gf.mes; $('acc-gpag').value = gf.pag; $('acc-gest').value = gf.est; $('acc-gcat').value = gf.cat;
         tablaGastos();
     }
@@ -324,15 +332,17 @@
         const list = sortList('gastos', db.gastos.filter(g => (!q || (g.descripcion + ' ' + g.proveedor).toLowerCase().includes(q)) && (!gf.mes || ym(g.fecha) === gf.mes)
             && (!gf.pag || g.pagado_por === gf.pag) && (!gf.est || g.estado === gf.est) && (!gf.cat || g.categoria === gf.cat)));
         visibles = list.map(g => g.id);
-        const total = list.reduce((s, g) => s + g.monto, 0), pend = list.filter(g => ['Pendiente', 'Parcial'].includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
-        $('acc-gsum').innerHTML = `<b>${list.length}</b> gastos · total <b>${money(total)}</b> · pendiente de reembolso <b>${money(pend)}</b>`;
-        $('acc-gtbl').innerHTML = `<thead><tr><th><input type="checkbox" onchange="Acc.selAll(this)" aria-label="Seleccionar todos"></th>${th('gastos', 'fecha', 'Fecha')}${th('gastos', 'descripcion', 'Descripción')}${th('gastos', 'categoria', 'Categoría')}${th('gastos', 'monto', 'Monto', 'num')}${th('gastos', 'pagado_por', 'Pagado desde')}${th('gastos', 'estado', 'Estado')}<th>Reembolsado desde</th><th></th></tr></thead><tbody>` +
+        const total = list.reduce((s, g) => s + g.monto, 0);
+        const pend = list.filter(g => reembolsable(g) && ['Pendiente', 'Parcial'].includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
+        const debt = list.filter(g => DEBT_STATES.slice(0, 2).includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
+        $('acc-gsum').innerHTML = `<b>${list.length}</b> gastos · total <b>${money(total)}</b> · pendiente de reembolso <b>${money(pend)}</b> · deuda pendiente de la LLC <b>${money(debt)}</b>`;
+        $('acc-gtbl').innerHTML = `<thead><tr><th><input type="checkbox" onchange="Acc.selAll(this)" aria-label="Seleccionar todos"></th>${th('gastos', 'fecha', 'Fecha')}${th('gastos', 'descripcion', 'Descripción')}${th('gastos', 'categoria', 'Categoría')}${th('gastos', 'monto', 'Monto', 'num')}${th('gastos', 'pagado_por', 'Pagado desde')}${th('gastos', 'estado', 'Estado')}<th>Origen de liquidación</th><th></th></tr></thead><tbody>` +
             list.map(g => `<tr><td><input type="checkbox" ${sel.has(g.id) ? 'checked' : ''} onchange="Acc.toggleSel('${g.id}', this.checked)" aria-label="Seleccionar"></td>
               <td class="whitespace-nowrap">${fdate(g.fecha)}</td>
               <td><div>${esc(g.descripcion)}${g.receipt ? ` <button class="text-[11px] text-[#B76E88] underline" onclick="Acc.verRecibo('${g.id}')">recibo</button>` : ''}</div><div class="text-[11px] opacity-60">${esc(g.proveedor)}${g.libro !== 'LLC' ? ` <span class="badge ${g.libro.startsWith('NJ') ? 'b-nj' : 'b-sd'}">${esc(g.libro.startsWith('NJ') ? 'NJ fuera' : g.libro)}</span>` : ''}${/jornada NJ/.test(g.nota) ? ' <span class="badge b-nj">viaje NJ</span>' : ''}${g.source === 'telefono' ? ' <span class="badge b-llc">teléfono</span>' : ''}${g.fijo ? ' <span class="badge b-cap">fijo</span>' : ''}</div></td>
               <td class="text-xs">${esc(g.categoria)}${g.categoria === 'Revisar' ? ' <span class="badge b-sd">revisar</span>' : ''}</td>
               <td class="num">${money(g.monto)}</td><td class="text-xs whitespace-nowrap">${esc(paidFrom(g))}</td>
-              <td>${badgeEstado(g.estado)}${g.estado === 'Parcial' ? ` <span class="text-xs">${money(refundAmount(g))}</span>` : ''}${g.fecha_reembolso ? `<div class="text-[10px] opacity-60 mt-1">${fdate(g.fecha_reembolso)}</div>` : ''}</td>
+              <td>${badgeEstado(g.estado)}${isPartial(g.estado) ? ` <span class="text-xs">${money(refundAmount(g))}</span>` : ''}${g.fecha_reembolso ? `<div class="text-[10px] opacity-60 mt-1">${fdate(g.fecha_reembolso)}</div>` : ''}</td>
               <td class="text-xs">${esc(refundFrom(g) || '—')}</td>
               <td><button class="text-xs text-[#B76E88] hover:underline" onclick="Acc.openGasto('${g.id}')">Editar</button></td></tr>`).join('') + '</tbody>';
         // Phone: one card per expense; tap to edit, the box selects it for the bulk actions.
@@ -344,7 +354,7 @@
                 <div class="flex justify-between gap-2"><p class="text-[15px] font-medium leading-snug break-words min-w-0">${esc(g.descripcion)}</p><p class="text-[15px] font-semibold whitespace-nowrap">${money(g.monto)}</p></div>
                 <p class="text-[12px] opacity-60 mt-0.5">${fdate(g.fecha)} · ${esc(corto(g.categoria))}${g.proveedor ? ' · ' + esc(g.proveedor) : ''}</p>
                 <div class="flex flex-wrap gap-1 mt-1.5 items-center"><span class="badge b-llc">${esc(paidFrom(g))}</span>${badgeEstado(g.estado)}${g.categoria === 'Revisar' ? '<span class="badge b-sd">revisar</span>' : ''}${g.libro !== 'LLC' ? '<span class="badge b-nj">NJ fuera</span>' : ''}${g.source === 'telefono' ? '<span class="badge b-llc">teléfono</span>' : ''}${g.fijo ? '<span class="badge b-cap">fijo</span>' : ''}${g.receipt ? `<button class="text-[12px] text-[#B76E88] underline" onclick="event.stopPropagation();Acc.verRecibo('${g.id}')">recibo</button>` : ''}</div>
-                ${refundRecorded(g.estado) ? `<p class="text-xs mt-1">Reembolso ${money(refundAmount(g))}${refundFrom(g) ? ' · ' + esc(refundFrom(g)) : ''}</p>` : ''}
+                ${paymentRecorded(g.estado) ? `<p class="text-xs mt-1">${refundRecorded(g.estado) ? 'Reembolso' : 'Pago de deuda'} ${money(refundAmount(g))}${refundFrom(g) ? ' · ' + esc(refundFrom(g)) : ''}</p>` : ''}
               </div></div>`).join('') +
             (list.length > gLimit ? `<button class="soft w-full" onclick="Acc.masGastos()">Ver ${Math.min(50, list.length - gLimit)} más</button>` : '') +
             (list.length ? '' : '<p class="text-sm opacity-60 text-center py-8">No hay gastos con estos filtros.</p>');
@@ -363,10 +373,10 @@
     function selAll(cb) { visibles.forEach(id => cb.checked ? sel.add(id) : sel.delete(id)); tablaGastos(); }
     async function bulkSet(estado) {
         const d = $('acc-bulkd').value || today();
-        const eligible = db.gastos.filter(g => sel.has(g.id) && g.pagado_por !== 'LLC' && !refundRecorded(g.estado));
+        const eligible = db.gastos.filter(g => sel.has(g.id) && reembolsable(g) && g.estado === 'Pendiente');
         const ids = eligible.map(g => g.id);
         if (!ids.length) { toast('La selección no incluye gastos de socios sin reembolso registrado.'); return; }
-        const { error } = await _supabase.from('acct_expenses').update({ reimb_status: estado, reimbursed_on: estado === 'Reembolsado' ? d : null }).in('id', ids).not('reimb_status', 'in', '(Parcial,Reembolsado)');
+        const { error } = await _supabase.from('acct_expenses').update({ reimb_status: estado, reimbursed_on: estado === 'Reembolsado' ? d : null }).in('id', ids).eq('reimb_status', 'Pendiente').in('paid_by', PAGADORES.slice(3));
         if (error) { alert('No se pudo guardar: ' + error.message); return; }
         sel.clear(); await refresh(); toast(estado === 'Reembolsado' ? `${ids.length} gastos marcados como reembolsados.` : `${ids.length} gastos pasaron a capital.`);
     }
@@ -382,19 +392,20 @@
         <div><label class="lbl" for="acc-g-cat">Categoría</label><select id="acc-g-cat"></select></div></div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><div><label class="lbl" for="acc-g-metodo">Método de pago</label><select id="acc-g-metodo"></select></div><div><label class="lbl" for="acc-g-cuenta">Cuenta / tarjeta</label><select id="acc-g-cuenta"></select></div>
         <div><label class="lbl" for="acc-g-pag">Titular del pago</label><select id="acc-g-pag"></select></div></div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-g-est">Estado reembolso</label><select id="acc-g-est"></select></div>
-        <div><label class="lbl" for="acc-g-freemb">Fecha reembolso</label><input type="date" id="acc-g-freemb"></div></div>
+      <div id="acc-g-metodo-otro-row" class="hidden"><label class="lbl" for="acc-g-metodo-otro">Especifica el método de pago</label><input id="acc-g-metodo-otro" maxlength="80"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" id="acc-g-est-label" for="acc-g-est">Estado del reembolso</label><select id="acc-g-est"></select></div>
+        <div><label class="lbl" for="acc-g-freemb">Fecha de pago o reembolso</label><input type="date" id="acc-g-freemb"></div></div>
       <div id="acc-g-refund" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div><label class="lbl" for="acc-g-desde">Reembolsado desde</label><input id="acc-g-desde" list="acc-g-cuentas-list" placeholder="Cuenta o medio del reembolso"><datalist id="acc-g-cuentas-list"></datalist></div>
+        <div><label class="lbl" for="acc-g-desde">Pagado desde</label><input id="acc-g-desde" list="acc-g-cuentas-list" placeholder="Cuenta o medio de pago"><datalist id="acc-g-cuentas-list"></datalist></div>
         <div><label class="lbl" for="acc-g-fondos">Origen de fondos</label><select id="acc-g-fondos"></select></div>
-        <div id="acc-g-parcial"><label class="lbl" for="acc-g-reemb-monto">Monto reembolsado ($)</label><input id="acc-g-reemb-monto" type="number" min="0.01" step="0.01" inputmode="decimal"></div>
+        <div id="acc-g-parcial"><label class="lbl" for="acc-g-reemb-monto">Monto pagado ($)</label><input id="acc-g-reemb-monto" type="number" min="0.01" step="0.01" inputmode="decimal"></div>
       </div>
       <div><label class="lbl" for="acc-g-lib">Libro</label><select id="acc-g-lib"></select></div>
       <label id="acc-g-fijo-row" class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="acc-g-fijo" class="accent-[#B76E88] w-5 h-5 mt-0.5 shrink-0">
         <span><b>Gasto fijo</b>: se repite cada mes. Desde el mes que viene se crea solo, el mismo día y por el mismo monto.</span></label>
       <p id="acc-g-fijo-info" class="text-[12px] text-[#3730A3] hidden">Es un gasto fijo. El monto o el día de los próximos meses se cambian en la pestaña Gastos fijos.</p>
       <div><label class="lbl" for="acc-g-nota">Nota</label><textarea id="acc-g-nota" rows="2"></textarea></div>
-      <div><label class="lbl" for="acc-g-foto">Foto del recibo</label><input type="file" accept="image/*,application/pdf" id="acc-g-foto"><p class="text-[11px] opacity-60 mt-1" id="acc-g-fotoinfo"></p></div>
+      <div><label class="lbl" for="acc-g-foto">Foto del recibo</label><input type="file" accept="image/*,application/pdf" id="acc-g-foto"><button type="button" class="soft mt-2" id="acc-g-ver-recibo">Ver recibo adjunto</button></div>
       <div class="dlg-actions flex justify-between gap-2 pt-2"><button type="button" class="soft text-red-700" id="acc-g-del" onclick="Acc.delGasto()">Eliminar</button>
         <div class="flex gap-2"><button type="button" class="soft" onclick="this.closest('dialog').close()">Cancelar</button><button class="abtn" id="acc-g-save">Guardar</button></div></div>
     </form></dialog>
@@ -405,44 +416,78 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-m-socio">Socio</label><select id="acc-m-socio"><option>Freddy</option><option>Samuel</option><option>Ambos (50/50)</option></select></div>
         <div><label class="lbl" for="acc-m-tipo">Tipo</label><select id="acc-m-tipo"><option>Aporte de capital</option><option>Retiro de capital</option><option>Préstamo del socio</option><option>Pago de préstamo al socio</option></select></div></div>
       <div><label class="lbl" for="acc-m-concepto">Concepto</label><input id="acc-m-concepto" placeholder="Ej. aporte de noviembre para pagar tarjetas" required></div>
+      <div id="acc-m-allocation" class="space-y-2">
+        <label class="lbl" for="acc-m-destino">Uso previsto del aporte</label><select id="acc-m-destino"></select>
+        <div id="acc-m-allocation-details" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="lbl" for="acc-m-asignado">Monto destinado ($)</label><input id="acc-m-asignado" type="number" min="0.01" step="0.01"></div>
+          <div><label class="lbl" for="acc-m-detalle">Tarjeta, deuda o socio</label><input id="acc-m-detalle" maxlength="160"></div>
+        </div>
+      </div>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="acc-m-conf" checked class="accent-[#B76E88]"> Confirmado (ya pasó el dinero)</label>
       <div class="dlg-actions flex justify-between gap-2 pt-2"><button type="button" class="soft text-red-700" id="acc-m-del" onclick="Acc.delMov()">Eliminar</button>
         <div class="flex gap-2"><button type="button" class="soft" onclick="this.closest('dialog').close()">Cancelar</button><button class="abtn">Guardar</button></div></div>
     </form></dialog>`;
     async function openGasto(id) {
         await (db ? null : open());
-        const g = id ? db.gastos.find(x => x.id === id) : { fecha: today(), libro: 'LLC', estado: 'Pendiente', pagado_por: 'Freddy', categoria: 'Insumos y productos de tratamiento', cuenta: 'Chase Ink Business' };
+        const g = id ? db.gastos.find(x => x.id === id) : { fecha: today(), libro: 'LLC', estado: 'No aplica (pagó la LLC)', pagado_por: 'LLC', categoria: 'Insumos y productos de tratamiento' };
         $('acc-g-title').textContent = id ? 'Editar gasto' : 'Nuevo gasto';
         fill($('acc-g-cat'), db.categorias.map(c => ({ v: c.name, t: `${c.name} · ${c.kind}` })));
-        fill($('acc-g-pag'), PAGADORES); fill($('acc-g-est'), ESTADOS); fill($('acc-g-lib'), LIBROS);
+        fill($('acc-g-pag'), PAGADORES.map(payer => ({ v: payer, t: ['Freddy', 'Samuel'].includes(payer) ? payer + ' (personal)' : payer })));
+        fill($('acc-g-lib'), LIBROS);
         $('acc-g-id').value = id || ''; $('acc-g-fecha').value = g.fecha || ''; $('acc-g-monto').value = g.monto ?? ''; $('acc-g-desc').value = g.descripcion || '';
         $('acc-g-prov').value = g.proveedor || ''; $('acc-g-cat').value = g.categoria; fillCuentas($('acc-g-cuenta'), g.cuenta || 'Sin dato'); $('acc-g-pag').value = g.pagado_por;
-        $('acc-g-est').value = g.estado; $('acc-g-freemb').value = g.fecha_reembolso || ''; $('acc-g-lib').value = g.libro; $('acc-g-nota').value = g.nota || ''; $('acc-g-foto').value = '';
-        fill($('acc-g-metodo'), Object.values(PAY_LABEL), 'Sin especificar');
+        $('acc-g-freemb').value = g.fecha_reembolso || ''; $('acc-g-lib').value = g.libro; $('acc-g-nota').value = g.nota || ''; $('acc-g-foto').value = '';
+        const methods = Object.values(PAY_LABEL).filter(method => method !== 'Otro');
+        fill($('acc-g-metodo'), [...methods, 'Otro'], 'Sin especificar');
         fill($('acc-g-fondos'), FUND_SOURCES, 'Sin especificar');
-        $('acc-g-metodo').value = g.metodo_pago || '';
+        const customMethod = g.metodo_pago && !methods.includes(g.metodo_pago);
+        $('acc-g-metodo').value = customMethod ? 'Otro' : g.metodo_pago || '';
+        $('acc-g-metodo-otro').value = customMethod ? g.metodo_pago : '';
+        const showCustomMethod = () => {
+            const custom = $('acc-g-metodo').value === 'Otro';
+            $('acc-g-metodo-otro-row').classList.toggle('hidden', !custom);
+            $('acc-g-metodo-otro').required = custom;
+        };
+        $('acc-g-metodo').onchange = showCustomMethod;
+        showCustomMethod();
         $('acc-g-fondos').value = g.origen_fondos || '';
         $('acc-g-desde').value = g.reembolsado_desde || '';
         $('acc-g-reemb-monto').value = g.monto_reembolsado || '';
         $('acc-g-cuentas-list').replaceChildren(...db.cuentas.map(c => new Option(c, c)));
-        const showRefund = () => {
-            const payer = $('acc-g-pag').value;
-            const state = $('acc-g-est');
-            if (payer === 'LLC') state.value = 'No aplica (pagó la LLC)';
-            else if (state.value === 'No aplica (pagó la LLC)') state.value = 'Pendiente';
-            state.disabled = payer === 'LLC';
-            const partial = state.value === 'Parcial';
-            const recorded = refundRecorded(state.value);
+        const updateSettlementFields = () => {
+            const status = $('acc-g-est').value;
+            const partial = isPartial(status);
+            const recorded = paymentRecorded(status);
+            const debtPaid = recorded && DEBT_STATES.includes(status);
             $('acc-g-refund').classList.toggle('hidden', !recorded);
             $('acc-g-parcial').classList.toggle('hidden', !partial);
             $('acc-g-reemb-monto').required = partial;
             $('acc-g-reemb-monto').disabled = !partial;
             $('acc-g-freemb').disabled = !recorded;
-            $('acc-g-freemb').required = partial;
+            $('acc-g-freemb').required = partial || debtPaid;
+            $('acc-g-fondos').required = debtPaid;
         };
-        $('acc-g-pag').onchange = $('acc-g-est').onchange = showRefund;
-        showRefund();
-        $('acc-g-fotoinfo').textContent = g.receipt ? 'Ya tiene recibo. Si subes otro, reemplaza el anterior.' : '';
+        const updateSettlementOptions = (preferred, keepLegacy = false) => {
+            const payer = $('acc-g-pag').value;
+            const state = $('acc-g-est');
+            const company = companyPayer(payer);
+            const tracksDebt = company && $('acc-g-lib').value === 'LLC';
+            const options = company
+                ? [...(tracksDebt ? DEBT_STATES : []), 'No aplica (pagó la LLC)', 'Sin dato']
+                : ESTADOS.filter(status => status !== 'No aplica (pagó la LLC)');
+            if (keepLegacy && preferred && !options.includes(preferred)) options.push(preferred);
+            fill(state, options);
+            const fallback = company ? (tracksDebt && payer !== 'LLC' ? DEBT_STATES[0] : 'No aplica (pagó la LLC)') : 'Pendiente';
+            state.value = options.includes(preferred) ? preferred : fallback;
+            $('acc-g-est-label').textContent = company ? 'Estado de la deuda' : 'Estado del reembolso';
+            updateSettlementFields();
+        };
+        $('acc-g-pag').onchange = () => updateSettlementOptions('');
+        $('acc-g-lib').onchange = () => updateSettlementOptions($('acc-g-est').value);
+        $('acc-g-est').onchange = updateSettlementFields;
+        updateSettlementOptions(g.estado, !!id);
+        $('acc-g-ver-recibo').classList.toggle('hidden', !g.receipt);
+        $('acc-g-ver-recibo').onclick = () => verRecibo(id);
         $('acc-g-fijo').checked = false;
         $('acc-g-fijo-row').classList.toggle('hidden', !!g.fijo); $('acc-g-fijo-info').classList.toggle('hidden', !g.fijo);
         $('acc-g-del').classList.toggle('invisible', !id);
@@ -460,21 +505,23 @@
         const monto = amt($('acc-g-monto').value);
         if (monto === null) { alert('Escribe un monto válido.'); return; }
         const id = $('acc-g-id').value, pag = $('acc-g-pag').value;
-        let est = $('acc-g-est').value;
-        if (pag === 'LLC') est = 'No aplica (pagó la LLC)'; else if (est === 'No aplica (pagó la LLC)') est = 'Pendiente';
-        const partial = est === 'Parcial' ? amt($('acc-g-reemb-monto').value) : null;
-        if (est === 'Parcial' && (!(partial > 0 && partial < monto) || !$('acc-g-freemb').value)) {
-            alert('Ingresa la fecha y un monto de reembolso parcial menor que el gasto.');
+        const est = $('acc-g-est').value;
+        const partial = isPartial(est) ? amt($('acc-g-reemb-monto').value) : null;
+        if (isPartial(est) && (!(partial > 0 && partial < monto) || !$('acc-g-freemb').value)) {
+            alert('Ingresa la fecha y un monto parcial menor que el gasto.');
             return;
         }
+        const selectedMethod = $('acc-g-metodo').value;
+        const method = selectedMethod === 'Otro' ? $('acc-g-metodo-otro').value.trim() : selectedMethod;
+        if (selectedMethod === 'Otro' && !method) { alert('Especifica el método de pago.'); return; }
         const row = { spent_on: $('acc-g-fecha').value, amount: monto, description: $('acc-g-desc').value.trim(), vendor: $('acc-g-prov').value.trim() || null,
             category: $('acc-g-cat').value, account: $('acc-g-cuenta').value, paid_by: pag, reimb_status: est,
-            payment_method: $('acc-g-metodo').value || null,
-            reimbursed_on: refundRecorded(est) ? ($('acc-g-freemb').value || null) : null,
-            reimbursed_amount: partial, reimbursed_from: refundRecorded(est) ? $('acc-g-desde').value.trim() || null : null,
-            reimbursement_funds: refundRecorded(est) ? $('acc-g-fondos').value || null : null, ledger: $('acc-g-lib').value, note: $('acc-g-nota').value.trim() || null };
+            payment_method: method || null,
+            reimbursed_on: paymentRecorded(est) ? ($('acc-g-freemb').value || null) : null,
+            reimbursed_amount: partial, reimbursed_from: paymentRecorded(est) ? $('acc-g-desde').value.trim() || null : null,
+            reimbursement_funds: paymentRecorded(est) ? $('acc-g-fondos').value || null : null, ledger: $('acc-g-lib').value, note: $('acc-g-nota').value.trim() || null };
         const hacerFijo = $('acc-g-fijo').checked && !$('acc-g-fijo-row').classList.contains('hidden');
-        if (hacerFijo && !['LLC', 'Freddy', 'Samuel', 'Ambos (50/50)'].includes(pag)) { alert('Un gasto fijo lo paga la LLC, Freddy, Samuel o ambos.'); return; }
+        if (hacerFijo && !FIXED_PAYERS.includes(pag)) { alert('Elige la LLC o un socio para el gasto fijo.'); return; }
         if (hacerFijo && !row.spent_on) { alert('Elige la fecha: el gasto fijo se repite ese día de cada mes.'); return; }
         const btn = $('acc-g-save'); btn.disabled = true;
         try {
@@ -508,15 +555,48 @@
     }
     async function verRecibo(id) {
         const g = db.gastos.find(x => x.id === id);
+        if (!g?.receipt) return;
         const { data, error } = await _supabase.storage.from('receipts').createSignedUrl(g.receipt, 300);
         if (error) { alert('No se pudo abrir el recibo: ' + error.message); return; }
-        window.open(data.signedUrl, '_blank', 'noopener');
+        if ($('acc-receipt-preview')) return;
+        const dialog = document.createElement('dialog');
+        dialog.id = 'acc-receipt-preview';
+        dialog.className = 'acc rounded-xl p-4 w-[min(90vw,50rem)]';
+        dialog.innerHTML = '<div class="flex items-center justify-between gap-3 mb-3"><h3 class="text-xl">Recibo adjunto</h3><button class="soft" type="button">Cerrar</button></div><a class="underline text-sm" target="_blank" rel="noopener">Abrir archivo en otra pestaña</a>';
+        dialog.querySelector('a').href = data.signedUrl;
+        dialog.querySelector('button').onclick = () => dialog.close();
+        if (!/\.pdf$/i.test(g.receipt)) {
+            const image = document.createElement('img');
+            image.alt = 'Imagen del recibo';
+            image.src = data.signedUrl;
+            image.className = 'mt-3 mx-auto max-h-[70vh] max-w-full object-contain';
+            dialog.append(image);
+        }
+        document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
     }
     async function openMov(id, socio) {
         await (db ? null : open());
         const m = id ? db.movimientos.find(x => x.id === id) : { fecha: today(), socio: socio || 'Freddy', tipo: 'Aporte de capital', confirmado: true };
         $('acc-m-id').value = id || ''; $('acc-m-fecha').value = m.fecha; $('acc-m-monto').value = m.monto ?? ''; $('acc-m-socio').value = m.socio; $('acc-m-tipo').value = m.tipo;
         $('acc-m-concepto').value = m.concepto || ''; $('acc-m-conf').checked = !!m.confirmado; $('acc-m-del').classList.toggle('invisible', !id);
+        fill($('acc-m-destino'), ALLOCATION_TYPES, 'Sin destino asignado');
+        $('acc-m-destino').value = m.destino || '';
+        $('acc-m-asignado').value = m.asignado || '';
+        $('acc-m-detalle').value = m.detalle || '';
+        const showAllocation = () => {
+            const contribution = $('acc-m-tipo').value === 'Aporte de capital';
+            const allocated = contribution && !!$('acc-m-destino').value;
+            $('acc-m-allocation').classList.toggle('hidden', !contribution);
+            $('acc-m-allocation-details').classList.toggle('hidden', !allocated);
+            for (const field of [$('acc-m-asignado'), $('acc-m-detalle')]) {
+                field.required = allocated;
+                field.disabled = !allocated;
+            }
+        };
+        $('acc-m-tipo').onchange = $('acc-m-destino').onchange = showAllocation;
+        showAllocation();
         $('acc-dm').showModal();
     }
     async function saveMov(ev) {
@@ -524,10 +604,24 @@
         const monto = amt($('acc-m-monto').value);
         if (!monto || monto <= 0) { alert('Escribe un monto mayor que cero.'); return; }
         const id = $('acc-m-id').value;
-        const row = { moved_on: $('acc-m-fecha').value, partner: $('acc-m-socio').value, kind: $('acc-m-tipo').value, amount: monto, concept: $('acc-m-concepto').value.trim(), confirmed: $('acc-m-conf').checked };
-        const res = id ? await _supabase.from('acct_partner_movements').update(row).eq('id', id) : await _supabase.from('acct_partner_movements').insert({ ...row, created_by: await userId() });
-        if (res.error) { alert('No se pudo guardar: ' + res.error.message); return; }
-        $('acc-dm').close(); await refresh(); toast('Movimiento guardado.');
+        const kind = $('acc-m-tipo').value;
+        const destination = kind === 'Aporte de capital' ? $('acc-m-destino').value || null : null;
+        const allocation = destination ? amt($('acc-m-asignado').value) : null;
+        const detail = destination ? $('acc-m-detalle').value.trim() : null;
+        if (destination && (!(allocation > 0 && allocation <= monto) || !detail)) {
+            alert('Indica el destino y un monto que no supere el aporte.');
+            return;
+        }
+        const row = { moved_on: $('acc-m-fecha').value, partner: $('acc-m-socio').value, kind, amount: monto, concept: $('acc-m-concepto').value.trim(), confirmed: $('acc-m-conf').checked,
+            allocation_kind: destination, allocation_amount: allocation, allocation_detail: detail };
+        const button = ev.currentTarget.querySelector('button:last-child');
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const res = id ? await _supabase.from('acct_partner_movements').update(row).eq('id', id) : await _supabase.from('acct_partner_movements').insert({ ...row, created_by: await userId() });
+            if (res.error) { alert('No se pudo guardar: ' + res.error.message); return; }
+            $('acc-dm').close(); await refresh(); toast('Movimiento guardado.');
+        } finally { button.disabled = false; }
     }
     async function delMov() {
         const id = $('acc-m-id').value; if (!id || !confirm('¿Eliminar este movimiento?')) return;
@@ -550,7 +644,7 @@
         body.innerHTML = `<div class="grid md:grid-cols-2 gap-4 mb-6">${cards}</div><h3 class="text-2xl italic mb-3">Movimientos de los socios</h3>
           <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('mov', 'fecha', 'Fecha')}${th('mov', 'socio', 'Socio')}${th('mov', 'tipo', 'Tipo')}${th('mov', 'concepto', 'Concepto')}${th('mov', 'monto', 'Monto', 'num')}${th('mov', 'confirmado', 'Estado')}<th></th></tr></thead><tbody>` +
             list.map(m => `<tr><td class="whitespace-nowrap">${fdate(m.fecha)}</td><td class="whitespace-nowrap">${esc(m.socio)}</td><td class="text-xs">${esc(m.tipo)}</td>
-              <td><div>${esc(m.concepto)}</div>${m.nota ? `<div class="text-[11px] opacity-60">${esc(m.nota)}</div>` : ''}</td>
+              <td><div>${esc(m.concepto)}</div>${m.destino ? `<div class="text-xs">Destinado a ${esc(m.destino)} · ${money(m.asignado)} · ${esc(m.detalle)}</div>` : ''}${m.nota ? `<div class="text-[11px] opacity-60">${esc(m.nota)}</div>` : ''}</td>
               <td class="num ${m.tipo.startsWith('Retiro') || m.tipo.startsWith('Pago') ? 'neg' : ''}">${money(m.monto)}</td>
               <td>${m.confirmado ? '<span class="badge b-ok">Confirmado</span>' : '<span class="badge b-pend">Por confirmar</span>'}</td>
               <td><button class="text-xs text-[#B76E88] hover:underline" onclick="Acc.openMov('${m.id}')">Editar</button></td></tr>`).join('') + '</tbody></table></div></div>';
@@ -602,14 +696,67 @@
     function imprimir() { document.body.classList.add('acc-printing'); window.print(); setTimeout(() => document.body.classList.remove('acc-printing'), 500); }
 
     // ---------- Ingresos
+    async function editIncome(id) {
+        const income = db.ingresos.find(row => row.id === id);
+        if (!income || income.anulado) return;
+        if (income.tabla === 'payments') return editPayment(income.pid);
+        const dialog = document.createElement('dialog');
+        dialog.className = 'acc';
+        dialog.innerHTML = `<form class="p-5 space-y-3">
+          <h3 class="text-xl">Editar ingreso del libro</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <label>Fecha<input name="received_on" type="date"></label>
+            <label>Monto ($)<input name="amount" type="number" min="-99999999.99" max="99999999.99" step="0.01"></label>
+            <label>Cliente<input name="client" required></label>
+            <label>Servicio<input name="service"></label>
+            <label>Categoría<input name="category"></label>
+            <label>Método<input name="method"></label>
+          </div>
+          <label>Libro<select name="ledger"></select></label>
+          <label>Nota<textarea name="note" rows="2"></textarea></label>
+          <div class="flex justify-end gap-2"><button class="soft" type="button">Cancelar</button><button class="abtn">Guardar</button></div>
+        </form>`;
+        const form = dialog.querySelector('form');
+        const fields = form.elements;
+        fill(fields.ledger, LIBROS);
+        const initial = { received_on: income.fecha, amount: income.monto, client: income.cliente, service: income.servicio,
+            category: income.categoria, method: income.metodo, ledger: income.libro, note: income.nota };
+        for (const [key, value] of Object.entries(initial)) fields[key].value = value ?? '';
+        form.querySelector('button[type="button"]').onclick = () => dialog.close();
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const button = form.querySelector('button:last-child');
+            if (button.disabled) return;
+            const row = Object.fromEntries(Object.keys(initial).map(key => [key, fields[key].value.trim() || null]));
+            if (!row.client) { alert('Escribe el nombre del cliente.'); return; }
+            row.amount = row.amount == null ? null : Number(row.amount);
+            button.disabled = true;
+            try {
+                const { error } = await _supabase.from('acct_income').update(row).eq('id', id.slice(4)).is('deleted_at', null).select('id').single();
+                if (error) { alert('No se pudo guardar el ingreso: ' + error.message); return; }
+                dialog.close();
+                await refresh();
+                toast('Ingreso actualizado.');
+            } finally { button.disabled = false; }
+        };
+        document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
+    }
+
     function viewIngresos(body) {
         const list = sortList('ing', db.ingresos);
         body.innerHTML = `<div class="card p-4 mb-4 text-sm">Los cobros nuevos salen de <b>Cobros</b>. Los de antes vienen del Libro Contable. Todo cobro a un cliente es ingreso de la LLC, con cualquier método de pago.</div>
-          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('ing', 'fecha', 'Fecha')}${th('ing', 'cliente', 'Cliente')}${th('ing', 'servicio', 'Servicio')}${th('ing', 'categoria', 'Categoría')}${th('ing', 'metodo', 'Método')}${th('ing', 'monto', 'Venta', 'num')}${th('ing', 'impuesto', 'Impuesto', 'num')}${th('ing', 'total', 'Total cobrado', 'num')}${th('ing', 'libro', 'Libro')}</tr></thead><tbody>` +
+          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('ing', 'fecha', 'Fecha')}${th('ing', 'cliente', 'Cliente')}${th('ing', 'servicio', 'Servicio')}${th('ing', 'categoria', 'Categoría')}${th('ing', 'metodo', 'Método')}${th('ing', 'monto', 'Venta', 'num')}${th('ing', 'impuesto', 'Impuesto', 'num')}${th('ing', 'total', 'Total cobrado', 'num')}${th('ing', 'libro', 'Libro')}<th></th></tr></thead><tbody>` +
             list.map(i => `<tr class="${i.anulado ? 'opacity-40 line-through' : ''}"><td class="whitespace-nowrap">${i.fecha ? fdate(i.fecha) : '<span class="badge b-sd">sin fecha</span>'}</td><td>${esc(i.cliente)}</td>
               <td><div>${esc(i.servicio)}</div>${i.nota ? `<div class="text-[11px] opacity-60">${esc(i.nota)}</div>` : ''}</td><td class="text-xs whitespace-nowrap">${esc(i.categoria)}</td>
               <td class="text-xs">${esc(i.metodo)}</td><td class="num">${i.monto == null ? '<span class="badge b-sd">falta</span>' : money(i.monto)}</td>${cell(i.impuesto || 0)}
-              <td class="num">${i.total == null ? '' : money(i.total)}</td><td><span class="badge ${i.anulado ? 'b-sd' : i.libro === 'LLC' ? 'b-llc' : 'b-nj'}">${i.anulado ? 'Anulado' : i.libro === 'LLC' ? (i.tabla === 'payments' ? 'Cobros' : 'LLC') : 'NJ fuera'}</span></td></tr>`).join('') + '</tbody></table></div></div>';
+              <td class="num">${i.total == null ? '' : money(i.total)}${i.original != null ? `<div class="text-[11px] opacity-70">Original ${money(i.original)}</div>` : ''}</td>
+              <td><span class="badge ${i.anulado ? 'b-sd' : i.libro === 'LLC' ? 'b-llc' : 'b-nj'}">${i.anulado ? 'Anulado' : i.libro === 'LLC' ? (i.tabla === 'payments' ? 'Cobros' : 'LLC') : esc(i.libro)}</span></td>
+              <td>${i.anulado ? '' : `<button type="button" class="soft" data-income-id="${esc(i.id)}">Editar</button>`}</td></tr>`).join('') + '</tbody></table></div></div>';
+        body.querySelectorAll('[data-income-id]').forEach(button => {
+            button.onclick = () => editIncome(button.dataset.incomeId);
+        });
     }
 
     // ---------- Impuestos (NY sales tax quarters)
@@ -712,7 +859,7 @@
     function fiscal(anio, antesDe) {
         const inY = f => f && (antesDe ? f.slice(0, 4) < antesDe : f.slice(0, 4) === anio);
         const r = { l1a: 0, l7: 0, cogs: 0, rent: 0, otras: 0, comidas: 0, comidasNoDed: 0, s179: 0, nodeduc: 0, noGasto: 0, revisar: 0, porCat: {} };
-        db.ingresos.filter(i => !i.anulado && i.libro === 'LLC' && inY(i.fecha)).forEach(i => { if (i.categoria === 'Otro ingreso') r.l7 += i.monto || 0; else r.l1a += i.monto || 0; r.l1a += i.recargo || 0; });
+        db.ingresos.filter(i => !i.anulado && i.libro === 'LLC' && inY(i.fecha)).forEach(i => { if (i.categoria === 'Otro ingreso') r.l7 += i.monto || 0; else r.l1a += i.monto || 0; r.l1a += (i.recargo || 0) + (i.ajuste || 0); });
         db.gastos.filter(g => g.libro === 'LLC' && inY(g.fecha)).forEach(g => {
             const t = catTipo(g.categoria), v = g.monto; r.porCat[g.categoria] = (r.porCat[g.categoria] || 0) + v;
             if (t === 'Costo de ventas') r.cogs += v; else if (g.categoria === 'Renta de cabina/suite' || g.categoria === 'Alquiler de cabina') r.rent += v;
@@ -731,7 +878,7 @@
         const aportes = mov('Aporte de capital', en), retiros = mov('Retiro de capital', en), resultado = fiscal(anio).capital * SHARE(socio);
         return { inicial: r2(inicial), aportes: r2(aportes), resultado: r2(resultado), retiros: r2(retiros), final: r2(inicial + aportes + resultado - retiros) };
     }
-    const lineas1065 = f => [['1a', 'Ingresos brutos (servicios + recargos de tarjeta)', f.l1a], ['2', 'Costo de ventas (todo lo comprado; falta restar el inventario al 31 de dic.)', -f.cogs],
+    const lineas1065 = f => [['1a', 'Ingresos brutos (ventas, recargos y ajustes)', f.l1a], ['2', 'Costo de ventas (todo lo comprado; falta restar el inventario al 31 de dic.)', -f.cogs],
         ['7', 'Otros ingresos', f.l7], ['13', 'Alquiler', -f.rent], ['21', 'Otras deducciones (incluye 50% de comidas)', -f.l21], ['23', 'Resultado ordinario estimado', f.ordinario],
         ['4562', 'Equipo para Sec. 179 (va aparte en el K-1)', f.s179], ['—', 'No deducible (multas y 50% de comidas)', f.nodeduc + f.comidasNoDed],
         ['—', 'No es gasto (depósito de garantía)', f.noGasto], ['—', 'Por revisar antes de declarar', f.revisar]];
@@ -768,7 +915,7 @@
         add('Resumen 1065', lineas1065(f).map(([a, b, c]) => ({ Línea: a, Concepto: b, Monto: c })), [8, 60, 14]);
         add('K-1', SOCIOS.map(s => ({ Socio: s, Participación: SHARE(s), 'Box 1 Resultado ordinario': r2(f.ordinario * SHARE(s)), 'Box 12 Sec. 179': r2(f.s179 * SHARE(s)), 'Box 18 No deducibles': r2((f.nodeduc + f.comidasNoDed) * SHARE(s)) })));
         add('M-2 Capital', SOCIOS.map(s => { const c = capitalSocio(s, anio); return { Socio: s, 'Saldo inicial': c.inicial, Aportes: c.aportes, 'Resultado asignado': c.resultado, Retiros: c.retiros, 'Saldo final': c.final }; }));
-        add('Ingresos', db.ingresos.filter(i => enAnio(i) && i.libro === 'LLC' && !i.anulado).map(i => ({ Fecha: asDate(i.fecha), Cliente: i.cliente, Servicio: i.servicio, 'Código Servicio': i.codigo_servicio || '', Categoría: i.categoria, Método: i.metodo, 'Venta sin impuesto': i.monto, Impuesto: i.impuesto || 0, 'Recargo tarjeta': i.recargo || 0, 'Total cobrado': i.total, Nota: i.nota })), [11, 22, 40, 20, 14, 16, 14, 10, 12, 12, 40]);
+        add('Ingresos', db.ingresos.filter(i => enAnio(i) && i.libro === 'LLC' && !i.anulado).map(i => ({ Fecha: asDate(i.fecha), Cliente: i.cliente, Servicio: i.servicio, 'Código Servicio': i.codigo_servicio || '', Categoría: i.categoria, Método: i.metodo, 'Venta sin impuesto': i.monto, Impuesto: i.impuesto || 0, 'Recargo tarjeta': i.recargo || 0, 'Total cobrado': i.total, 'Total original': i.original, 'Ajuste de cobro': i.ajuste || 0, Nota: i.nota })), [11, 22, 40, 20, 14, 16, 14, 10, 12, 12, 14, 14, 40]);
         add('Gastos', db.gastos.filter(g => enAnio(g) && g.libro === 'LLC').map(g => { const c = db.categorias.find(x => x.name === g.categoria) || {};
             return { Fecha: asDate(g.fecha), Descripción: g.descripcion, Proveedor: g.proveedor, Categoría: g.categoria, Tipo: c.kind || 'Revisar', 'Línea 1065': c.form_line || '', Monto: g.monto,
                 Deducible: g.categoria === 'Comidas de negocio (50%)' ? r2(g.monto / 2) : (['Costo de ventas', 'Gasto operativo', 'Activo'].includes(c.kind) ? g.monto : 0), 'Pagado por': g.pagado_por, Cuenta: g.cuenta, Nota: g.nota }; }), [11, 45, 20, 30, 15, 30, 12, 12, 14, 22, 40]);
@@ -790,7 +937,7 @@
         const wb = XLSX.utils.book_new(), mes = f => f ? asDate(f.slice(0, 7) + '-01') : '';
         XLSX.utils.book_append_sheet(wb, sheet(db.ingresos.map(i => ({ Fecha: asDate(i.fecha), Mes: mes(i.fecha), Cliente: i.cliente, 'Servicio realizado': i.servicio, 'Código Servicio': i.codigo_servicio || '', Categoría: i.categoria,
             'Método de pago': i.metodo, Libro: i.anulado ? 'Anulado' : i.libro, 'Monto del servicio ($)': i.monto, 'Lleva impuesto': i.impuesto ? 'Sí' : 'No', 'Impuesto ($)': i.impuesto || 0,
-            'Recargo tarjeta ($)': i.recargo || 0, 'Total cobrado ($)': i.total, Nota: i.nota, Origen: i.tabla === 'payments' ? 'Cobros' : 'Libro original' })), [11, 11, 22, 40, 20, 16, 15, 20, 14, 10, 12, 12, 14, 50, 14]), 'Ingresos');
+            'Recargo tarjeta ($)': i.recargo || 0, 'Total cobrado ($)': i.total, 'Total original ($)': i.original, 'Ajuste de cobro ($)': i.ajuste || 0, Nota: i.nota, Origen: i.tabla === 'payments' ? 'Cobros' : 'Libro original' })), [11, 11, 22, 40, 20, 16, 15, 20, 14, 10, 12, 12, 14, 14, 14, 50, 14]), 'Ingresos');
         XLSX.utils.book_append_sheet(wb, sheet(db.ingresos.flatMap(i => (i.detalle_servicios || []).map(line => ({
             Fecha: asDate(i.fecha), 'ID cobro': i.pid, 'Código Servicio': line.billing_code, Servicio: line.name,
             Categoría: line.category, Cantidad: line.quantity, Unidad: line.unit, 'Precio unitario': line.unit_price,
@@ -798,10 +945,10 @@
             Libro: i.anulado ? 'Anulado' : i.libro,
         }))), [11, 36, 20, 40, 24, 10, 16, 16, 14, 14, 20, 14]), 'Detalle servicios');
         XLSX.utils.book_append_sheet(wb, sheet(db.gastos.map(g => ({ Fecha: asDate(g.fecha), Mes: mes(g.fecha), Descripción: g.descripcion, Proveedor: g.proveedor, Categoría: g.categoria, Tipo: catTipo(g.categoria),
-            Libro: g.libro, 'Monto ($)': g.monto, 'Pagado desde': paidFrom(g), 'Estado reembolso': g.estado, 'Reembolsado desde': g.reembolsado_desde, 'Origen de fondos': g.origen_fondos, 'Monto reembolsado ($)': refundRecorded(g.estado) ? refundAmount(g) : '', 'Fecha reembolso': asDate(g.fecha_reembolso),
-            'Mes reembolso': refundRecorded(g.estado) ? mes(g.fecha_reembolso || g.fecha) : '', Reembolsable: reembolsable(g) ? 'Sí' : 'No', Nota: g.nota, Origen: g.source })), [11, 11, 45, 20, 30, 15, 20, 12, 22, 10, 14, 22, 12, 11, 11, 50, 12]), 'Gastos');
+            Libro: g.libro, 'Monto ($)': g.monto, 'Pagado desde': paidFrom(g), 'Estado de liquidación': g.estado, 'Pagado desde (liquidación)': g.reembolsado_desde, 'Origen de fondos': g.origen_fondos, 'Monto liquidado ($)': paymentRecorded(g.estado) ? refundAmount(g) : '', 'Fecha de liquidación': asDate(g.fecha_reembolso),
+            'Mes de liquidación': paymentRecorded(g.estado) ? mes(g.fecha_reembolso || g.fecha) : '', Reembolsable: reembolsable(g) ? 'Sí' : 'No', Nota: g.nota, Origen: g.source })), [11, 11, 45, 20, 30, 15, 20, 12, 22, 10, 14, 22, 12, 11, 11, 50, 12]), 'Gastos');
         XLSX.utils.book_append_sheet(wb, sheet(db.movimientos.map(m => ({ Fecha: asDate(m.fecha), Mes: mes(m.fecha), Socio: m.socio, Tipo: m.tipo, 'Monto ($)': m.monto, Concepto: m.concepto,
-            Confirmado: m.confirmado ? 'Sí' : 'No', Origen: 'Contabilidad', Nota: m.nota })), [11, 11, 16, 26, 12, 50, 11, 14, 50]), 'Movimientos socios');
+            Confirmado: m.confirmado ? 'Sí' : 'No', Origen: 'Contabilidad', Nota: m.nota, Destino: m.destino, 'Monto destinado ($)': m.destino ? m.asignado : '', Detalle: m.detalle })), [11, 11, 16, 26, 12, 50, 11, 14, 50, 25, 14, 35]), 'Movimientos socios');
         XLSX.writeFile(wb, `Libro Contable PIEL SPA - datos ${today()}.xlsx`);
     }
 
@@ -822,7 +969,8 @@
         const ve = add('Ventas de servicios y productos', m => ingLLC(m).filter(i => i.categoria !== 'Otro ingreso').reduce((s, i) => s + (i.monto || 0), 0));
         const re = add('Recargos de tarjeta', m => ingLLC(m).reduce((s, i) => s + (i.recargo || 0), 0));
         const ot = add('Otros ingresos (bono, etc.)', m => ingLLC(m).filter(i => i.categoria === 'Otro ingreso').reduce((s, i) => s + (i.monto || 0), 0));
-        const totE = sum({ v: ap }, { v: pr }, { v: ve }, { v: re }, { v: ot }); rows.push({ t: 'tot', label: 'Total entradas', v: totE });
+        const ajustes = add('Ajustes de cobros', m => ingLLC(m).reduce((s, i) => s + (i.ajuste || 0), 0));
+        const totE = sum({ v: ap }, { v: pr }, { v: ve }, { v: re }, { v: ot }, { v: ajustes }); rows.push({ t: 'tot', label: 'Total entradas', v: totE });
         rows.push({ t: 'h', label: 'B · Salidas' });
         const grupoV = {};
         GRUPOS.forEach(([kind, titulo]) => {
@@ -837,7 +985,7 @@
         const pp = add('Pagos de préstamos a socios', m => mov('Pago de préstamo al socio', m));
         rows.push({ t: 'tot', label: 'Balance del mes (entradas − salidas)', v: sum({ v: totE }, { v: totS, sign: -1 }, { v: ret, sign: -1 }, { v: pp, sign: -1 }) });
         rows.push({ t: 'h', label: 'C · Resultado y K-1' });
-        const res = sum({ v: ve }, { v: re }, { v: ot }, { v: grupoV['Costo de ventas'] || z(), sign: -1 }, { v: grupoV['Gasto operativo'] || z(), sign: -1 });
+        const res = sum({ v: ve }, { v: re }, { v: ot }, { v: ajustes }, { v: grupoV['Costo de ventas'] || z(), sign: -1 }, { v: grupoV['Gasto operativo'] || z(), sign: -1 });
         rows.push({ t: 'tot', label: 'Resultado (ventas − costos − gastos operativos)', v: res });
         SOCIOS.forEach(s => { const v = z(); ms.forEach(m => v[m] = r2(res[m] * SHARE(s))); rows.push({ t: 'r', label: `${s} · ${SHARE(s) * 100}%`, v }); });
         rows.push({ t: 'h', label: 'D · Socios (saldo al cierre del mes)' });
@@ -897,7 +1045,7 @@
                 <div><label class="lbl" for="acc-f-dia">Día del mes</label><input id="acc-f-dia" inputmode="numeric" required></div></div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-f-cat">Categoría</label><select id="acc-f-cat"></select></div>
                 <div><label class="lbl" for="acc-f-prov">Proveedor</label><input id="acc-f-prov"></div></div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-f-pag">Lo paga</label><select id="acc-f-pag"><option>LLC</option><option>Freddy</option><option>Samuel</option><option>Ambos (50/50)</option></select></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-f-pag">Lo paga</label><select id="acc-f-pag"></select></div>
                 <div><label class="lbl" for="acc-f-cuenta">Cuenta / tarjeta</label><select id="acc-f-cuenta"></select></div></div>
               <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="acc-f-desde">Desde</label><input type="date" id="acc-f-desde" required></div>
                 <div><label class="lbl" for="acc-f-hasta">Hasta (opcional)</label><input type="date" id="acc-f-hasta"></div></div>
@@ -910,6 +1058,7 @@
         }
         const f = id ? db.fijos.find(x => x.id === id) : { description: '', amount: '', day_of_month: 1, category: 'Software y suscripciones', paid_by: 'LLC', account: 'Débito Chase Business', starts_on: today(), active: true };
         fill($('acc-f-cat'), db.categorias.filter(c => ['Gasto operativo', 'Costo de ventas'].includes(c.kind)).map(c => c.name));
+        fill($('acc-f-pag'), FIXED_PAYERS);
         $('acc-f-title').textContent = id ? 'Editar gasto fijo' : 'Nuevo gasto fijo';
         $('acc-f-id').value = id || ''; $('acc-f-desc').value = f.description; $('acc-f-monto').value = f.amount; $('acc-f-dia').value = f.day_of_month;
         $('acc-f-cat').value = f.category; $('acc-f-prov').value = f.vendor || ''; $('acc-f-pag').value = f.paid_by; fillCuentas($('acc-f-cuenta'), f.account || 'Sin dato');
@@ -1044,6 +1193,6 @@
         openIphone();
     }
 
-    window.Acc = { open, refresh, irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, delMov, verEstado, imprimir,
+    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, delMov, verEstado, imprimir,
         guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet };
 })();

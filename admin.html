@@ -5168,10 +5168,61 @@
             box.querySelectorAll('[data-void-buyer-payment]').forEach(button => {
                 button.onclick = () => voidPayment(button.dataset.voidBuyerPayment);
             });
-            box.querySelectorAll('.pay-notes').forEach(textarea => {
-                textarea.dataset.saved = textarea.value;
-                textarea.addEventListener('blur', () => savePaymentNotes(textarea));
+            box.querySelectorAll('[data-edit-payment]').forEach(button => {
+                button.onclick = () => editPayment(button.dataset.editPayment);
             });
+        }
+
+        async function editPayment(id) {
+            const { data: payment, error } = await _supabase.from('payments').select('*').eq('id', id).is('voided_at', null).single();
+            if (error) { alert('No se pudo abrir el cobro: ' + error.message); return; }
+            if (document.getElementById('pay-edit-dialog')) return;
+            const dialog = document.createElement('dialog');
+            dialog.id = 'pay-edit-dialog';
+            dialog.className = 'rounded-xl border border-[#EDE1E7] w-[min(92vw,34rem)] p-5';
+            const history = payment.correction_history || [];
+            dialog.innerHTML = `
+                <form class="space-y-3">
+                    <h3 class="text-xl font-semibold">Editar cobro · ${escapeHtml(payment.patient_name)}</h3>
+                    <p class="text-sm">Total original: <strong>${escapeHtml(formatAmount(payment.original_total ?? payment.total))}</strong></p>
+                    <label class="block text-sm">Total recibido ($)<input name="total" type="number" required min="0" max="99999999.99" step="0.01" value="${Number(payment.total)}"></label>
+                    <label class="block text-sm">Método<select name="method">${Object.entries(PAY_METHODS).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select></label>
+                    <label class="block text-sm">Fecha de pago<input name="date" type="date" required></label>
+                    <label class="block text-sm">Observaciones<textarea name="notes" rows="2"></textarea></label>
+                    <label class="block text-sm">Motivo de la corrección<input name="reason" maxlength="500" placeholder="Ej. El cliente decidió pagar $1,350"></label>
+                    <p class="text-xs">Aquí corriges el registro del pago. El precio del servicio, los impuestos y la comisión se consultan por separado.</p>
+                    ${payment.reconciled_at ? '<p class="text-xs">Si cambias el total, el método o la fecha, el cobro quedará pendiente de conciliación.</p>' : ''}
+                    ${history.length ? `<details class="text-sm"><summary>Historial de correcciones</summary><ul class="mt-2 space-y-2">${[...history].reverse().map(entry => `<li>${escapeHtml(new Date(entry.at).toLocaleString('es-US'))} · ${escapeHtml(formatAmount(entry.old_total))} → ${escapeHtml(formatAmount(entry.total))} · ${escapeHtml(PAY_METHODS[entry.old_method] || entry.old_method)} → ${escapeHtml(PAY_METHODS[entry.method] || entry.method)}${entry.old_date !== entry.date ? ` · ${escapeHtml(entry.old_date)} → ${escapeHtml(entry.date)}` : ''}${entry.reason ? `<div>${escapeHtml(entry.reason)}</div>` : '<div>Observaciones actualizadas</div>'}</li>`).join('')}</ul></details>` : ''}
+                    <div class="flex justify-end gap-3"><button type="button" data-close class="px-3 py-2">Cancelar</button><button class="bg-[#B76E88] text-white rounded-lg px-4 py-2">Guardar</button></div>
+                </form>`;
+            document.body.append(dialog);
+            const form = dialog.querySelector('form');
+            const fields = form.elements;
+            fields.method.value = payment.method;
+            fields.date.value = payment.paid_on;
+            fields.notes.value = payment.notes || '';
+            const financialChange = () => Number(fields.total.value) !== Number(payment.total)
+                || fields.method.value !== payment.method || fields.date.value !== payment.paid_on;
+            form.addEventListener('input', () => { fields.reason.required = financialChange(); });
+            dialog.querySelector('[data-close]').onclick = () => dialog.close();
+            dialog.addEventListener('close', () => dialog.remove(), { once: true });
+            form.onsubmit = async event => {
+                event.preventDefault();
+                const button = form.querySelector('button:last-child');
+                if (button.disabled) return;
+                button.disabled = true;
+                try {
+                    const { error: saveError } = await _supabase.rpc('correct_payment', {
+                        p_id: id, p_revision: history.length, p_total: Number(fields.total.value), p_method: fields.method.value,
+                        p_paid_on: fields.date.value, p_notes: fields.notes.value.trim() || null, p_reason: fields.reason.value.trim(),
+                    });
+                    if (saveError) { alert('No se pudo guardar el cobro: ' + saveError.message); return; }
+                    dialog.close();
+                    try { await Promise.all([loadPaymentsList(), window.Acc?.refreshIfOpen()]); }
+                    catch (refreshError) { alert('El cobro se guardó. Vuelve a abrir Contabilidad para actualizar la lista.'); }
+                } finally { button.disabled = false; }
+            };
+            dialog.showModal();
         }
 
         function formatDateLongEs(iso) {
@@ -5193,26 +5244,12 @@
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(PAY_METHODS[r.method] || r.method)}</td>
                     <td class="px-4 py-3 text-xs text-right whitespace-nowrap">${Number(r.tax) ? escapeHtml(formatAmount(r.tax)) + ` <span class="opacity-50">(${Number(r.tax_rate)}%)</span>` : '—'}</td>
                     <td class="px-4 py-3 text-xs text-right whitespace-nowrap">${Number(r.discount) ? '−' + escapeHtml(formatAmount(r.discount)) : '—'}</td>
-                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${escapeHtml(formatAmount(r.total))}</td>
+                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${escapeHtml(formatAmount(r.total))}${r.original_total != null ? `<div class="text-[11px] font-normal opacity-70">Original ${escapeHtml(formatAmount(r.original_total))}</div>` : ''}</td>
                     <td class="px-4 py-3 min-w-[14rem]">
-                        <textarea class="pay-notes resize-y" rows="1" data-id="${r.id}" style="padding:6px 8px;font-size:12px;" placeholder="Nota">${escapeHtml(r.notes || '')}</textarea>
-                        <p class="text-[9px] uppercase tracking-widest font-bold mt-0.5 h-3"></p>
+                        <div class="text-xs whitespace-pre-wrap">${escapeHtml(r.notes || '')}</div>
+                        <button type="button" class="text-xs text-[#9B4565] underline mt-1" data-edit-payment="${escapeHtml(r.id)}">Editar cobro</button>
                     </td>
                 </tr>`;
-        }
-
-        // Notes save on their own when the box loses focus.
-        async function savePaymentNotes(textarea) {
-            if (textarea.value === textarea.dataset.saved) return;
-            const status = textarea.nextElementSibling;
-            status.className = 'text-[9px] uppercase tracking-widest font-bold mt-0.5 h-3 opacity-50';
-            status.innerText = 'Guardando…';
-            const { error } = await _supabase.from('payments').update({ notes: textarea.value.trim() || null }).eq('id', textarea.dataset.id);
-            status.className = 'text-[9px] uppercase tracking-widest font-bold mt-0.5 h-3 ' + (error ? 'text-red-500' : 'text-[#3A8C5F]');
-            status.innerText = error ? 'No se guardó' : '✓ Guardado';
-            if (error) { console.error('Save payment notes error:', error.message); return; }
-            textarea.dataset.saved = textarea.value;
-            setTimeout(() => { if (status.innerText === '✓ Guardado') status.innerText = ''; }, 2000);
         }
 
         async function voidPayment(id) {
@@ -10335,7 +10372,7 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
-    <script src="admin-contabilidad.js?v=20261207-expense-payments"></script>
+    <script src="admin-contabilidad.js?v=20261209-payment-corrections"></script>
     <script src="admin-productos.js?v=20261208-stock-location"></script>
 </body>
 </html>
