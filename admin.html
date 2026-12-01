@@ -452,15 +452,17 @@
                             <label class="text-sm block">Teléfono<input id="pay-buyer-phone" type="tel" autocomplete="off" placeholder="(212) 555-0100"></label>
                         </div>
                         <div class="relative" id="pay-patient-fields">
-                            <label for="pay-patient" class="enc-label mb-1 block">Paciente</label>
+                            <label for="pay-patient" class="enc-label mb-1 block">Buscar paciente</label>
                             <input type="text" id="pay-patient" autocomplete="off" placeholder="Escribe nombre o teléfono…" oninput="renderPayPatientResults()" onfocus="renderPayPatientResults()">
                             <div id="pay-patient-results" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border border-[#EDE1E7] rounded-lg shadow-lg max-h-64 overflow-y-auto"></div>
                         </div>
+                        <div id="pay-patient-chips" class="flex flex-wrap gap-2" aria-label="Pacientes del cobro"></div>
+                        <p id="pay-active-patient" class="hidden text-sm font-semibold"></p>
                         <div id="pay-encounter-fields">
                             <label for="pay-encounter" class="enc-label mb-1 block">Encuentro</label>
                             <select id="pay-encounter" onchange="onPayEncounterChange()" disabled><option value="">Primero elige un paciente</option></select>
                             <p id="pay-encounter-note" class="text-xs mt-2 min-h-[1rem]"></p>
-                            <button type="button" id="pay-add-encounter" onclick="submitPayment(true)" class="text-sm text-[#9B4565] underline">+ Agregar otro encuentro</button>
+                            <button type="button" id="pay-add-encounter" onclick="addPayPatientDraft(payPatient.id, true)" class="text-sm text-[#9B4565] underline" disabled>+ Otro encuentro de este paciente</button>
                         </div>
                         <div>
                             <label for="pay-date" class="enc-label mb-1 block">Fecha del pago</label>
@@ -496,7 +498,7 @@
                                 <option value="NJ (fuera de la LLC)">Jornada NJ (fuera de la LLC)</option>
                             </select>
                         </div>
-                        <div>
+                        <div id="pay-products-fields">
                             <p class="enc-label mb-2">Productos vendidos</p>
                             <div id="pay-product-lines" class="space-y-2"></div>
                             <button type="button" onclick="addPayProduct()" class="mt-2 rounded-full border border-[#EDE1E7] px-3 py-1 text-sm">+ Agregar producto</button>
@@ -548,7 +550,6 @@
                             <span class="text-lg" id="pay-surcharge-label">Recargo tarjeta de crédito</span>
                             <span id="pay-surcharge" class="text-2xl font-semibold"></span>
                         </div>
-                        <div id="pay-queued" class="hidden space-y-2 border-t border-[#EDE1E7] pt-3" aria-live="polite"></div>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="text-sm">Propina<select id="pay-tip-mode" onchange="renderPayTotals()">
                                 <option value="">Sin propina</option><option value="percent">Porcentaje</option><option value="amount">Monto manual</option>
@@ -585,7 +586,8 @@
                 <!-- Every payment, by day -->
                 <div>
                     <div class="flex items-end justify-between gap-3 flex-wrap mb-3">
-                        <h3 class="text-2xl italic" style="font-family: 'Cormorant Garamond', serif;">Pagos registrados</h3>
+                        <h3 class="text-2xl italic" style="font-family: 'Cormorant Garamond', serif;">Cobros e ingresos</h3>
+                        <button type="button" onclick="Acc.openContribution()" class="rounded-full border border-[#EDE1E7] bg-white px-3 py-2 text-sm font-semibold text-[#9B4565]">+ Aporte de capital</button>
                         <div class="flex items-center gap-3 flex-wrap">
                             <span id="pay-month-total" class="text-sm"></span>
                             <input type="month" id="pay-month" onchange="loadPaymentsList()" style="width: auto; padding: 6px 8px; font-size: 13px;" aria-label="Mes">
@@ -2765,7 +2767,7 @@
             'recommendations-view': ['Recomendaciones', 'Textos de cuidados que se envían al paciente desde su historia.'],
             'messages-view': ['Mensajes', 'WhatsApp de la clínica. Los chats sin leer salen resaltados en verde.'],
             'schedule-view': ['Horarios', 'Días y horas en que se puede agendar en cada clínica.'],
-            'payments-view': ['Cobros', 'Elige paciente y encuentro, el método de pago y marca el pago. Abajo, todos los pagos por día.'],
+            'payments-view': ['Cobros e ingresos', 'Selecciona pacientes y sus encuentros para registrar un cobro. Consulta los cobros y aportes del mes en la tabla.'],
             'products-view': ['Productos y servicios', 'Catálogo de venta, precios de servicios, stock y vencimientos.'],
             'accounting-view': ['Contabilidad', 'Gastos, aportes de los socios, estado de cuenta mensual y reportes para la contadora.'],
         };
@@ -4262,7 +4264,9 @@
         // method; products carry sales tax; the surcharge is only for credit cards (NY rule).
         let payRates = { tax_services: 0.045, tax_products: 0.08875, services_taxed: true, surcharge_credit: 0.026, fee_pct: 0.026, fee_fixed: 0.10, processor: 'Chase QuickAccept' };
         const PAY_CARD_METHODS = ['debit', 'credit'];
-        const queuedPayEncounters = [];
+        const payDrafts = [];
+        const payDraftSections = ['pay-encounter-fields', 'pay-service-fields', 'pay-products-fields', 'pay-amount-field', 'pay-unit-breakdown', 'pay-extras'];
+        let payDraftTemplates, activePayDraft = null;
         let payGroupId = null;
         const PAY_METHODS = { cash: 'Efectivo', zelle: 'Zelle', transfer: 'Transferencia', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', cherry: 'Cherry', check: 'Cheque', other: 'Otro' };
         const payPct = r => `${Math.round(Number(r) * 100000) / 1000}%`;
@@ -4727,9 +4731,98 @@
             if (!e.target.closest('#pay-patient, #pay-patient-results')) document.getElementById('pay-patient-results').classList.add('hidden');
         });
 
-        async function pickPayPatient(patientId) {
-            payPatient = allPatients.find(p => p.id === patientId) || null;
-            if (!payPatient) return;
+        function renderPayPatientChips() {
+            const root = document.getElementById('pay-patient-chips');
+            root.innerHTML = payDrafts.map((draft, index) => {
+                const active = draft === activePayDraft;
+                const subtotal = active ? null : draft.preview?.subtotal;
+                const label = payPatientLabel(draft.patient);
+                return `<span class="inline-flex items-center rounded-full border border-[#EDE1E7] ${active ? 'bg-[#FBF0F3]' : 'bg-white'}">
+                    <button type="button" aria-pressed="${active}" class="px-3 py-1.5 text-sm" onclick="openPayDraft(${index})">${escapeHtml(label)}${subtotal > 0 ? ' · ' + escapeHtml(formatAmount(subtotal)) : ''}</button>
+                    <button type="button" class="px-2 py-1.5" aria-label="Quitar a ${escapeHtml(label)}" onclick="removePayDraft(${index})">×</button></span>`;
+            }).join('');
+            const heading = document.getElementById('pay-active-patient');
+            heading.classList.toggle('hidden', !activePayDraft);
+            heading.textContent = activePayDraft ? 'Encuentro y servicios de ' + payPatientLabel(activePayDraft.patient) : '';
+        }
+
+        function pickPayPatient(patientId) {
+            const input = document.getElementById('pay-patient');
+            input.value = '';
+            document.getElementById('pay-patient-results').classList.add('hidden');
+            addPayPatientDraft(patientId);
+            input.focus();
+        }
+
+        function addPayPatientDraft(patientId, another = false) {
+            if (document.getElementById('pay-submit').disabled) return;
+            const existing = payDrafts.findIndex(draft => draft.patient.id === patientId);
+            if (!another && existing >= 0) return openPayDraft(existing);
+            if (payDrafts.length >= 20) { alert('Puedes agrupar hasta 20 encuentros.'); return; }
+            const patient = allPatients.find(entry => entry.id === patientId);
+            if (!patient) return;
+            if (document.getElementById('pay-package-mode').checked) {
+                alert('Termina la compra del paquete o desmarca esa opción para agregar un encuentro.');
+                return;
+            }
+            payDraftTemplates ||= payDraftSections.map(id => document.getElementById(id).cloneNode(true));
+            payDrafts.push({ patient });
+            if (payEncountersLoading) renderPayPatientChips();
+            else openPayDraft(payDrafts.length - 1);
+        }
+
+        function mountPayDraft(draft) {
+            if (draft === activePayDraft) return;
+            const current = payDraftSections.map(id => document.getElementById(id));
+            if (activePayDraft) {
+                const figures = payFigures();
+                Object.assign(activePayDraft, { sections: current, encounters: payEncounters, paid: payPaidEncounters,
+                    balances: payPackageBalances, balancesReady: payPackageBalancesReady, serviceTaxOn: document.getElementById('pay-servtax-on').checked,
+                    preview: { subtotal: figures.subtotal, tax: figures.tax, discount: figures.discount, product: figures.product } });
+            }
+            const first = !activePayDraft && !draft.sections;
+            activePayDraft = draft;
+            if (!first) {
+                const sections = draft.sections || payDraftTemplates.map(node => node.cloneNode(true));
+                current.forEach((node, i) => node.replaceWith(sections[i]));
+            }
+            payPatient = draft.patient;
+            payEncounters = draft.encounters || {};
+            payPaidEncounters = draft.paid || {};
+            payPackageBalances = draft.balances || [];
+            payPackageBalancesReady = !!draft.balancesReady;
+            document.getElementById('pay-servtax-on').checked = draft.serviceTaxOn ?? true;
+            if (!draft.sections && !first) {
+                document.getElementById('pay-product-lines').replaceChildren();
+                document.getElementById('pay-friend').checked = false;
+                document.getElementById('pay-courtesy').checked = false;
+            }
+        }
+
+        function openPayDraft(index) {
+            const draft = payDrafts[index];
+            if (!draft || payEncountersLoading || document.getElementById('pay-submit').disabled) return;
+            mountPayDraft(draft);
+            if (!draft.ready) loadPayDraft(draft);
+            else renderPayTotals();
+        }
+
+        function removePayDraft(index) {
+            if (payEncountersLoading || document.getElementById('pay-submit').disabled) return;
+            const [draft] = payDrafts.splice(index, 1);
+            if (draft === activePayDraft) {
+                if (payDrafts.length) openPayDraft(Math.min(index, payDrafts.length - 1));
+                else {
+                    activePayDraft = null;
+                    clearCurrentPayEncounter();
+                }
+            }
+            refreshPayPackageOptions();
+            renderPayTotals();
+        }
+
+        async function loadPayDraft(draft) {
+            const patientId = draft.patient.id;
             const request = ++payEncounterRequest;
             payEncountersLoading = true;
             const select = document.getElementById('pay-encounter');
@@ -4738,7 +4831,6 @@
             payEncounters = {};
             payPaidEncounters = {};
             onPayEncounterChange();
-            document.getElementById('pay-patient').value = payPatientLabel(payPatient);
             document.getElementById('pay-patient-results').classList.add('hidden');
             payPackageBalances = [];
             payPackageBalancesReady = false;
@@ -4769,11 +4861,12 @@
             select.innerHTML = (encounters || []).map(n => {
                 const parts = [formatVisitDate(n.visit_date), encounterSummaryText(n), formatAmount(n.amount)].filter(Boolean);
                 const label = parts.join(' · ');
-                const added = queuedPayEncounters.some(row => row.encounter_id === n.id);
-                return `<option value="${n.id}" ${added ? 'disabled' : ''}>${escapeHtml(label.length > 90 ? label.slice(0, 90) + '…' : label)}${added ? ' (agregado)' : payPaidEncounters[n.id] ? ' (pagado)' : ''}</option>`;
+                return `<option value="${n.id}">${escapeHtml(label.length > 90 ? label.slice(0, 90) + '…' : label)}${payPaidEncounters[n.id] ? ' (pagado)' : ''}</option>`;
             }).join('') + '<option value="">Sin encuentro (monto a mano)</option>';
             // Starts on the latest visit not paid yet.
-            select.value = (encounters || []).find(n => !payPaidEncounters[n.id] && !queuedPayEncounters.some(row => row.encounter_id === n.id))?.id || '';
+            const selected = new Set(payDrafts.filter(other => other !== draft).map(other => other.sections?.[0].querySelector('select').value));
+            select.value = (encounters || []).find(n => !payPaidEncounters[n.id] && !selected.has(n.id))?.id || '';
+            draft.ready = true;
             onPayEncounterChange();
         }
 
@@ -4796,7 +4889,9 @@
             if (prepaid) {
                 note.innerText += ' · Las sesiones cubiertas por un paquete no se cobran otra vez.';
             }
-            renderPayServiceOptions('', true);
+            const legacyService = encounter && !marked.length && !encounter.procedures_detail?.catalog_services && encounterSummaryText(encounter);
+            renderPayServiceOptions(legacyService ? '__otro' : '', true);
+            if (legacyService) document.getElementById('pay-service-other').value = legacyService;
         }
 
         function togglePayExtras() {
@@ -4841,10 +4936,11 @@
             const isCard = PAY_CARD_METHODS.includes(method);
             const surchargeRate = isCard && document.getElementById('pay-surcharge-on').checked ? Number(payRates.surcharge_credit) : 0;
             const subtotal = roundTo(base + product, 2);
-            const groupSubtotal = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.amount - row.discount + row.product_amount, subtotal), 2);
-            const groupTax = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.tax, tax), 2);
-            const surcharge = roundTo(queuedPayEncounters.reduce((sum, row) =>
-                sum + roundTo((row.amount - row.discount + row.product_amount + row.tax) * surchargeRate, 2),
+            const otherFigures = payDrafts.filter(draft => draft !== activePayDraft && draft.preview).map(draft => draft.preview);
+            const groupSubtotal = roundTo(otherFigures.reduce((sum, row) => sum + row.subtotal, subtotal), 2);
+            const groupTax = roundTo(otherFigures.reduce((sum, row) => sum + row.tax, tax), 2);
+            const surcharge = roundTo(otherFigures.reduce((sum, row) =>
+                sum + roundTo((row.subtotal + row.tax) * surchargeRate, 2),
                 roundTo((subtotal + tax) * surchargeRate, 2)), 2);
             const tipMode = document.getElementById('pay-tip-mode').value;
             const tipInput = document.getElementById('pay-tip-value');
@@ -4853,9 +4949,9 @@
             const tip = !tipMode || !validTip ? 0 : tipMode === 'percent' ? roundTo(groupSubtotal * value / 100, 2) : value;
             const total = roundTo(groupSubtotal + groupTax + surcharge + tip, 2);
             const fee = isCard && total ? roundTo(total * Number(payRates.fee_pct) + Number(payRates.fee_fixed), 2) : 0;
-            const groupDiscount = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.discount, discount), 2);
-            const groupProduct = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.product_amount, product), 2);
-            return { amount, product, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupTax, groupDiscount, groupProduct, surchargeRate, surcharge, tipMode, validTip, tip, total, fee };
+            const groupDiscount = roundTo(otherFigures.reduce((sum, row) => sum + row.discount, discount), 2);
+            const groupProduct = roundTo(otherFigures.reduce((sum, row) => sum + row.product, product), 2);
+            return { amount, product, subtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupTax, groupDiscount, groupProduct, surchargeRate, surcharge, tipMode, validTip, tip, total, fee };
         }
 
         function renderPayTotals() {
@@ -4890,21 +4986,17 @@
             document.getElementById('pay-promo').innerText = '−' + formatAmount(f.groupDiscount);
             document.getElementById('pay-product-row').classList.toggle('hidden', !f.groupProduct);
             document.getElementById('pay-product-total').innerText = formatAmount(f.groupProduct);
-            const queued = document.getElementById('pay-queued');
-            queued.classList.toggle('hidden', !queuedPayEncounters.length);
-            queued.innerHTML = queuedPayEncounters.length ? '<p class="text-sm font-semibold">Encuentros agregados</p><p class="text-xs opacity-70">Selecciona otro paciente o encuentro arriba, o registra los que ya agregaste.</p>' + queuedPayEncounters.map((row, index) => `
-                <div class="flex justify-between gap-2 text-sm"><div>${escapeHtml(row.patient_name)} · ${escapeHtml(formatVisitDate(row.visit_date))}<br><small>${escapeHtml(row.service_desc || '')} · ${escapeHtml(formatAmount(row.amount - row.discount + row.product_amount))}</small></div>
-                <button type="button" class="underline" onclick="removeQueuedPayEncounter(${index})">Quitar</button></div>`).join('') : '';
-            document.getElementById('pay-add-encounter').disabled = !document.getElementById('pay-encounter').value;
-            document.getElementById('pay-guest').disabled = !!queuedPayEncounters.length;
-            if (queuedPayEncounters.length) document.getElementById('pay-package-mode').disabled = true;
+            renderPayPatientChips();
+            document.getElementById('pay-add-encounter').disabled = !payPatient || payEncountersLoading;
+            document.getElementById('pay-guest').disabled = !!payDrafts.length;
+            if (payDrafts.length > 1) document.getElementById('pay-package-mode').disabled = true;
             document.getElementById('pay-tip-field').classList.toggle('hidden', !f.tipMode);
             document.getElementById('pay-tip-note').classList.toggle('hidden', f.tipMode !== 'percent');
             document.getElementById('pay-tip-label').textContent = f.tipMode === 'percent' ? 'Propina (%)' : 'Propina ($)';
             document.getElementById('pay-tip-row').classList.toggle('hidden', !f.tip);
             document.getElementById('pay-tip-total').textContent = formatAmount(f.tip);
             document.getElementById('pay-tax-row').classList.toggle('hidden', !f.groupTax);
-            document.getElementById('pay-tax-label').innerText = queuedPayEncounters.length ? 'Impuestos' : f.productTax && f.serviceTax ? `Impuestos (${payPct(payRates.tax_services)} y ${payPct(payRates.tax_products)})`
+            document.getElementById('pay-tax-label').innerText = payDrafts.length > 1 ? 'Impuestos' : f.productTax && f.serviceTax ? `Impuestos (${payPct(payRates.tax_services)} y ${payPct(payRates.tax_products)})`
                 : f.productTax ? `Sales tax ${payPct(payRates.tax_products)}` : `Tax ${payPct(payRates.tax_services)}`;
             document.getElementById('pay-tax').innerText = formatAmount(f.groupTax);
             document.getElementById('pay-surcharge-row').classList.toggle('hidden', !f.surcharge);
@@ -5012,7 +5104,8 @@
         }
 
         function resetPayForm() {
-            queuedPayEncounters.length = 0;
+            payDrafts.length = 0;
+            activePayDraft = null;
             payGroupId = null;
             clearCurrentPayEncounter();
             document.getElementById('pay-tip-mode').value = '';
@@ -5028,30 +5121,35 @@
             setPayGuestMode();
         }
 
-        function removeQueuedPayEncounter(index) {
+        async function submitPayment() {
             if (document.getElementById('pay-submit').disabled) return;
-            const [removed] = queuedPayEncounters.splice(index, 1);
-            const option = [...document.getElementById('pay-encounter').options].find(option => option.value === removed.encounter_id);
-            if (option) { option.disabled = false; option.textContent = option.textContent.replace(/ \(agregado\)$/, ''); }
-            if (!queuedPayEncounters.length) refreshPayPackageOptions();
+            if (payEncountersLoading) { alert('Espera a que carguen los encuentros.'); return; }
+            const guest = document.getElementById('pay-guest').checked;
+            if (!guest && !payDrafts.length) { alert('Selecciona un paciente.'); return; }
+            const previous = activePayDraft;
+            const rows = [];
+            for (const draft of guest ? [null] : payDrafts) {
+                if (draft && !draft.ready) {
+                    openPayDraft(payDrafts.indexOf(draft));
+                    alert('Revisa el encuentro y los servicios de ' + payPatientLabel(draft.patient) + ' antes de guardar.');
+                    return;
+                }
+                if (draft) mountPayDraft(draft);
+                renderPayTotals();
+                const row = buildPayRow(guest);
+                if (!row) return;
+                if (payDrafts.length > 1 && (!row.encounter_id || payPaidEncounters[row.encounter_id] || rows.some(other => other.encounter_id === row.encounter_id))) {
+                    alert('Elige un encuentro pendiente distinto para cada selección.');
+                    return;
+                }
+                rows.push(row);
+            }
+            if (previous) mountPayDraft(previous);
             renderPayTotals();
+            await savePayCheckout(rows, payFigures());
         }
 
-        async function submitPayment(addEncounter = false) {
-            const btn = document.getElementById('pay-submit');
-            if (btn.disabled) return;
-            const guest = document.getElementById('pay-guest').checked;
-            if (!guest && payEncountersLoading) { alert('Espera a que carguen los encuentros.'); return; }
-            if (!guest && payPatient && document.getElementById('pay-patient').value !== payPatientLabel(payPatient)) {
-                alert('Elige un paciente de los resultados de búsqueda.');
-                return;
-            }
-            if (!guest && !payPatient) {
-                if (!addEncounter && queuedPayEncounters.length && !document.getElementById('pay-patient').value.trim())
-                    return savePayCheckout([...queuedPayEncounters], payFigures());
-                alert('Elige primero el paciente.');
-                return;
-            }
+        function buildPayRow(guest) {
             let buyerPhone = null;
             let paymentName;
             if (guest) {
@@ -5089,21 +5187,13 @@
             if (f.amount === undefined || f.amount === null) { alert('Escribe el monto, por ejemplo 250 o 250.50.'); document.getElementById('pay-amount').focus(); return; }
             const paidOn = document.getElementById('pay-date').value;
             if (!paidOn) { alert('Elige la fecha del pago.'); return; }
-            if (queuedPayEncounters.filter(row => row.friend_coupon).length + Number(f.friend) > (payFriendLeft || 0)) { alert('Ya no quedan cupos este mes.'); return; }
             const encounterId = guest || f.packageMode ? null : document.getElementById('pay-encounter').value || null;
-            if (addEncounter || queuedPayEncounters.length) {
-                if (!encounterId || payPaidEncounters[encounterId] || queuedPayEncounters.some(row => row.encounter_id === encounterId)) {
-                    alert('Selecciona un encuentro pendiente que todavía no esté agregado.');
-                    return;
-                }
-                if (addEncounter && queuedPayEncounters.length >= 19) { alert('Puedes agrupar hasta 20 encuentros.'); return; }
-            }
             if (encounterId && f.amount - f.discount + f.product <= 0
                 && Object.values(payEncounters[encounterId]?.procedures_detail?.catalog_services || {}).some(line => line.package_id)) {
                 alert('La sesión ya está cubierta por el paquete. Agrega un servicio o producto pendiente si necesitas registrar otro cobro.');
                 return;
             }
-            if (encounterId && payPaidEncounters[encounterId] && !confirm('Este encuentro ya tiene un pago. ¿Registrar otro?')) return;
+            if (payDrafts.length === 1 && encounterId && payPaidEncounters[encounterId] && !confirm('Este encuentro ya tiene un pago. ¿Registrar otro?')) return;
             if (f.lines.some(line => !line.selected || !line.name || !Number.isSafeInteger(line.quantity) || line.quantity < 1
                 || line.quantity > 100000 || !(line.unit_price > 0) || line.needs_stock && !line.product_id)) {
                 alert('Completa cada producto con nombre, cantidad y precio válidos, o quita la fila vacía.');
@@ -5135,7 +5225,7 @@
                 service_desc: f.packageMode ? `${service.name} · ${f.pack.active ? 'Ampliación' : 'Prepago'} ×${f.pack.quantity} sesiones`
                     : f.combined ? servicesToSave.map(line => `${line.name} ×${line.quantity}`).join(' + ')
                     : service ? [f.units ? `${service.name} ×${f.units.quantity} (${service.unit})` : service.name, encounterText].filter(Boolean).join(' · ')
-                    : [otherService, encounterText].filter(Boolean).join(' · ') || null,
+                    : [...new Set([otherService, encounterText].filter(Boolean))].join(' · ') || null,
                 ...(service ? { service_catalog_code: service.code } : {}),
                 ...(f.packageMode ? { package_sessions: f.pack.quantity, package_unit_price: service.package_session_price } : {}),
                 ...(f.combined ? { service_lines: servicesToSave } : {}),
@@ -5160,15 +5250,7 @@
                 tax_rate: f.taxRate,
                 tax: f.tax,
             };
-            if (addEncounter) {
-                queuedPayEncounters.push(row);
-                clearCurrentPayEncounter();
-                document.getElementById('pay-servtax-on').checked = true;
-                renderPayTotals();
-                document.getElementById('pay-patient').focus();
-                return;
-            }
-            await savePayCheckout([...queuedPayEncounters, row], f);
+            return row;
         }
 
         async function savePayCheckout(rows, figures) {
@@ -5228,43 +5310,64 @@
             }
         }
 
+        let payIncomeRequest = 0;
+
+        function refreshPayIncomeIfOpen(date) {
+            if (document.getElementById('payments-view').classList.contains('hidden')) return;
+            if (date) document.getElementById('pay-month').value = date.slice(0, 7);
+            return loadPaymentsList();
+        }
+
         async function loadPaymentsList() {
+            const request = ++payIncomeRequest;
             const box = document.getElementById('pay-list');
             const totalEl = document.getElementById('pay-month-total');
             const month = document.getElementById('pay-month').value || clinicDateIso(0).slice(0, 7);
             const [y, m] = month.split('-').map(Number);
+            const start = month + '-01';
             const nextMonth = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
-            const { data, error } = await _supabase.from('payments').select('*').is('voided_at', null)
-                .gte('paid_on', month + '-01').lt('paid_on', nextMonth)
-                .order('paid_on', { ascending: false }).order('created_at', { ascending: false });
-            if (error) {
-                const missing = /payments|schema cache/i.test(error.message || '');
-                box.innerHTML = `<p class="text-sm text-red-500 text-center py-8">${escapeHtml(missing ? 'Falta correr el SQL de supabase/migrations/20261103_reminder_fix_and_payments.sql en Supabase.' : 'No se pudieron cargar los pagos: ' + error.message)}</p>`;
+            const [payments, contributions, income] = await Promise.all([
+                _supabase.from('payments').select('*').is('voided_at', null).gte('paid_on', start).lt('paid_on', nextMonth)
+                    .order('paid_on', { ascending: false }).order('created_at', { ascending: false }),
+                _supabase.from('acct_partner_movements').select('*').eq('kind', 'Aporte de capital').is('deleted_at', null)
+                    .gte('moved_on', start).lt('moved_on', nextMonth),
+                _supabase.from('acct_income').select('*').is('deleted_at', null).gte('received_on', start).lt('received_on', nextMonth),
+            ]);
+            if (request !== payIncomeRequest) return;
+            const failed = [payments, contributions, income].find(result => result.error);
+            if (failed) {
+                box.innerHTML = `<p class="text-sm text-red-500 text-center py-8">No se pudieron cargar los cobros e ingresos: ${escapeHtml(failed.error.message)}</p>`;
                 totalEl.innerText = '';
                 return;
             }
-            const rows = data || [];
-            totalEl.innerHTML = rows.length ? `Total del mes <span class="font-bold text-base">${escapeHtml(formatAmount(rows.reduce((sum, r) => sum + Number(r.total), 0)))}</span>` : '';
+            const rows = [
+                ...payments.data.map(row => ({ ...row, type: 'payment' })),
+                ...contributions.data.map(row => ({ ...row, type: 'capital', paid_on: row.moved_on, total: row.confirmed ? row.amount : 0 })),
+                ...income.data.map(row => ({ ...row, type: 'income', paid_on: row.received_on, total: row.amount })),
+            ].sort((a, b) => b.paid_on.localeCompare(a.paid_on));
+            const sum = (list, type) => formatAmount(list.filter(row => row.type === type).reduce((total, row) => total + Number(row.total || 0), 0));
+            totalEl.innerHTML = rows.length ? `Cobros <strong>${sum(rows, 'payment')}</strong> · Aportes confirmados <strong>${sum(rows, 'capital')}</strong> · Otros ingresos <strong>${sum(rows, 'income')}</strong>` : '';
             if (!rows.length) {
-                box.innerHTML = '<p class="text-sm opacity-40 italic text-center py-8">No hay pagos registrados este mes.</p>';
+                box.innerHTML = '<p class="text-sm opacity-40 italic text-center py-8">No hay cobros, aportes ni otros ingresos registrados este mes.</p>';
                 return;
             }
             const days = new Map();
-            rows.forEach(r => { if (!days.has(r.paid_on)) days.set(r.paid_on, []); days.get(r.paid_on).push(r); });
+            rows.forEach(row => {
+                if (!days.has(row.paid_on)) days.set(row.paid_on, []);
+                days.get(row.paid_on).push(row);
+            });
             const th = 'px-4 py-2 text-left text-[9px] uppercase tracking-widest font-bold text-[#B76E88] whitespace-nowrap';
             box.innerHTML = [...days.entries()].map(([day, list]) => `
                 <div class="bg-white border border-[#EDE1E7] rounded-xl overflow-x-auto">
                     <table class="w-full text-sm">
                         <caption class="px-4 py-3 text-left font-semibold capitalize border-b border-[#EDE1E7]">${escapeHtml(formatDateLongEs(day))}</caption>
                         <thead><tr>
-                            <th class="${th}">Paciente o comprador</th><th class="${th}">Encuentro</th><th class="${th}">Fecha de pago</th><th class="${th}">Método</th>
-                            <th class="${th} text-right">Impuesto</th><th class="${th} text-right">Promoción</th><th class="${th} text-right">Monto total</th><th class="${th}">Observaciones</th>
+                            <th class="${th}">Paciente, comprador o socio</th><th class="${th}">Encuentro o concepto</th><th class="${th}">Tipo</th><th class="${th}">Método</th>
+                            <th class="${th} text-right">Impuesto</th><th class="${th} text-right">Promoción</th><th class="${th} text-right">Monto</th><th class="${th}">Observaciones</th>
                         </tr></thead>
-                        <tbody>${list.map(paymentRowHtml).join('')}</tbody>
+                        <tbody>${list.map(row => row.type === 'payment' ? paymentRowHtml(row) : payIncomeRowHtml(row)).join('')}</tbody>
                         <tfoot><tr class="border-t border-[#EDE1E7] bg-[#FDFBFC]">
-                            <td colspan="6" class="px-4 py-3 text-right text-[10px] uppercase tracking-widest font-bold text-[#B76E88]">Total del día</td>
-                            <td class="px-4 py-3 text-right font-bold text-base whitespace-nowrap">${escapeHtml(formatAmount(list.reduce((sum, r) => sum + Number(r.total), 0)))}</td>
-                            <td></td>
+                            <td colspan="8" class="px-4 py-3 text-right text-xs">Cobros ${sum(list, 'payment')} · Aportes confirmados ${sum(list, 'capital')} · Otros ingresos ${sum(list, 'income')}</td>
                         </tr></tfoot>
                     </table>
                 </div>`).join('');
@@ -5274,6 +5377,29 @@
             box.querySelectorAll('[data-edit-payment]').forEach(button => {
                 button.onclick = () => editPayment(button.dataset.editPayment);
             });
+            box.querySelectorAll('[data-edit-contribution]').forEach(button => {
+                button.onclick = () => Acc.openContribution(button.dataset.editContribution);
+            });
+            box.querySelectorAll('[data-edit-book-income]').forEach(button => {
+                button.onclick = () => Acc.editBookIncome(button.dataset.editBookIncome);
+            });
+        }
+
+        function payIncomeRowHtml(row) {
+            const capital = row.type === 'capital';
+            return `<tr class="border-t border-gray-100 align-top">
+                <td class="px-4 py-3">${escapeHtml(capital ? row.partner : row.client)}</td>
+                <td class="px-4 py-3 text-xs">${escapeHtml(capital ? row.concept : row.service || row.category || '—')}</td>
+                <td class="px-4 py-3 text-xs whitespace-nowrap">${capital ? 'Aporte de capital' : 'Otro ingreso'}${capital && !row.confirmed ? '<div class="text-amber-700">Por confirmar</div>' : ''}</td>
+                <td class="px-4 py-3 text-xs">${escapeHtml((capital ? row.payment_method : row.method) || '—')}${row.receiving_account ? `<div>${escapeHtml(row.receiving_account)}</div>` : ''}</td>
+                <td colspan="2" class="px-4 py-3 text-center text-xs">—</td>
+                <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${row.amount == null ? '—' : escapeHtml(formatAmount(row.amount))}</td>
+                <td class="px-4 py-3 text-xs">
+                    ${row.note ? `<div>${escapeHtml(row.note)}</div>` : ''}
+                    ${row.allocation_kind ? `<div>${escapeHtml(row.allocation_kind)} · ${escapeHtml(formatAmount(row.allocation_amount))} · ${escapeHtml(row.allocation_detail)}</div>` : ''}
+                    <button type="button" class="text-[#9B4565] underline mt-1" ${capital ? 'data-edit-contribution' : 'data-edit-book-income'}="${escapeHtml(row.id)}">Editar</button>
+                </td>
+            </tr>`;
         }
 
         async function editPayment(id) {
@@ -5343,7 +5469,7 @@
                 <tr class="border-t border-gray-100 align-top">
                     <td class="px-4 py-3 whitespace-nowrap">${name}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${r.visit_date ? escapeHtml(formatVisitDate(r.visit_date)) : '—'}</td>
-                    <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(formatVisitDate(r.paid_on))}</td>
+                    <td class="px-4 py-3 text-xs whitespace-nowrap">Cobro</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(PAY_METHODS[r.method] || r.method)}</td>
                     <td class="px-4 py-3 text-xs text-right whitespace-nowrap">${Number(r.tax) ? escapeHtml(formatAmount(r.tax)) + ` <span class="opacity-50">(${Number(r.tax_rate)}%)</span>` : '—'}</td>
                     <td class="px-4 py-3 text-xs text-right whitespace-nowrap">${Number(r.discount) ? '−' + escapeHtml(formatAmount(r.discount)) : '—'}</td>
@@ -10477,7 +10603,7 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
-    <script src="admin-contabilidad.js?v=20261210-tips-and-encounters"></script>
+    <script src="admin-contabilidad.js?v=20261211-pay-income"></script>
     <script src="admin-productos.js?v=20261208-stock-location"></script>
 </body>
 </html>

@@ -101,7 +101,8 @@
                 receipt: e.receipt_path, source: e.source, fijo: !!e.recurring_id })),
             movimientos: mov.map(m => ({ id: m.id, fecha: m.moved_on, socio: m.partner, tipo: m.kind, monto: Number(m.amount), concepto: m.concept,
                 confirmado: m.confirmed, nota: (m.note || '').replace(' [libro]', '').replace('[libro]', ''),
-                destino: m.allocation_kind, asignado: Number(m.allocation_amount || 0), detalle: m.allocation_detail })),
+                destino: m.allocation_kind, asignado: Number(m.allocation_amount || 0), detalle: m.allocation_detail,
+                metodo: m.payment_method, cuenta: m.receiving_account })),
             ingresos: [
                 ...inc.map(i => ({ id: 'inc:' + i.id, tabla: 'acct_income', fecha: i.received_on, cliente: i.client, servicio: i.service || '', categoria: i.category || '',
                     metodo: i.method || '', monto: i.amount == null ? null : Number(i.amount), impuesto: 0, recargo: 0, total: i.amount == null ? null : Number(i.amount),
@@ -411,13 +412,17 @@
         <div class="flex gap-2"><button type="button" class="soft" onclick="this.closest('dialog').close()">Cancelar</button><button class="abtn" id="acc-g-save">Guardar</button></div></div>
     </form></dialog>
     <dialog id="acc-dm" class="acc"><form id="acc-m-form" method="dialog" class="p-6 space-y-3">
-      <h3 class="text-2xl italic">Movimiento de socio</h3><input type="hidden" id="acc-m-id">
+      <h3 class="text-2xl italic" id="acc-m-title">Movimiento de socio</h3><input type="hidden" id="acc-m-id">
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="acc-m-fecha">Fecha</label><input type="date" id="acc-m-fecha" required></div>
         <div><label class="lbl" for="acc-m-monto">Monto ($)</label><input id="acc-m-monto" inputmode="decimal" required></div></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-m-socio">Socio</label><select id="acc-m-socio"><option>Freddy</option><option>Samuel</option><option>Ambos (50/50)</option></select></div>
         <div><label class="lbl" for="acc-m-tipo">Tipo</label><select id="acc-m-tipo"><option>Aporte de capital</option><option>Retiro de capital</option><option>Préstamo del socio</option><option>Pago de préstamo al socio</option></select></div></div>
       <div><label class="lbl" for="acc-m-concepto">Concepto</label><input id="acc-m-concepto" placeholder="Ej. aporte de noviembre para pagar tarjetas" required></div>
       <div id="acc-m-allocation" class="space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="lbl" for="acc-m-metodo">Método del aporte</label><input id="acc-m-metodo" maxlength="80" placeholder="Ej. Zelle o transferencia"></div>
+          <div><label class="lbl" for="acc-m-cuenta">Cuenta que recibe el aporte</label><input id="acc-m-cuenta" maxlength="120" placeholder="Ej. Chase Business"></div>
+        </div>
         <label class="lbl" for="acc-m-destino">Uso previsto del aporte</label><select id="acc-m-destino"></select>
         <div id="acc-m-allocation-details" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="lbl" for="acc-m-asignado">Monto destinado ($)</label><input id="acc-m-asignado" type="number" min="0.01" step="0.01"></div>
@@ -577,15 +582,29 @@
         dialog.addEventListener('close', () => dialog.remove(), { once: true });
         dialog.showModal();
     }
-    async function openMov(id, socio) {
-        await (db ? null : open());
-        const m = id ? db.movimientos.find(x => x.id === id) : { fecha: today(), socio: socio || 'Freddy', tipo: 'Aporte de capital', confirmado: true };
+    function openContribution(id) { return openMov(id, null, true); }
+    async function openMov(id, socio, contributionOnly = false) {
+        build();
+        let m = { fecha: today(), socio: socio || (contributionOnly ? '' : 'Freddy'), tipo: 'Aporte de capital', confirmado: true };
+        if (id) {
+            const { data, error } = await _supabase.from('acct_partner_movements').select('*').eq('id', id).is('deleted_at', null).single();
+            if (error || contributionOnly && data.kind !== 'Aporte de capital') { alert('No se pudo abrir el movimiento. Actualiza la lista.'); return; }
+            m = { fecha: data.moved_on, socio: data.partner, tipo: data.kind, monto: data.amount, concepto: data.concept,
+                confirmado: data.confirmed, destino: data.allocation_kind, asignado: data.allocation_amount, detalle: data.allocation_detail,
+                metodo: data.payment_method, cuenta: data.receiving_account };
+        }
+        $('acc-m-title').textContent = contributionOnly ? 'Aporte de capital' : 'Movimiento de socio';
+        $('acc-m-tipo').disabled = contributionOnly;
+        if (!$('acc-m-socio').querySelector('[value=""]')) $('acc-m-socio').prepend(new Option('Elige un socio', ''));
+        $('acc-m-socio').required = true;
         $('acc-m-id').value = id || ''; $('acc-m-fecha').value = m.fecha; $('acc-m-monto').value = m.monto ?? ''; $('acc-m-socio').value = m.socio; $('acc-m-tipo').value = m.tipo;
         $('acc-m-concepto').value = m.concepto || ''; $('acc-m-conf').checked = !!m.confirmado; $('acc-m-del').classList.toggle('invisible', !id);
         fill($('acc-m-destino'), ALLOCATION_TYPES, 'Sin destino asignado');
         $('acc-m-destino').value = m.destino || '';
         $('acc-m-asignado').value = m.asignado || '';
         $('acc-m-detalle').value = m.detalle || '';
+        $('acc-m-metodo').value = m.metodo || '';
+        $('acc-m-cuenta').value = m.cuenta || '';
         const showAllocation = () => {
             const contribution = $('acc-m-tipo').value === 'Aporte de capital';
             const allocated = contribution && !!$('acc-m-destino').value;
@@ -614,21 +633,26 @@
             return;
         }
         const row = { moved_on: $('acc-m-fecha').value, partner: $('acc-m-socio').value, kind, amount: monto, concept: $('acc-m-concepto').value.trim(), confirmed: $('acc-m-conf').checked,
-            allocation_kind: destination, allocation_amount: allocation, allocation_detail: detail };
+            allocation_kind: destination, allocation_amount: allocation, allocation_detail: detail,
+            payment_method: kind === 'Aporte de capital' ? $('acc-m-metodo').value.trim() || null : null,
+            receiving_account: kind === 'Aporte de capital' ? $('acc-m-cuenta').value.trim() || null : null };
         const button = ev.currentTarget.querySelector('button:last-child');
         if (button.disabled) return;
         button.disabled = true;
         try {
             const res = id ? await _supabase.from('acct_partner_movements').update(row).eq('id', id) : await _supabase.from('acct_partner_movements').insert({ ...row, created_by: await userId() });
             if (res.error) { alert('No se pudo guardar: ' + res.error.message); return; }
-            $('acc-dm').close(); await refresh(); toast('Movimiento guardado.');
+            $('acc-dm').close();
+            await Promise.all([db && refresh(), refreshPayIncomeIfOpen(row.moved_on)]);
+            toast('Movimiento guardado.');
         } finally { button.disabled = false; }
     }
     async function delMov() {
         const id = $('acc-m-id').value; if (!id || !confirm('¿Eliminar este movimiento?')) return;
         const { error } = await _supabase.from('acct_partner_movements').update({ deleted_at: new Date().toISOString() }).eq('id', id);
         if (error) { alert('No se pudo eliminar: ' + error.message); return; }
-        $('acc-dm').close(); await refresh();
+        $('acc-dm').close();
+        await Promise.all([db && refresh(), refreshPayIncomeIfOpen()]);
     }
 
     // ---------- Socios
@@ -645,7 +669,7 @@
         body.innerHTML = `<div class="grid md:grid-cols-2 gap-4 mb-6">${cards}</div><h3 class="text-2xl italic mb-3">Movimientos de los socios</h3>
           <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('mov', 'fecha', 'Fecha')}${th('mov', 'socio', 'Socio')}${th('mov', 'tipo', 'Tipo')}${th('mov', 'concepto', 'Concepto')}${th('mov', 'monto', 'Monto', 'num')}${th('mov', 'confirmado', 'Estado')}<th></th></tr></thead><tbody>` +
             list.map(m => `<tr><td class="whitespace-nowrap">${fdate(m.fecha)}</td><td class="whitespace-nowrap">${esc(m.socio)}</td><td class="text-xs">${esc(m.tipo)}</td>
-              <td><div>${esc(m.concepto)}</div>${m.destino ? `<div class="text-xs">Destinado a ${esc(m.destino)} · ${money(m.asignado)} · ${esc(m.detalle)}</div>` : ''}${m.nota ? `<div class="text-[11px] opacity-60">${esc(m.nota)}</div>` : ''}</td>
+              <td><div>${esc(m.concepto)}</div>${m.destino ? `<div class="text-xs">Destinado a ${esc(m.destino)} · ${money(m.asignado)} · ${esc(m.detalle)}</div>` : ''}${m.metodo || m.cuenta ? `<div class="text-xs">${esc([m.metodo, m.cuenta].filter(Boolean).join(' · '))}</div>` : ''}${m.nota ? `<div class="text-[11px] opacity-60">${esc(m.nota)}</div>` : ''}</td>
               <td class="num ${m.tipo.startsWith('Retiro') || m.tipo.startsWith('Pago') ? 'neg' : ''}">${money(m.monto)}</td>
               <td>${m.confirmado ? '<span class="badge b-ok">Confirmado</span>' : '<span class="badge b-pend">Por confirmar</span>'}</td>
               <td><button class="text-xs text-[#B76E88] hover:underline" onclick="Acc.openMov('${m.id}')">Editar</button></td></tr>`).join('') + '</tbody></table></div></div>';
@@ -697,6 +721,11 @@
     function imprimir() { document.body.classList.add('acc-printing'); window.print(); setTimeout(() => document.body.classList.remove('acc-printing'), 500); }
 
     // ---------- Ingresos
+    async function editBookIncome(id) {
+        if (!db) await open();
+        if (db) return editIncome('inc:' + id);
+    }
+
     async function editIncome(id) {
         const income = db.ingresos.find(row => row.id === id);
         if (!income || income.anulado) return;
@@ -736,7 +765,7 @@
                 const { error } = await _supabase.from('acct_income').update(row).eq('id', id.slice(4)).is('deleted_at', null).select('id').single();
                 if (error) { alert('No se pudo guardar el ingreso: ' + error.message); return; }
                 dialog.close();
-                await refresh();
+                await Promise.all([refresh(), refreshPayIncomeIfOpen(row.received_on)]);
                 toast('Ingreso actualizado.');
             } finally { button.disabled = false; }
         };
@@ -1207,6 +1236,6 @@
         openIphone();
     }
 
-    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, delMov, verEstado, imprimir,
+    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, delMov, verEstado, imprimir, editBookIncome,
         guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet };
 })();
