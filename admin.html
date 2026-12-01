@@ -4962,23 +4962,28 @@
             if (document.getElementById('pay-submit').disabled) return;
             payDrafts[index].included = checked;
             renderPayTotals();
-            document.getElementById('pay-include-' + index)?.focus();
         }
 
         function renderPayTotals() {
             const f = payFigures();
             const summary = document.getElementById('pay-encounter-summary');
             summary.classList.toggle('hidden', !payDrafts.length);
-            summary.innerHTML = payDrafts.length ? '<h4 class="font-semibold text-sm">Incluir en el cobro</h4>' + payDrafts.map((draft, index) => {
-                const entry = f.entries[index];
+            if (summary.querySelectorAll('label').length !== payDrafts.length) {
+                summary.innerHTML = payDrafts.length ? '<h4 class="font-semibold text-sm">Incluir en el cobro</h4>' + payDrafts.map((_, index) => `<label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" class="accent-[#B76E88] mt-1" id="pay-include-${index}" onchange="setPayDraftIncluded(${index}, this.checked)">
+                    <span class="flex-1"><span data-encounter-patient></span><small class="block opacity-70"></small></span>
+                    <span data-encounter-amount></span>
+                </label>`).join('') + '<div class="flex justify-between gap-2 border-t border-[#EDE1E7] pt-2 text-sm font-semibold"><span>Subtotal incluido</span><span data-encounter-subtotal></span></div>' : '';
+            }
+            summary.querySelectorAll('label').forEach((label, index) => {
+                const draft = payDrafts[index], entry = f.entries[index];
                 const detail = entry && [entry.date ? formatVisitDate(entry.date) : '', entry.service].filter(Boolean).join(' · ');
-                return `<label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" class="accent-[#B76E88] mt-1" id="pay-include-${index}" ${draft.included ? 'checked' : ''}
-                        onchange="setPayDraftIncluded(${index}, this.checked)">
-                    <span class="flex-1">${escapeHtml(payPatientLabel(draft.patient))}<small class="block opacity-70">${escapeHtml(detail || 'Elige el encuentro y sus servicios')}</small></span>
-                    <span>${entry ? escapeHtml(formatAmount(entry.subtotal)) : '—'}</span>
-                </label>`;
-            }).join('') + `<div class="flex justify-between gap-2 border-t border-[#EDE1E7] pt-2 text-sm font-semibold"><span>Subtotal incluido</span><span>${escapeHtml(formatAmount(f.groupSubtotal))}</span></div>` : '';
+                label.querySelector('input').checked = draft.included;
+                label.querySelector('[data-encounter-patient]').textContent = payPatientLabel(draft.patient);
+                label.querySelector('small').textContent = detail || 'Elige el encuentro y sus servicios';
+                label.querySelector('[data-encounter-amount]').textContent = entry ? formatAmount(entry.subtotal) : '—';
+            });
+            if (payDrafts.length) summary.querySelector('[data-encounter-subtotal]').textContent = formatAmount(f.groupSubtotal);
             const breakdown = document.getElementById('pay-unit-breakdown');
             breakdown.classList.toggle('hidden', !f.unitMode);
             breakdown.textContent = f.units ? `${f.units.quantity} × ${formatAmount(f.service.unit_price)} = ${formatAmount(f.amount)}`
