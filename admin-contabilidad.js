@@ -124,6 +124,7 @@
                         taxServ: Number(p.service_tax || 0) || (prod ? 0 : Number(p.tax || 0)), taxProd: Number(p.product_tax || 0), impuesto: Number(p.tax || 0),
                         recargo: Number(p.surcharge || 0), total: Number(p.total), comision: Number(p.processor_fee || 0), libro: p.ledger || 'LLC',
                         original: p.original_total, ajuste: p.original_total == null ? 0 : r2(Number(p.total) - Number(p.original_total)),
+                        propina: Number(p.tip_amount || 0), checkout: p.checkout_id, conjunto: p.checkout_size > 1,
                         nota: p.notes || '', anulado: !!p.voided_at, conciliado: !!p.reconciled_at };
                 }),
             ],
@@ -751,7 +752,7 @@
             list.map(i => `<tr class="${i.anulado ? 'opacity-40 line-through' : ''}"><td class="whitespace-nowrap">${i.fecha ? fdate(i.fecha) : '<span class="badge b-sd">sin fecha</span>'}</td><td>${esc(i.cliente)}</td>
               <td><div>${esc(i.servicio)}</div>${i.nota ? `<div class="text-[11px] opacity-60">${esc(i.nota)}</div>` : ''}</td><td class="text-xs whitespace-nowrap">${esc(i.categoria)}</td>
               <td class="text-xs">${esc(i.metodo)}</td><td class="num">${i.monto == null ? '<span class="badge b-sd">falta</span>' : money(i.monto)}</td>${cell(i.impuesto || 0)}
-              <td class="num">${i.total == null ? '' : money(i.total)}${i.original != null ? `<div class="text-[11px] opacity-70">Original ${money(i.original)}</div>` : ''}</td>
+              <td class="num">${i.total == null ? '' : money(i.total)}${i.original != null ? `<div class="text-[11px] opacity-70">Original ${money(i.original)}</div>` : ''}${i.propina ? `<div class="text-[11px] opacity-70">Propina ${money(i.propina)}</div>` : ''}${i.conjunto ? '<div class="text-[11px] opacity-70">Cobro conjunto</div>' : ''}</td>
               <td><span class="badge ${i.anulado ? 'b-sd' : i.libro === 'LLC' ? 'b-llc' : 'b-nj'}">${i.anulado ? 'Anulado' : i.libro === 'LLC' ? (i.tabla === 'payments' ? 'Cobros' : 'LLC') : esc(i.libro)}</span></td>
               <td>${i.anulado ? '' : `<button type="button" class="soft" data-income-id="${esc(i.id)}">Editar</button>`}</td></tr>`).join('') + '</tbody></table></div></div>';
         body.querySelectorAll('[data-income-id]').forEach(button => {
@@ -810,8 +811,20 @@
         const dep = rows.slice(1).map((r, k) => ({ k, fecha: toIso(r[iD]), desc: (r[iT] || '').trim(), monto: amt(r[iA]) })).filter(d => d.fecha && d.monto > 0);
         if (!dep.length) { alert('El archivo no tiene depósitos (montos positivos).'); return; }
         const desde = dep.reduce((a, d) => d.fecha < a ? d.fecha : a, '9999'), hasta = dep.reduce((a, d) => d.fecha > a ? d.fecha : a, '0000');
-        const cob = db.ingresos.filter(i => !i.anulado && i.libro === 'LLC' && i.fecha && i.total != null && i.metodo !== 'Efectivo' && i.fecha >= addDays(desde, -4) && i.fecha <= hasta)
-            .map(i => ({ ...i, esperado: isCard(i.metodo) ? [r2(i.total - (i.comision || 0)), i.total] : [i.total] }));
+        const byCheckout = new Map();
+        db.ingresos.filter(i => !i.anulado && i.libro === 'LLC' && i.fecha && i.total != null && i.metodo !== 'Efectivo' && i.fecha >= addDays(desde, -4) && i.fecha <= hasta)
+            .forEach(i => {
+                const key = i.checkout ? JSON.stringify([i.checkout, i.fecha, i.metodo]) : i.id;
+                if (!byCheckout.has(key)) byCheckout.set(key, []);
+                byCheckout.get(key).push(i);
+            });
+        const cob = [...byCheckout.values()].map(members => {
+            const first = members[0];
+            const total = r2(members.reduce((sum, i) => sum + i.total, 0));
+            const fee = members.reduce((sum, i) => sum + (i.comision || 0), 0);
+            return { ...first, members, total, cliente: [...new Set(members.map(i => i.cliente))].join(' + '),
+                esperado: isCard(first.metodo) ? [r2(total - fee), total] : [total] };
+        });
         const usados = new Set(), pares = [];
         cob.sort((a, b) => a.fecha.localeCompare(b.fecha)).forEach(c => {
             const cand = dep.filter(d => !usados.has(d.k) && d.fecha >= c.fecha && d.fecha <= addDays(c.fecha, 4) && c.esperado.some(e => Math.abs(e - d.monto) < 0.02)).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
@@ -844,7 +857,7 @@
         $('acc-cfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => conciliar(String(rd.result), f.name); rd.readAsText(f); };
     }
     async function guardarConciliacion() {
-        const ids = conc.pares.flatMap(p => p.cobros).filter(c => c.tabla === 'payments' && !c.conciliado).map(c => c.pid);
+        const ids = conc.pares.flatMap(p => p.cobros.flatMap(c => c.members)).filter(c => c.tabla === 'payments' && !c.conciliado).map(c => c.pid);
         if (!ids.length) { toast('No hay cobros nuevos para marcar.'); return; }
         const { error } = await _supabase.from('payments').update({ reconciled_at: new Date().toISOString() }).in('id', ids);
         if (error) { alert('No se pudo guardar: ' + error.message); return; }
@@ -915,7 +928,7 @@
         add('Resumen 1065', lineas1065(f).map(([a, b, c]) => ({ Línea: a, Concepto: b, Monto: c })), [8, 60, 14]);
         add('K-1', SOCIOS.map(s => ({ Socio: s, Participación: SHARE(s), 'Box 1 Resultado ordinario': r2(f.ordinario * SHARE(s)), 'Box 12 Sec. 179': r2(f.s179 * SHARE(s)), 'Box 18 No deducibles': r2((f.nodeduc + f.comidasNoDed) * SHARE(s)) })));
         add('M-2 Capital', SOCIOS.map(s => { const c = capitalSocio(s, anio); return { Socio: s, 'Saldo inicial': c.inicial, Aportes: c.aportes, 'Resultado asignado': c.resultado, Retiros: c.retiros, 'Saldo final': c.final }; }));
-        add('Ingresos', db.ingresos.filter(i => enAnio(i) && i.libro === 'LLC' && !i.anulado).map(i => ({ Fecha: asDate(i.fecha), Cliente: i.cliente, Servicio: i.servicio, 'Código Servicio': i.codigo_servicio || '', Categoría: i.categoria, Método: i.metodo, 'Venta sin impuesto': i.monto, Impuesto: i.impuesto || 0, 'Recargo tarjeta': i.recargo || 0, 'Total cobrado': i.total, 'Total original': i.original, 'Ajuste de cobro': i.ajuste || 0, Nota: i.nota })), [11, 22, 40, 20, 14, 16, 14, 10, 12, 12, 14, 14, 40]);
+        add('Ingresos', db.ingresos.filter(i => enAnio(i) && i.libro === 'LLC' && !i.anulado).map(i => ({ Fecha: asDate(i.fecha), Cliente: i.cliente, Servicio: i.servicio, 'Código Servicio': i.codigo_servicio || '', Categoría: i.categoria, Método: i.metodo, 'Venta sin impuesto': i.monto, Impuesto: i.impuesto || 0, 'Recargo tarjeta': i.recargo || 0, 'Total cobrado': i.total, 'Total original': i.original, 'Ajuste de cobro': i.ajuste || 0, Propina: i.propina || 0, Nota: i.nota })), [11, 22, 40, 20, 14, 16, 14, 10, 12, 12, 14, 14, 12, 40]);
         add('Gastos', db.gastos.filter(g => enAnio(g) && g.libro === 'LLC').map(g => { const c = db.categorias.find(x => x.name === g.categoria) || {};
             return { Fecha: asDate(g.fecha), Descripción: g.descripcion, Proveedor: g.proveedor, Categoría: g.categoria, Tipo: c.kind || 'Revisar', 'Línea 1065': c.form_line || '', Monto: g.monto,
                 Deducible: g.categoria === 'Comidas de negocio (50%)' ? r2(g.monto / 2) : (['Costo de ventas', 'Gasto operativo', 'Activo'].includes(c.kind) ? g.monto : 0), 'Pagado por': g.pagado_por, Cuenta: g.cuenta, Nota: g.nota }; }), [11, 45, 20, 30, 15, 30, 12, 12, 14, 22, 40]);
@@ -937,7 +950,7 @@
         const wb = XLSX.utils.book_new(), mes = f => f ? asDate(f.slice(0, 7) + '-01') : '';
         XLSX.utils.book_append_sheet(wb, sheet(db.ingresos.map(i => ({ Fecha: asDate(i.fecha), Mes: mes(i.fecha), Cliente: i.cliente, 'Servicio realizado': i.servicio, 'Código Servicio': i.codigo_servicio || '', Categoría: i.categoria,
             'Método de pago': i.metodo, Libro: i.anulado ? 'Anulado' : i.libro, 'Monto del servicio ($)': i.monto, 'Lleva impuesto': i.impuesto ? 'Sí' : 'No', 'Impuesto ($)': i.impuesto || 0,
-            'Recargo tarjeta ($)': i.recargo || 0, 'Total cobrado ($)': i.total, 'Total original ($)': i.original, 'Ajuste de cobro ($)': i.ajuste || 0, Nota: i.nota, Origen: i.tabla === 'payments' ? 'Cobros' : 'Libro original' })), [11, 11, 22, 40, 20, 16, 15, 20, 14, 10, 12, 12, 14, 14, 14, 50, 14]), 'Ingresos');
+            'Recargo tarjeta ($)': i.recargo || 0, 'Total cobrado ($)': i.total, 'Total original ($)': i.original, 'Ajuste de cobro ($)': i.ajuste || 0, 'Propina ($)': i.propina || 0, 'ID cobro conjunto': i.conjunto ? i.checkout : '', Nota: i.nota, Origen: i.tabla === 'payments' ? 'Cobros' : 'Libro original' })), [11, 11, 22, 40, 20, 16, 15, 20, 14, 10, 12, 12, 14, 14, 14, 12, 36, 50, 14]), 'Ingresos');
         XLSX.utils.book_append_sheet(wb, sheet(db.ingresos.flatMap(i => (i.detalle_servicios || []).map(line => ({
             Fecha: asDate(i.fecha), 'ID cobro': i.pid, 'Código Servicio': line.billing_code, Servicio: line.name,
             Categoría: line.category, Cantidad: line.quantity, Unidad: line.unit, 'Precio unitario': line.unit_price,
@@ -970,7 +983,8 @@
         const re = add('Recargos de tarjeta', m => ingLLC(m).reduce((s, i) => s + (i.recargo || 0), 0));
         const ot = add('Otros ingresos (bono, etc.)', m => ingLLC(m).filter(i => i.categoria === 'Otro ingreso').reduce((s, i) => s + (i.monto || 0), 0));
         const ajustes = add('Ajustes de cobros', m => ingLLC(m).reduce((s, i) => s + (i.ajuste || 0), 0));
-        const totE = sum({ v: ap }, { v: pr }, { v: ve }, { v: re }, { v: ot }, { v: ajustes }); rows.push({ t: 'tot', label: 'Total entradas', v: totE });
+        const tips = add('Propinas recibidas', m => ingLLC(m).reduce((s, i) => s + (i.propina || 0), 0));
+        const totE = sum({ v: ap }, { v: pr }, { v: ve }, { v: re }, { v: ot }, { v: ajustes }, { v: tips }); rows.push({ t: 'tot', label: 'Total entradas', v: totE });
         rows.push({ t: 'h', label: 'B · Salidas' });
         const grupoV = {};
         GRUPOS.forEach(([kind, titulo]) => {

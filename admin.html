@@ -460,6 +460,7 @@
                             <label for="pay-encounter" class="enc-label mb-1 block">Encuentro</label>
                             <select id="pay-encounter" onchange="onPayEncounterChange()" disabled><option value="">Primero elige un paciente</option></select>
                             <p id="pay-encounter-note" class="text-xs mt-2 min-h-[1rem]"></p>
+                            <button type="button" id="pay-add-encounter" onclick="submitPayment(true)" class="text-sm text-[#9B4565] underline">+ Agregar otro encuentro</button>
                         </div>
                         <div>
                             <label for="pay-date" class="enc-label mb-1 block">Fecha del pago</label>
@@ -547,6 +548,15 @@
                             <span class="text-lg" id="pay-surcharge-label">Recargo tarjeta de crédito</span>
                             <span id="pay-surcharge" class="text-2xl font-semibold"></span>
                         </div>
+                        <div id="pay-queued" class="hidden space-y-2 border-t border-[#EDE1E7] pt-3" aria-live="polite"></div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="text-sm">Propina<select id="pay-tip-mode" onchange="renderPayTotals()">
+                                <option value="">Sin propina</option><option value="percent">Porcentaje</option><option value="amount">Monto manual</option>
+                            </select></label>
+                            <label class="hidden text-sm" id="pay-tip-field"><span id="pay-tip-label">Propina ($)</span><input id="pay-tip-value" type="number" inputmode="decimal" min="0" step="0.01" oninput="renderPayTotals()"></label>
+                        </div>
+                        <p id="pay-tip-note" class="hidden text-xs opacity-70">El porcentaje se calcula sobre servicios y productos después de descuentos, antes de impuestos y recargos.</p>
+                        <div id="pay-tip-row" class="hidden flex justify-between text-sm"><span>Propina</span><strong id="pay-tip-total"></strong></div>
                         <div class="flex items-baseline justify-between gap-3 border-t-2 border-[#2A2330] pt-3">
                             <span class="text-2xl italic" style="font-family: 'Cormorant Garamond', serif;">Total</span>
                             <span id="pay-total" class="text-5xl md:text-6xl font-bold text-[#B76E88]">$0.00</span>
@@ -4252,6 +4262,8 @@
         // method; products carry sales tax; the surcharge is only for credit cards (NY rule).
         let payRates = { tax_services: 0.045, tax_products: 0.08875, services_taxed: true, surcharge_credit: 0.026, fee_pct: 0.026, fee_fixed: 0.10, processor: 'Chase QuickAccept' };
         const PAY_CARD_METHODS = ['debit', 'credit'];
+        const queuedPayEncounters = [];
+        let payGroupId = null;
         const PAY_METHODS = { cash: 'Efectivo', zelle: 'Zelle', transfer: 'Transferencia', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', cherry: 'Cherry', check: 'Cheque', other: 'Otro' };
         const payPct = r => `${Math.round(Number(r) * 100000) / 1000}%`;
         async function loadPayRates() {
@@ -4264,6 +4276,7 @@
         const FRIEND_COUPON_AMOUNT = 30;
         const FRIEND_COUPONS_PER_MONTH = 5;
         let payPatient = null;
+        let payEncounterRequest = 0, payEncountersLoading = false;
         let payEncounters = {};
         let payPaidEncounters = {};
         let payFriendLeft = 0;
@@ -4717,6 +4730,14 @@
         async function pickPayPatient(patientId) {
             payPatient = allPatients.find(p => p.id === patientId) || null;
             if (!payPatient) return;
+            const request = ++payEncounterRequest;
+            payEncountersLoading = true;
+            const select = document.getElementById('pay-encounter');
+            select.disabled = true;
+            select.replaceChildren(new Option('Cargando encuentros…', ''));
+            payEncounters = {};
+            payPaidEncounters = {};
+            onPayEncounterChange();
             document.getElementById('pay-patient').value = payPatientLabel(payPatient);
             document.getElementById('pay-patient-results').classList.add('hidden');
             payPackageBalances = [];
@@ -4730,8 +4751,13 @@
                 _supabase.from('payments').select('encounter_id, total, paid_on').eq('patient_id', patientId).is('voided_at', null),
                 fetchPatientPackages(patientId),
             ]);
-            if (error) { alert('No se pudieron cargar los encuentros: ' + error.message); return; }
-            if (payPatient?.id !== patientId) return;
+            if (request !== payEncounterRequest) return;
+            payEncountersLoading = false;
+            if (error) {
+                select.replaceChildren(new Option('Sin encuentro (monto a mano)', ''));
+                alert('No se pudieron cargar los encuentros: ' + error.message);
+                return;
+            }
             payPackageBalances = packages.data || [];
             payPackageBalancesReady = !packages.error;
             refreshPayPackageOptions();
@@ -4739,15 +4765,15 @@
             payPaidEncounters = {};
             (paid || []).forEach(x => { if (x.encounter_id) payPaidEncounters[x.encounter_id] = x; });
 
-            const select = document.getElementById('pay-encounter');
             select.disabled = false;
             select.innerHTML = (encounters || []).map(n => {
                 const parts = [formatVisitDate(n.visit_date), encounterSummaryText(n), formatAmount(n.amount)].filter(Boolean);
                 const label = parts.join(' · ');
-                return `<option value="${n.id}">${escapeHtml(label.length > 90 ? label.slice(0, 90) + '…' : label)}${payPaidEncounters[n.id] ? ' (pagado)' : ''}</option>`;
+                const added = queuedPayEncounters.some(row => row.encounter_id === n.id);
+                return `<option value="${n.id}" ${added ? 'disabled' : ''}>${escapeHtml(label.length > 90 ? label.slice(0, 90) + '…' : label)}${added ? ' (agregado)' : payPaidEncounters[n.id] ? ' (pagado)' : ''}</option>`;
             }).join('') + '<option value="">Sin encuentro (monto a mano)</option>';
             // Starts on the latest visit not paid yet.
-            select.value = (encounters || []).find(n => !payPaidEncounters[n.id])?.id || '';
+            select.value = (encounters || []).find(n => !payPaidEncounters[n.id] && !queuedPayEncounters.some(row => row.encounter_id === n.id))?.id || '';
             onPayEncounterChange();
         }
 
@@ -4812,12 +4838,24 @@
             const serviceTax = roundTo(base * serviceRate, 2);
             const productTax = roundTo(lines.reduce((total, line) => total + (line.selected ? line.tax : 0), 0), 2);
             const tax = roundTo(serviceTax + productTax, 2);
-            const beforeSurcharge = roundTo(base + product + tax, 2);
             const isCard = PAY_CARD_METHODS.includes(method);
-            const surcharge = isCard && document.getElementById('pay-surcharge-on').checked ? roundTo(beforeSurcharge * Number(payRates.surcharge_credit), 2) : 0;
-            const total = roundTo(beforeSurcharge + surcharge, 2);
+            const surchargeRate = isCard && document.getElementById('pay-surcharge-on').checked ? Number(payRates.surcharge_credit) : 0;
+            const subtotal = roundTo(base + product, 2);
+            const groupSubtotal = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.amount - row.discount + row.product_amount, subtotal), 2);
+            const groupTax = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.tax, tax), 2);
+            const surcharge = roundTo(queuedPayEncounters.reduce((sum, row) =>
+                sum + roundTo((row.amount - row.discount + row.product_amount + row.tax) * surchargeRate, 2),
+                roundTo((subtotal + tax) * surchargeRate, 2)), 2);
+            const tipMode = document.getElementById('pay-tip-mode').value;
+            const tipInput = document.getElementById('pay-tip-value');
+            const value = tipInput.valueAsNumber;
+            const validTip = !tipMode || (tipInput.validity.valid && Number.isFinite(value) && value >= 0 && (tipMode !== 'percent' || value <= 100));
+            const tip = !tipMode || !validTip ? 0 : tipMode === 'percent' ? roundTo(groupSubtotal * value / 100, 2) : value;
+            const total = roundTo(groupSubtotal + groupTax + surcharge + tip, 2);
             const fee = isCard && total ? roundTo(total * Number(payRates.fee_pct) + Number(payRates.fee_fixed), 2) : 0;
-            return { amount, product, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, surcharge, total, fee };
+            const groupDiscount = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.discount, discount), 2);
+            const groupProduct = roundTo(queuedPayEncounters.reduce((sum, row) => sum + row.product_amount, product), 2);
+            return { amount, product, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupTax, groupDiscount, groupProduct, surchargeRate, surcharge, tipMode, validTip, tip, total, fee };
         }
 
         function renderPayTotals() {
@@ -4848,14 +4886,27 @@
                 ? `Cortesía de armonización · ${f.service.courtesy_percent ?? ''} %`
                 : `Cortesía del servicio · ${f.service?.courtesy_percent ?? ''} %`;
             if (!f.units?.courtesyAvailable) document.getElementById('pay-courtesy').checked = false;
-            document.getElementById('pay-promo-row').classList.toggle('hidden', !f.discount);
-            document.getElementById('pay-promo').innerText = '−' + formatAmount(f.discount);
-            document.getElementById('pay-product-row').classList.toggle('hidden', !f.product);
-            document.getElementById('pay-product-total').innerText = formatAmount(f.product);
-            document.getElementById('pay-tax-row').classList.toggle('hidden', !f.tax);
-            document.getElementById('pay-tax-label').innerText = f.productTax && f.serviceTax ? `Impuestos (${payPct(payRates.tax_services)} y ${payPct(payRates.tax_products)})`
+            document.getElementById('pay-promo-row').classList.toggle('hidden', !f.groupDiscount);
+            document.getElementById('pay-promo').innerText = '−' + formatAmount(f.groupDiscount);
+            document.getElementById('pay-product-row').classList.toggle('hidden', !f.groupProduct);
+            document.getElementById('pay-product-total').innerText = formatAmount(f.groupProduct);
+            const queued = document.getElementById('pay-queued');
+            queued.classList.toggle('hidden', !queuedPayEncounters.length);
+            queued.innerHTML = queuedPayEncounters.length ? '<p class="text-sm font-semibold">Encuentros agregados</p><p class="text-xs opacity-70">Selecciona otro paciente o encuentro arriba, o registra los que ya agregaste.</p>' + queuedPayEncounters.map((row, index) => `
+                <div class="flex justify-between gap-2 text-sm"><div>${escapeHtml(row.patient_name)} · ${escapeHtml(formatVisitDate(row.visit_date))}<br><small>${escapeHtml(row.service_desc || '')} · ${escapeHtml(formatAmount(row.amount - row.discount + row.product_amount))}</small></div>
+                <button type="button" class="underline" onclick="removeQueuedPayEncounter(${index})">Quitar</button></div>`).join('') : '';
+            document.getElementById('pay-add-encounter').disabled = !document.getElementById('pay-encounter').value;
+            document.getElementById('pay-guest').disabled = !!queuedPayEncounters.length;
+            if (queuedPayEncounters.length) document.getElementById('pay-package-mode').disabled = true;
+            document.getElementById('pay-tip-field').classList.toggle('hidden', !f.tipMode);
+            document.getElementById('pay-tip-note').classList.toggle('hidden', f.tipMode !== 'percent');
+            document.getElementById('pay-tip-label').textContent = f.tipMode === 'percent' ? 'Propina (%)' : 'Propina ($)';
+            document.getElementById('pay-tip-row').classList.toggle('hidden', !f.tip);
+            document.getElementById('pay-tip-total').textContent = formatAmount(f.tip);
+            document.getElementById('pay-tax-row').classList.toggle('hidden', !f.groupTax);
+            document.getElementById('pay-tax-label').innerText = queuedPayEncounters.length ? 'Impuestos' : f.productTax && f.serviceTax ? `Impuestos (${payPct(payRates.tax_services)} y ${payPct(payRates.tax_products)})`
                 : f.productTax ? `Sales tax ${payPct(payRates.tax_products)}` : `Tax ${payPct(payRates.tax_services)}`;
-            document.getElementById('pay-tax').innerText = formatAmount(f.tax);
+            document.getElementById('pay-tax').innerText = formatAmount(f.groupTax);
             document.getElementById('pay-surcharge-row').classList.toggle('hidden', !f.surcharge);
             document.getElementById('pay-surcharge-label').innerText = `Recargo tarjeta ${payPct(payRates.surcharge_credit)}`;
             document.getElementById('pay-surcharge-opt').classList.toggle('hidden', !f.isCard);
@@ -4936,7 +4987,9 @@
             if (!payFriendLeft) { check.checked = false; renderPayTotals(); }
         }
 
-        function resetPayForm() {
+        function clearCurrentPayEncounter() {
+            payEncounterRequest++;
+            payEncountersLoading = false;
             payPatient = null;
             payPackageBalances = [];
             payPackageBalancesReady = false;
@@ -4953,11 +5006,20 @@
             document.getElementById('pay-service').value = '';
             renderEncounterCheckoutLines(null, []);
             renderPayServicePrices();
+            document.getElementById('pay-friend').checked = false;
+            document.getElementById('pay-courtesy').checked = false;
+            document.getElementById('pay-product-lines').replaceChildren();
+        }
+
+        function resetPayForm() {
+            queuedPayEncounters.length = 0;
+            payGroupId = null;
+            clearCurrentPayEncounter();
+            document.getElementById('pay-tip-mode').value = '';
+            document.getElementById('pay-tip-value').value = '';
             document.getElementById('pay-method').value = 'cash';
             document.getElementById('pay-date').value = clinicDateIso(0);
-            document.getElementById('pay-friend').checked = false;
             document.getElementById('pay-extras').classList.add('hidden');
-            document.getElementById('pay-product-lines').replaceChildren();
             document.getElementById('pay-surcharge-on').checked = false;
             document.getElementById('pay-servtax-on').checked = true;
             document.getElementById('pay-ledger').value = 'LLC';
@@ -4966,11 +5028,30 @@
             setPayGuestMode();
         }
 
-        async function submitPayment() {
+        function removeQueuedPayEncounter(index) {
+            if (document.getElementById('pay-submit').disabled) return;
+            const [removed] = queuedPayEncounters.splice(index, 1);
+            const option = [...document.getElementById('pay-encounter').options].find(option => option.value === removed.encounter_id);
+            if (option) { option.disabled = false; option.textContent = option.textContent.replace(/ \(agregado\)$/, ''); }
+            if (!queuedPayEncounters.length) refreshPayPackageOptions();
+            renderPayTotals();
+        }
+
+        async function submitPayment(addEncounter = false) {
             const btn = document.getElementById('pay-submit');
             if (btn.disabled) return;
             const guest = document.getElementById('pay-guest').checked;
-            if (!guest && !payPatient) { alert('Elige primero el paciente.'); return; }
+            if (!guest && payEncountersLoading) { alert('Espera a que carguen los encuentros.'); return; }
+            if (!guest && payPatient && document.getElementById('pay-patient').value !== payPatientLabel(payPatient)) {
+                alert('Elige un paciente de los resultados de búsqueda.');
+                return;
+            }
+            if (!guest && !payPatient) {
+                if (!addEncounter && queuedPayEncounters.length && !document.getElementById('pay-patient').value.trim())
+                    return savePayCheckout([...queuedPayEncounters], payFigures());
+                alert('Elige primero el paciente.');
+                return;
+            }
             let buyerPhone = null;
             let paymentName;
             if (guest) {
@@ -5008,8 +5089,15 @@
             if (f.amount === undefined || f.amount === null) { alert('Escribe el monto, por ejemplo 250 o 250.50.'); document.getElementById('pay-amount').focus(); return; }
             const paidOn = document.getElementById('pay-date').value;
             if (!paidOn) { alert('Elige la fecha del pago.'); return; }
-            if (f.friend && !payFriendLeft) { alert('Ya no quedan cupos este mes.'); return; }
+            if (queuedPayEncounters.filter(row => row.friend_coupon).length + Number(f.friend) > (payFriendLeft || 0)) { alert('Ya no quedan cupos este mes.'); return; }
             const encounterId = guest || f.packageMode ? null : document.getElementById('pay-encounter').value || null;
+            if (addEncounter || queuedPayEncounters.length) {
+                if (!encounterId || payPaidEncounters[encounterId] || queuedPayEncounters.some(row => row.encounter_id === encounterId)) {
+                    alert('Selecciona un encuentro pendiente que todavía no esté agregado.');
+                    return;
+                }
+                if (addEncounter && queuedPayEncounters.length >= 19) { alert('Puedes agrupar hasta 20 encuentros.'); return; }
+            }
             if (encounterId && f.amount - f.discount + f.product <= 0
                 && Object.values(payEncounters[encounterId]?.procedures_detail?.catalog_services || {}).some(line => line.package_id)) {
                 alert('La sesión ya está cubierta por el paquete. Agrega un servicio o producto pendiente si necesitas registrar otro cobro.');
@@ -5020,18 +5108,6 @@
                 || line.quantity > 100000 || !(line.unit_price > 0) || line.needs_stock && !line.product_id)) {
                 alert('Completa cada producto con nombre, cantidad y precio válidos, o quita la fila vacía.');
                 return;
-            }
-            const stockNeeded = new Map();
-            const addStock = (id, quantity) => { if (id) stockNeeded.set(id, (stockNeeded.get(id) || 0) + quantity); };
-            for (const line of f.lines) addStock(line.product_id, line.quantity);
-            if (f.units) addStock(f.service.inventory_product_id, f.units.quantity);
-            for (const line of f.serviceLines) if (line.units && line.service.unit_price != null) addStock(line.service.inventory_product_id, line.units.quantity);
-            for (const [id, quantity] of stockNeeded) {
-                const record = payProducts.find(product => product.id === id);
-                if (!record || record.stock_qty < quantity || record.expires_on && record.expires_on < paidOn) {
-                    alert(`Stock insuficiente o producto no disponible: ${record?.name || 'insumo'}.`);
-                    return;
-                }
             }
             const productLines = f.lines.map(({ product_id, quantity, unit_price, name, taxable, tax }) =>
                 ({ product_id, quantity, unit_price, name, taxable, tax }));
@@ -5053,73 +5129,100 @@
                 : guest || !(f.amount > 0) ? 'Solo producto' : service ? (service.category || 'Otro servicio') : 'Otro servicio';
             const encounterText = encounterForText && !encounterForText.procedures_detail?.catalog_services
                 ? encounterSummaryText(encounterForText) : '';
-            btn.disabled = true;
-            try {
-                let card = null;
-                if (PAY_CARD_METHODS.includes(f.method)) {
-                    card = await confirmQuickAccept(f.total, f.method, f.surcharge);
-                    if (!card) return;
+            const row = {
+                category: payCategory,
+                service_tax: f.serviceTax,
+                service_desc: f.packageMode ? `${service.name} · ${f.pack.active ? 'Ampliación' : 'Prepago'} ×${f.pack.quantity} sesiones`
+                    : f.combined ? servicesToSave.map(line => `${line.name} ×${line.quantity}`).join(' + ')
+                    : service ? [f.units ? `${service.name} ×${f.units.quantity} (${service.unit})` : service.name, encounterText].filter(Boolean).join(' · ')
+                    : [otherService, encounterText].filter(Boolean).join(' · ') || null,
+                ...(service ? { service_catalog_code: service.code } : {}),
+                ...(f.packageMode ? { package_sessions: f.pack.quantity, package_unit_price: service.package_session_price } : {}),
+                ...(f.combined ? { service_lines: servicesToSave } : {}),
+                ...(f.units ? {
+                    service_quantity: f.units.quantity, unit_price_at_sale: service.unit_price,
+                    discount_detail: { volume_percent: f.units.volumePercent, volume_amount: f.units.volume, courtesy_percent: f.units.courtesyPercent, courtesy_amount: f.units.courtesy },
+                } : {}),
+                product_desc: productDesc || null,
+                product_lines: productLines,
+                product_id: productLines.length === 1 ? productLines[0].product_id : null,
+                product_qty: productLines.length ? productLines.reduce((sum, line) => sum + line.quantity, 0) : null,
+                product_amount: f.product,
+                product_tax: f.productTax,
+                patient_id: guest ? null : payPatient.id,
+                patient_name: paymentName,
+                ...(guest ? { buyer_phone: buyerPhone } : {}),
+                encounter_id: encounterId,
+                visit_date: encounterForText?.visit_date || null,
+                amount: f.amount,
+                discount: f.discount,
+                friend_coupon: f.friend,
+                tax_rate: f.taxRate,
+                tax: f.tax,
+            };
+            if (addEncounter) {
+                queuedPayEncounters.push(row);
+                clearCurrentPayEncounter();
+                document.getElementById('pay-servtax-on').checked = true;
+                renderPayTotals();
+                document.getElementById('pay-patient').focus();
+                return;
+            }
+            await savePayCheckout([...queuedPayEncounters, row], f);
+        }
+
+        async function savePayCheckout(rows, figures) {
+            const btn = document.getElementById('pay-submit');
+            const paidOn = document.getElementById('pay-date').value;
+            const ledger = document.getElementById('pay-ledger').value;
+            if (!paidOn) { alert('Elige la fecha del pago.'); return; }
+            if (!figures.validTip) { alert('Escribe una propina válida. El porcentaje debe estar entre 0 y 100.'); return; }
+            if (figures.total > 99999999.99) { alert('El monto supera el límite de Cobros.'); return; }
+            if (rows.filter(row => row.friend_coupon).length > (payFriendLeft || 0)) { alert('Ya no quedan suficientes cupos de amigos este mes.'); return; }
+            const inventory = new Map();
+            const add = (id, qty) => { if (id) inventory.set(id, (inventory.get(id) || 0) + qty); };
+            for (const row of rows) {
+                for (const line of row.product_lines) add(line.product_id, line.quantity);
+                for (const line of row.service_lines || []) {
+                    const service = payServices.find(entry => entry.code === line.service_id);
+                    if (service?.unit_price != null) add(service.inventory_product_id, line.quantity);
                 }
-                const { data: { user } } = await _supabase.auth.getUser();
-                const ledger = document.getElementById('pay-ledger').value;
-                const { data: saved, error } = await _supabase.from('payments').insert({
-                    category: payCategory,
-                    ledger,
-                    service_tax: f.serviceTax,
-                    service_desc: f.packageMode ? `${service.name} · ${f.pack.active ? 'Ampliación' : 'Prepago'} ×${f.pack.quantity} sesiones`
-                        : f.combined ? servicesToSave.map(line => `${line.name} ×${line.quantity}`).join(' + ')
-                        : service ? [f.units ? `${service.name} ×${f.units.quantity} (${service.unit})` : service.name, encounterText].filter(Boolean).join(' · ')
-                        : [otherService, encounterText].filter(Boolean).join(' · ') || null,
-                    ...(service ? { service_catalog_code: service.code } : {}),
-                    ...(f.packageMode ? { package_sessions: f.pack.quantity, package_unit_price: service.package_session_price } : {}),
-                    ...(f.combined ? { service_lines: servicesToSave } : {}),
-                    ...(f.units ? {
-                        service_quantity: f.units.quantity, unit_price_at_sale: service.unit_price,
-                        discount_detail: { volume_percent: f.units.volumePercent, volume_amount: f.units.volume, courtesy_percent: f.units.courtesyPercent, courtesy_amount: f.units.courtesy },
-                    } : {}),
-                    product_desc: productDesc || null,
-                    product_lines: productLines,
-                    product_id: productLines.length === 1 ? productLines[0].product_id : null,
-                    product_qty: productLines.length ? productLines.reduce((sum, line) => sum + line.quantity, 0) : null,
-                    product_amount: f.product,
-                    product_tax: f.productTax,
-                    surcharge: f.surcharge,
-                    processor_fee: f.fee,
-                    card_last4: card?.last4 || null,
-                    card_receipt: card?.receipt || null,
-                    patient_id: guest ? null : payPatient.id,
-                    patient_name: paymentName,
-                    ...(guest ? { buyer_phone: buyerPhone } : {}),
-                    encounter_id: encounterId,
-                    visit_date: payEncounters[encounterId]?.visit_date || null,
-                    paid_on: paidOn,
-                    method: f.method,
-                    amount: f.amount,
-                    discount: f.discount,
-                    friend_coupon: f.friend,
-                    tax_rate: f.taxRate,
-                    tax: f.tax,
-                    total: f.total,
-                    created_by: user?.id || null,
-                }).select('id').single();
-                if (error) {
-                    alert('No se pudo registrar el pago: ' + error.message + (card ? '\nSi el procesador ya aprobó el cargo, no vuelvas a cobrarlo.' : ''));
+                if (row.service_quantity) add(payServices.find(entry => entry.code === row.service_catalog_code)?.inventory_product_id, row.service_quantity);
+            }
+            for (const [id, qty] of inventory) {
+                const product = payProducts.find(entry => entry.id === id);
+                if (!product || product.stock_qty < qty || product.expires_on && product.expires_on < paidOn) {
+                    alert('Stock insuficiente para el cobro: ' + (product?.name || 'insumo'));
                     return;
                 }
-                // The card fee is an LLC expense, linked to the payment.
-                if (f.fee) {
-                    const { error: feeError } = await _supabase.from('acct_expenses').insert({
-                        spent_on: paidOn, description: `Comisión ${payRates.processor}, cobro a ${paymentName}`, vendor: payRates.processor,
-                        category: 'Comisiones bancarias y de tarjeta', ledger, amount: f.fee, account: 'Débito Chase Business', paid_by: 'LLC',
-                        reimb_status: 'No aplica (pagó la LLC)', note: 'Automático desde Cobros. Comisión estimada.', payment_id: saved.id, source: 'cobros', created_by: user?.id || null,
-                    });
-                    if (feeError) alert('El cobro se guardó, pero no la comisión de tarjeta (' + feeError.message + '). Agrégala a mano en Contabilidad → Gastos.');
+            }
+            btn.disabled = true;
+            const groupId = payGroupId ||= crypto.randomUUID();
+            let card = null;
+            try {
+                if (figures.isCard) {
+                    card = await confirmQuickAccept(figures.total, figures.method, figures.surcharge);
+                    if (!card) return;
                 }
-                if (stockNeeded.size) loadPayProducts();
-                if (f.packageMode && currentPatientId === payPatient?.id) refreshPatientPackages(currentPatientId);
+                const lines = rows.map((row, index) => {
+                    const subtotal = roundTo(row.amount - row.discount + row.product_amount + row.tax, 2);
+                    const surcharge = roundTo(subtotal * figures.surchargeRate, 2);
+                    const tip_amount = index === 0 ? figures.tip : 0;
+                    return { ...row, surcharge, tip_amount, total: roundTo(subtotal + surcharge + tip_amount, 2) };
+                });
+                const { error } = await _supabase.rpc('register_checkout', {
+                    p_checkout: groupId, p_lines: lines, p_paid_on: paidOn, p_method: figures.method, p_ledger: ledger,
+                    p_last4: card?.last4 || null, p_receipt: card?.receipt || null, p_fee: figures.fee, p_processor: payRates.processor,
+                });
+                if (error) {
+                    alert('No se pudo registrar el pago: ' + error.message + (card ? '\nSi el procesador aprobó el cargo, verifica Pagos registrados antes de reintentar.' : ''));
+                    return;
+                }
+                if (inventory.size) loadPayProducts();
+                if (figures.packageMode && currentPatientId === payPatient?.id) refreshPatientPackages(currentPatientId);
                 resetPayForm();
                 document.getElementById('pay-month').value = paidOn.slice(0, 7);
-                await Promise.all([loadPaymentsList(), loadFriendCoupons()]);
+                await Promise.all([loadPaymentsList(), loadFriendCoupons(), window.Acc?.refreshIfOpen()]);
             } finally {
                 btn.disabled = false;
             }
@@ -5247,6 +5350,8 @@
                     <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${escapeHtml(formatAmount(r.total))}${r.original_total != null ? `<div class="text-[11px] font-normal opacity-70">Original ${escapeHtml(formatAmount(r.original_total))}</div>` : ''}</td>
                     <td class="px-4 py-3 min-w-[14rem]">
                         <div class="text-xs whitespace-pre-wrap">${escapeHtml(r.notes || '')}</div>
+                        ${Number(r.tip_amount) ? `<div class="text-xs">Propina ${escapeHtml(formatAmount(r.tip_amount))}</div>` : ''}
+                        ${r.checkout_size > 1 ? `<div class="text-xs">Cobro conjunto · encuentro ${Number(r.checkout_position)} de ${Number(r.checkout_size)}</div>` : ''}
                         <button type="button" class="text-xs text-[#9B4565] underline mt-1" data-edit-payment="${escapeHtml(r.id)}">Editar cobro</button>
                     </td>
                 </tr>`;
@@ -10372,7 +10477,7 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
-    <script src="admin-contabilidad.js?v=2450a31-payment-corrections"></script>
+    <script src="admin-contabilidad.js?v=20261210-tips-and-encounters"></script>
     <script src="admin-productos.js?v=20261208-stock-location"></script>
 </body>
 </html>

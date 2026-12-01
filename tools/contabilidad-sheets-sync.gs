@@ -80,7 +80,7 @@ function prepare(raw) {
     gastos: (raw.expenses || []).map(e => ({ ...e, monto: Number(e.monto) })),
     movimientos: (raw.movements || []).map(m => ({ ...m, monto: Number(m.monto) })),
     ingresos: (raw.income || []).map(i => ({ ...i, metodo: METODOS[i.metodo] || i.metodo, monto: i.monto == null ? null : Number(i.monto),
-      impuesto: Number(i.impuesto || 0), recargo: Number(i.recargo || 0), ajuste: Number(i.ajuste || 0), total: i.total == null ? null : Number(i.total) })),
+      impuesto: Number(i.impuesto || 0), recargo: Number(i.recargo || 0), ajuste: Number(i.ajuste || 0), propina: Number(i.propina || 0), total: i.total == null ? null : Number(i.total) })),
     fijos: raw.recurring || [],
   };
   db.kind = {}; db.categorias.forEach(c => db.kind[c.name] = c.kind);
@@ -135,7 +135,8 @@ function panelRows(db, ms, allMonths) {
   const re = add('Recargos de tarjeta', m => ingLLC(m).reduce((s, i) => s + (i.recargo || 0), 0));
   const ot = add('Otros ingresos (bono, etc.)', m => ingLLC(m).filter(i => i.categoria === 'Otro ingreso').reduce((s, i) => s + (i.monto || 0), 0));
   const ajustes = add('Ajustes de cobros', m => ingLLC(m).reduce((s, i) => s + i.ajuste, 0));
-  const totE = sum({ v: ap }, { v: pr }, { v: ve }, { v: re }, { v: ot }, { v: ajustes }); rows.push({ t: 'tot', label: 'Total entradas', v: totE });
+  const tips = add('Propinas recibidas', m => ingLLC(m).reduce((s, i) => s + i.propina, 0));
+  const totE = sum({ v: ap }, { v: pr }, { v: ve }, { v: re }, { v: ot }, { v: ajustes }, { v: tips }); rows.push({ t: 'tot', label: 'Total entradas', v: totE });
   rows.push({ t: 'h', label: 'B · Salidas' });
   const grupoV = {};
   GRUPOS.forEach(([kind, titulo]) => {
@@ -169,9 +170,9 @@ function syncNow() {
     writeTable('Gastos · Sistema', ['Fecha', 'Descripción', 'Proveedor', 'Categoría', 'Tipo', 'Libro', 'Monto', 'Cuenta / tarjeta', 'Titular del pago', 'Estado de liquidación', 'Fecha de liquidación', 'Origen', 'Recibo', 'Gasto fijo', 'Nota', 'Método de pago', 'Pagado desde', 'Pagado desde (liquidación)', 'Origen de fondos', 'Monto liquidado'],
       db.gastos.slice().reverse().map(g => [d(g.fecha), g.descripcion, g.proveedor || '', g.categoria, db.kind[g.categoria] || '', g.libro, g.monto, g.cuenta || '', g.pagado_por, g.estado, d(g.fecha_reembolso), g.origen, g.recibo ? 'Sí' : '', g.fijo ? 'Sí' : '', g.nota || '', g.metodo_pago || '', [g.metodo_pago, g.cuenta, g.pagado_por].filter(Boolean).join(' · '), g.reembolsado_desde || '', g.origen_fondos || '', ['Reembolsado', 'Deuda pagada'].includes(g.estado) ? g.monto : g.monto_reembolsado ?? '']),
       { money: [7, 20], dates: [1, 11], redWhen: { col: 10, value: 'Pendiente' } }, stamp);
-    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'Código Servicio', 'ID cobro', 'Total original', 'Ajuste de cobro'],
-      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.codigo_servicio || '', i.cobro_id || '', i.total_original ?? '', i.ajuste]),
-      { money: [6, 7, 8, 9, 10, 16, 17], dates: [1] }, stamp);
+    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'Código Servicio', 'ID cobro', 'Total original', 'Ajuste de cobro', 'Propina', 'ID cobro conjunto'],
+      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.codigo_servicio || '', i.cobro_id || '', i.total_original ?? '', i.ajuste, i.propina, i.cobro_conjunto || '']),
+      { money: [6, 7, 8, 9, 10, 16, 17, 18], dates: [1] }, stamp);
     writeServiceDetails(db.ingresos, stamp);
     writeTable('Socios · Sistema', ['Fecha', 'Socio', 'Tipo', 'Monto', 'Concepto', 'Confirmado', 'Nota', 'Destino', 'Monto destinado', 'Detalle'],
       db.movimientos.slice().reverse().map(m => [d(m.fecha), m.socio, m.tipo, m.monto, m.concepto, m.confirmado ? 'Sí' : 'No', m.nota || '', m.destino || '', m.asignado ?? '', m.detalle || '']),
