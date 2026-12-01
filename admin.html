@@ -5402,8 +5402,8 @@
                         </tr></tfoot>
                     </table>
                 </div>`).join('');
-            box.querySelectorAll('[data-void-buyer-payment]').forEach(button => {
-                button.onclick = () => voidPayment(button.dataset.voidBuyerPayment);
+            box.querySelectorAll('[data-void-payment]').forEach(button => {
+                button.onclick = () => voidPayment(button.dataset.voidPayment, button.dataset.grouped === 'true');
             });
             box.querySelectorAll('[data-edit-payment]').forEach(button => {
                 button.onclick = () => editPayment(button.dataset.editPayment);
@@ -5413,6 +5413,9 @@
             });
             box.querySelectorAll('[data-edit-book-income]').forEach(button => {
                 button.onclick = () => Acc.editBookIncome(button.dataset.editBookIncome);
+            });
+            box.querySelectorAll('[data-delete-book-income]').forEach(button => {
+                button.onclick = () => Acc.deleteBookIncome(button.dataset.deleteBookIncome);
             });
         }
 
@@ -5429,6 +5432,7 @@
                     ${row.note ? `<div>${escapeHtml(row.note)}</div>` : ''}
                     ${row.allocation_kind ? `<div>${escapeHtml(row.allocation_kind)} · ${escapeHtml(formatAmount(row.allocation_amount))} · ${escapeHtml(row.allocation_detail)}</div>` : ''}
                     <button type="button" class="text-[#9B4565] underline mt-1" ${capital ? 'data-edit-contribution' : 'data-edit-book-income'}="${escapeHtml(row.id)}">Editar</button>
+                    ${capital ? '' : `<button type="button" class="text-red-700 underline mt-1 ml-2" data-delete-book-income="${escapeHtml(row.id)}">Eliminar ingreso</button>`}
                 </td>
             </tr>`;
         }
@@ -5490,12 +5494,10 @@
         }
 
         function paymentRowHtml(r) {
-            const voidItem = { label: '🗑 Anular pago', danger: true, run: () => voidPayment(r.id) };
             const name = r.patient_id
-                ? patientNameCell(r.patient_id, r.patient_name, [{ label: '📋 Ver ficha', run: () => openHistoryById(r.patient_id) }, voidItem])
+                ? patientNameCell(r.patient_id, r.patient_name, [{ label: '📋 Ver ficha', run: () => openHistoryById(r.patient_id) }])
                 : escapeHtml(r.patient_name) + (r.buyer_phone
-                    ? `<div class="text-xs opacity-60">${escapeHtml(formatPhone(r.buyer_phone))}</div>
-                       <button type="button" class="text-xs text-red-700" data-void-buyer-payment="${escapeHtml(r.id)}">Anular pago</button>` : '');
+                    ? `<div class="text-xs opacity-60">${escapeHtml(formatPhone(r.buyer_phone))}</div>` : '');
             return `
                 <tr class="border-t border-gray-100 align-top">
                     <td class="px-4 py-3 whitespace-nowrap">${name}</td>
@@ -5510,20 +5512,22 @@
                         ${Number(r.tip_amount) ? `<div class="text-xs">Propina ${escapeHtml(formatAmount(r.tip_amount))}</div>` : ''}
                         ${r.checkout_size > 1 ? `<div class="text-xs">Cobro conjunto · encuentro ${Number(r.checkout_position)} de ${Number(r.checkout_size)}</div>` : ''}
                         <button type="button" class="text-xs text-[#9B4565] underline mt-1" data-edit-payment="${escapeHtml(r.id)}">Editar cobro</button>
+                        <button type="button" class="text-xs text-red-700 underline mt-1 ml-2" data-void-payment="${escapeHtml(r.id)}" data-grouped="${r.checkout_size > 1}">Anular cobro</button>
                     </td>
                 </tr>`;
         }
 
-        async function voidPayment(id) {
-            if (!confirm('¿Anular este pago? Deja de contar en los totales y, si usó un cupo de amigos, el cupo se libera.')) return;
+        async function voidPayment(id, grouped = false) {
+            const scope = grouped ? 'Se anulará el importe de este encuentro del cobro conjunto. ' : '';
+            if (!confirm('¿Anular este cobro? ' + scope + 'Se quitará de los totales del panel. Si corresponde, gestiona el reembolso con el medio de pago original.')) return;
             const { data: { user } } = await _supabase.auth.getUser();
             const now = new Date().toISOString();
-            const { error } = await _supabase.from('payments').update({ voided_at: now, voided_by: user?.id || null }).eq('id', id);
+            const { error } = await _supabase.from('payments').update({ voided_at: now, voided_by: user?.id || null }).eq('id', id).is('voided_at', null).select('id').maybeSingle();
             if (error) { alert('No se pudo anular: ' + error.message); return; }
             // Its card-fee expense stops counting too.
             const { error: feeError } = await _supabase.from('acct_expenses').update({ deleted_at: now }).eq('payment_id', id).is('deleted_at', null);
             if (feeError) alert('El pago se anuló, pero no su comisión de tarjeta (' + feeError.message + '). Bórrala a mano en Contabilidad → Gastos.');
-            await Promise.all([loadPaymentsList(), loadFriendCoupons()]);
+            await Promise.all([refreshPayIncomeIfOpen(), loadFriendCoupons(), window.Acc?.refreshIfOpen()]);
             if (payPatient) {
                 const patientId = payPatient.id;
                 const packages = await fetchPatientPackages(patientId);
@@ -10634,7 +10638,7 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
-    <script src="admin-contabilidad.js?v=20261212-other-income-and-summary"></script>
+    <script src="admin-contabilidad.js?v=20261213-remove-income"></script>
     <script src="admin-productos.js?v=20261208-stock-location"></script>
 </body>
 </html>

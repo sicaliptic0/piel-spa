@@ -732,6 +732,15 @@
         if (db) return editIncome('inc:' + id);
     }
 
+    async function deleteBookIncome(id) {
+        if (!confirm('¿Eliminar este ingreso? Se quitará de la tabla y de los totales de Contabilidad.')) return;
+        const { error } = await _supabase.from('acct_income').update({ deleted_at: new Date().toISOString() })
+            .eq('id', id).is('deleted_at', null).select('id').maybeSingle();
+        if (error) { alert('No se pudo eliminar el ingreso: ' + error.message); return; }
+        await Promise.all([db && refresh(), refreshPayIncomeIfOpen()]);
+        toast('Ingreso eliminado.');
+    }
+
     async function editIncome(id) {
         const income = db.ingresos.find(row => row.id === id);
         if (!income || income.anulado) return;
@@ -799,9 +808,19 @@
               <td class="text-xs">${esc(i.metodo)}</td><td class="num">${i.monto == null ? '<span class="badge b-sd">falta</span>' : money(i.monto)}</td>${cell(i.impuesto || 0)}
               <td class="num">${i.total == null ? '' : money(i.total)}${i.original != null ? `<div class="text-[11px] opacity-70">Original ${money(i.original)}</div>` : ''}${i.propina ? `<div class="text-[11px] opacity-70">Propina ${money(i.propina)}</div>` : ''}${i.conjunto ? '<div class="text-[11px] opacity-70">Cobro conjunto</div>' : ''}</td>
               <td><span class="badge ${i.anulado ? 'b-sd' : i.libro === 'LLC' ? 'b-llc' : 'b-nj'}">${i.anulado ? 'Anulado' : i.libro === 'LLC' ? (i.tabla === 'payments' ? 'Cobros' : 'LLC') : esc(i.libro)}</span></td>
-              <td>${i.anulado ? '' : `<button type="button" class="soft" data-income-id="${esc(i.id)}">Editar</button>`}</td></tr>`).join('') + '</tbody></table></div></div>';
+              <td>${i.anulado ? '' : `<div class="flex gap-2">
+                <button type="button" class="soft" data-income-id="${esc(i.id)}">Editar</button>
+                <button type="button" class="soft text-red-700" data-remove-income="${esc(i.id)}">${i.tabla === 'payments' ? 'Anular cobro' : 'Eliminar ingreso'}</button>
+              </div>`}</td></tr>`).join('') + '</tbody></table></div></div>';
         body.querySelectorAll('[data-income-id]').forEach(button => {
             button.onclick = () => editIncome(button.dataset.incomeId);
+        });
+        body.querySelectorAll('[data-remove-income]').forEach(button => {
+            button.onclick = () => {
+                const income = db.ingresos.find(row => row.id === button.dataset.removeIncome);
+                if (!income || income.anulado) return;
+                return income.tabla === 'payments' ? voidPayment(income.pid, income.conjunto) : deleteBookIncome(income.id.slice(4));
+            };
         });
     }
 
@@ -1253,5 +1272,5 @@
     }
 
     window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
-        guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet };
+        guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome };
 })();
