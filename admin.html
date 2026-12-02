@@ -557,7 +557,7 @@
                             <dl id="pay-live-receipt" class="space-y-1 text-sm"></dl>
                         </section>
                         <div id="pay-processor-details" class="hidden rounded-lg border border-[#EDE1E7] p-3 text-xs">
-                            <p class="font-semibold">Comisión de Chase descontada al negocio</p>
+                            <p id="pay-processor-title" class="font-semibold">Comisión de Chase descontada al negocio</p>
                             <p id="pay-fee-note" class="mt-1"></p>
                         </div>
                         <div class="flex items-baseline justify-between gap-3 border-t-2 border-[#2A2330] pt-3">
@@ -5062,12 +5062,16 @@
             renderPayReceipt(f);
             document.getElementById('pay-total').innerText = formatAmount(f.total);
             document.getElementById('pay-processor-channel-field').classList.toggle('hidden', !f.isCard);
-            document.getElementById('pay-processor-details').classList.toggle('hidden', !f.isCard);
+            const cherry = f.method === 'cherry';
+            document.getElementById('pay-processor-details').classList.toggle('hidden', !f.isCard && !cherry);
+            document.getElementById('pay-processor-title').textContent = cherry ? 'Comisión de Cherry' : 'Comisión de Chase descontada al negocio';
             if (f.feeRate) {
                 const formula = `${payPct(f.feeRate.percent)} del total con tarjeta + ${formatAmount(f.feeRate.fixed)} por transacción.`;
                 document.getElementById('pay-fee-note').textContent = f.total
                     ? `${formula} ${formatAmount(f.feeVariable)} + ${formatAmount(f.feeRate.fixed)} = ${formatAmount(f.fee)} de comisión estimada. Depósito estimado: ${formatAmount(roundTo(f.total - f.fee, 2))}.`
                     : formula;
+            } else if (cherry) {
+                document.getElementById('pay-fee-note').textContent = 'Cherry deposita el importe menos su comisión. Regístrala en Contabilidad cuando llegue.';
             }
         }
 
