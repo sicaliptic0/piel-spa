@@ -411,6 +411,7 @@
         <!-- Payments ("Cobros") View -->
         <div id="payments-view" class="flex-1 overflow-y-auto p-4 md:p-8 hidden">
             <div class="max-w-6xl mx-auto space-y-8">
+                <div id="pay-return" class="hidden flex flex-wrap items-center gap-3 rounded-xl border border-[#EDE1E7] bg-[#FBF0F3] px-4 py-3 text-sm" aria-live="polite"></div>
                 <div class="flex flex-wrap items-center gap-3">
                     <button type="button" id="pay-estimate-open" class="rounded-full bg-[#2A2330] text-white px-4 py-2 text-sm font-semibold">Calculadora de cobros</button>
                     <button type="button" onclick="Acc.openContribution()" class="rounded-full border border-[#EDE1E7] bg-white px-4 py-2 text-sm font-semibold text-[#9B4565]">+ Aporte de capital</button>
@@ -458,6 +459,7 @@
                             <div id="pay-patient-results" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border border-[#EDE1E7] rounded-lg shadow-lg max-h-64 overflow-y-auto"></div>
                         </div>
                         <div id="pay-patient-chips" class="flex flex-wrap gap-2" aria-label="Pacientes del cobro"></div>
+                        <div id="pay-today-pending" class="hidden"></div>
                         <p id="pay-active-patient" class="hidden text-sm font-semibold"></p>
                         <div id="pay-encounter-fields">
                             <label for="pay-encounter" class="enc-label mb-1 block">Encuentro</label>
@@ -1255,6 +1257,7 @@
                         <div class="space-y-2 pt-1">
                             <button type="button" id="enc-save-send" onclick="saveEncounterAndSendRecommendation()" disabled class="w-full bg-[#B76E88] text-white py-4 uppercase text-[10px] tracking-widest font-bold hover:bg-[#9C5570] transition shadow-md rounded-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#B76E88]">Guardar encuentro y enviar recomendación</button>
                             <p id="enc-save-send-hint" class="text-[10px] text-center opacity-50">Para usar este botón, elige o escribe una recomendación arriba.</p>
+                            <button type="button" id="enc-save-charge" onclick="saveEncounterAndCharge()" class="admin-only w-full bg-[#B76E88] text-white py-4 uppercase text-[10px] tracking-widest font-bold hover:bg-[#9C5570] transition shadow-md rounded-lg disabled:opacity-40">💳 Guardar y cobrar</button>
                             <button type="submit" id="enc-save-only" class="w-full bg-[#2A2330] text-white py-4 uppercase text-[10px] tracking-widest font-bold hover:bg-[#1D1822] transition shadow-md rounded-lg">Guardar encuentro sin enviar recomendación</button>
                         </div>
                     </form>
@@ -3440,7 +3443,7 @@
                     <td class="px-4 py-3 text-xs">${escapeHtml(locations[v.patient_id] || '—')}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(formatVisitTime(v.visit_time) || '—')}</td>
                     <td class="px-4 py-3 text-xs min-w-[14rem]">${escapeHtml(encounterSummaryText(v) || '—')}</td>
-                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${v.amount !== null && v.amount !== undefined ? escapeHtml(formatAmount(v.amount)) : '<span class="text-[9px] uppercase tracking-widest font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Pendiente</span>'}</td>
+                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${v.amount !== null && v.amount !== undefined ? escapeHtml(formatAmount(v.amount)) : '<span class="text-[9px] uppercase tracking-widest font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Pendiente</span>'}<div data-pay-state="${escapeHtml(v.id)}"></div></td>
                     <td class="px-4 py-3 min-w-[15rem]">
                         <textarea class="today-notes resize-y" rows="2" data-id="${v.id}" style="padding:6px 8px;font-size:12px;" placeholder="Observaciones">${escapeHtml(v.frontdesk_notes || '')}</textarea>
                         <p class="today-notes-status text-[9px] uppercase tracking-widest font-bold mt-0.5 h-3"></p>
@@ -3452,6 +3455,14 @@
                 textarea.dataset.saved = textarea.value;
                 textarea.addEventListener('blur', () => saveTodayNotes(textarea));
             });
+            if (staffRole === 'admin') {
+                const paid = await fetchEncounterPayments(visits.map(v => v.id));
+                if (!paid || body !== document.getElementById('today-table-body')) return;
+                visits.forEach(v => {
+                    const cell = body.querySelector(`[data-pay-state="${CSS.escape(String(v.id))}"]`);
+                    if (cell) cell.innerHTML = payStateHtml(v, paid.get(v.id), v.patient_id);
+                });
+            }
         }
 
         // Observations save on their own when the field loses focus.
@@ -3556,7 +3567,9 @@
             allPatients.forEach(p => { followNames[p.id] = `${p.first_name || ''} ${p.last_name || ''}`.trim(); });
 
             const visits = dayRes.data || [];
+            const unpaid = await loadUnpaidEncounters(clinicDateIso(-30), today);
             homeData = {
+                unpaid,
                 today, end, week, pending, followUps, followNames,
                 intakeMissing: new Set(ids.filter(id => !intakeDone.has(String(id)))),
                 attendedToday: visits.length,
@@ -3690,6 +3703,12 @@
                     ${buttonLabel ? `<button onclick="runHomeAction('${homeAction(fn)}')" class="flex-shrink-0 text-[9px] uppercase tracking-widest font-bold text-[#B76E88] border border-[#EDE1E7] px-2.5 py-1 rounded-full hover:border-[#B76E88] transition">${buttonLabel}</button>` : ''}
                 </div>`);
             const when = (a) => `${escapeHtml(formatDayShortEs(a.appointment_date))} · ${escapeHtml(formatTime12h(a.appointment_time))} · ${escapeHtml(clinicById(a.location).name)}`;
+
+            d.unpaid.slice(0, 5).forEach(n => item('💳',
+                `<b>${escapeHtml(patientNameById(n.patient_id))}</b> · ${escapeHtml(formatAmount(n.amount))} sin cobrar<div class="text-[11px] ${n.visit_date < d.today ? 'text-amber-700 font-semibold' : 'opacity-60'}">${escapeHtml(formatDayShortEs(n.visit_date))}${encounterSummaryText(n) ? ' · ' + escapeHtml(encounterSummaryText(n)) : ''}</div>`,
+                'Cobrar', () => startCheckoutForEncounter(n.patient_id, n.id)));
+            if (d.unpaid.length > 5) item('💳', `<b>${d.unpaid.length - 5} encuentro${d.unpaid.length - 5 === 1 ? '' : 's'} más</b> sin cobrar en los últimos 30 días`,
+                'Ver', () => switchAdminView('payments-view', document.querySelector('.nav-link[onclick*="payments-view"]')));
 
             d.pending.forEach(a => item('📥',
                 `<b>${escapeHtml(apptName(a))}</b> pidió cita y falta confirmarla<div class="text-[11px] opacity-60">${when(a)}${a.booked_via === 'web' ? ' · por la web' : ''}</div>`,
@@ -3993,6 +4012,27 @@
             saveBtn.disabled = !!busyWith;
             sendBtn.innerText = busyWith === 'send' ? 'Guardando y enviando…' : saveAndSendLabel();
             saveBtn.innerText = busyWith === 'save' ? 'Guardando…' : 'Guardar encuentro sin enviar recomendación';
+            const chargeBtn = document.getElementById('enc-save-charge');
+            chargeBtn.disabled = !!busyWith;
+            chargeBtn.innerText = busyWith === 'charge' ? 'Guardando…' : '💳 Guardar y cobrar';
+        }
+
+        async function saveEncounterAndCharge() {
+            if (encounterRecommendationReady()
+                && !confirm('Hay una recomendación escrita abajo y NO se va a enviar. ¿Guardar y cobrar sin enviarla?')) return;
+            const patientId = currentPatientId;
+            let encounterId = null;
+            setEncounterButtonsBusy('charge');
+            try {
+                encounterId = await submitSoapForm();
+                if (encounterId) {
+                    const libraryResult = await saveNewEncounterRecommendationsToLibrary();
+                    if (libraryResult) alert(libraryResult);
+                }
+            } finally {
+                setEncounterButtonsBusy(null);
+            }
+            if (encounterId) await startCheckoutForEncounter(patientId, encounterId);
         }
 
         // profiles.phone holds the full number with country code ("+15551234567");
@@ -4347,7 +4387,7 @@
             if (!month.value) month.value = clinicDateIso(0).slice(0, 7);
             if (!allPatients.length) fetchPatients();
             renderPayTotals();
-            await Promise.all([loadPaymentsList(), loadFriendCoupons(), loadPayRates(), loadPayProducts(), loadPayServices()]);
+            await Promise.all([loadPaymentsList(), loadFriendCoupons(), loadPayRates(), loadPayProducts(), loadPayServices(), loadPayTodayUnpaid()]);
         }
 
         let payServices = [], payServicesUnavailable = false, payServiceRequest = 0;
@@ -4750,6 +4790,7 @@
             const heading = document.getElementById('pay-active-patient');
             heading.classList.toggle('hidden', !activePayDraft);
             heading.textContent = activePayDraft ? 'Encuentro y servicios de ' + payPatientLabel(activePayDraft.patient) : '';
+            renderPayTodayPending();
         }
 
         function pickPayPatient(patientId) {
@@ -4760,7 +4801,7 @@
             input.focus();
         }
 
-        function addPayPatientDraft(patientId, another = false) {
+        function addPayPatientDraft(patientId, another = false, target = null) {
             if (document.getElementById('pay-submit').disabled) return;
             const existing = payDrafts.findIndex(draft => draft.patient.id === patientId);
             if (!another && existing >= 0) return openPayDraft(existing);
@@ -4772,7 +4813,7 @@
                 return;
             }
             payDraftTemplates ||= payDraftSections.map(id => document.getElementById(id).cloneNode(true));
-            payDrafts.push({ patient, included: true });
+            payDrafts.push({ patient, included: true, target });
             if (payEncountersLoading) renderPayPatientChips();
             else openPayDraft(payDrafts.length - 1);
         }
@@ -4871,7 +4912,8 @@
             }).join('') + '<option value="">Sin encuentro (monto a mano)</option>';
             // Starts on the latest visit not paid yet.
             const selected = new Set(payDrafts.filter(other => other !== draft).map(other => other.sections?.[0].querySelector('select').value));
-            select.value = (encounters || []).find(n => !payPaidEncounters[n.id] && !selected.has(n.id))?.id || '';
+            select.value = draft.target && payEncounters[draft.target] ? draft.target
+                : (encounters || []).find(n => !payPaidEncounters[n.id] && !selected.has(n.id))?.id || '';
             draft.ready = true;
             onPayEncounterChange();
         }
@@ -5393,11 +5435,124 @@
                 if (inventory.size) loadPayProducts();
                 if (figures.packageMode && currentPatientId === payPatient?.id) refreshPatientPackages(currentPatientId);
                 resetPayForm();
+                renderPayReturn(true);
                 document.getElementById('pay-month').value = paidOn.slice(0, 7);
-                await Promise.all([loadPaymentsList(), loadFriendCoupons(), window.Acc?.refreshIfOpen()]);
+                await Promise.all([loadPaymentsList(), loadFriendCoupons(), loadPayTodayUnpaid(), window.Acc?.refreshIfOpen()]);
             } finally {
                 btn.disabled = false;
             }
+        }
+
+        // --- COBRO DESDE EL ENCUENTRO ---
+        // An encounter is "paid" once it has any active payment (partial payments come later).
+        // Earlier visits were charged outside Cobros, so only these count as "por cobrar".
+        const PAY_TRACKING_SINCE = '2026-12-01';
+        async function fetchEncounterPayments(ids) {
+            const paid = new Map();
+            if (staffRole !== 'admin' || !ids.length) return paid;
+            const { data, error } = await _supabase.from('payments').select('encounter_id, total').in('encounter_id', ids).is('voided_at', null);
+            if (error) { console.warn('Encounter payments:', error.message); return null; }
+            (data || []).forEach(row => paid.set(row.encounter_id, roundTo((paid.get(row.encounter_id) || 0) + Number(row.total || 0), 2)));
+            return paid;
+        }
+
+        function encounterPayState(encounter, paid) {
+            if (paid > 0) return { key: 'paid', label: 'Pagado · ' + formatAmount(paid), cls: 'bg-green-50 text-green-800' };
+            const lines = Object.values(encounter?.procedures_detail?.catalog_services || {});
+            if (lines.length && lines.every(line => line.package_id)) return { key: 'package', label: 'Cubierto por paquete', cls: 'bg-sky-50 text-sky-800' };
+            if (Number(encounter?.amount) > 0 && encounter.visit_date >= PAY_TRACKING_SINCE) return { key: 'due', label: 'Por cobrar', cls: 'bg-amber-50 text-amber-800' };
+            return null;
+        }
+
+        function payStateHtml(encounter, paid, patientId) {
+            const state = staffRole === 'admin' && encounterPayState(encounter, paid);
+            if (!state) return '';
+            return `<div class="mt-1 flex items-center gap-2 flex-wrap justify-end md:justify-start">
+                <span class="text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full ${state.cls}">${escapeHtml(state.label)}</span>
+                ${state.key === 'due' ? `<button type="button" onclick="startCheckoutForEncounter('${escapeHtml(patientId)}', '${escapeHtml(encounter.id)}')"
+                    class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar</button>` : ''}</div>`;
+        }
+
+        // Encounters with an amount and no active payment, between two dates.
+        async function loadUnpaidEncounters(from, to) {
+            const { data, error } = await _supabase.from('clinical_history')
+                .select('id, patient_id, visit_date, visit_time, amount, procedures_summary, procedures_detail, procedures_realized_ids')
+                .gte('visit_date', from < PAY_TRACKING_SINCE ? PAY_TRACKING_SINCE : from).lte('visit_date', to).gt('amount', 0)
+                .order('visit_date', { ascending: false }).order('visit_time', { ascending: false });
+            if (error || !data?.length) return [];
+            const paid = await fetchEncounterPayments(data.map(row => row.id));
+            if (!paid) return [];
+            return data.filter(row => encounterPayState(row, paid.get(row.id))?.key === 'due');
+        }
+
+        function patientNameById(id) {
+            const p = allPatients.find(entry => entry.id === id);
+            return p ? payPatientLabel(p) : 'Paciente';
+        }
+
+        let payReturnPatient = null, payTodayUnpaid = [];
+        function renderPayReturn(saved = false) {
+            const box = document.getElementById('pay-return');
+            box.classList.toggle('hidden', !payReturnPatient);
+            if (!payReturnPatient) return;
+            box.innerHTML = `<span>${saved ? '✓ Cobro registrado.' : 'Cobrando desde la historia clínica.'}</span>
+                <button type="button" class="font-semibold underline" onclick="returnToPayPatient()">← Volver a la ficha de ${escapeHtml(patientNameById(payReturnPatient))}</button>
+                <button type="button" class="ml-auto opacity-60" aria-label="Cerrar aviso" onclick="payReturnPatient = null; renderPayReturn()">×</button>`;
+        }
+
+        function returnToPayPatient() {
+            const id = payReturnPatient;
+            payReturnPatient = null;
+            renderPayReturn();
+            if (id) openHistoryById(id);
+        }
+
+        // Opens Cobros with the encounter loaded. From a family member's encounter it can join the open checkout.
+        async function startCheckoutForEncounter(patientId, encounterId) {
+            if (staffRole !== 'admin') return;
+            const history = document.getElementById('history-modal');
+            if (history.classList.contains('modal-open')) {
+                await closeHistoryModal();
+                if (history.classList.contains('modal-open')) return;
+            }
+            if (!allPatients.some(p => p.id === patientId)) await fetchPatients();
+            if (currentAdminView() !== 'payments-view') switchAdminView('payments-view', document.querySelector('.nav-link[onclick*="payments-view"]'));
+            if (!payServices.length) await loadPayServices();
+            if (payDraftEncounterIds().has(encounterId)) return;
+            if (payDrafts.length && !confirm(`Hay un cobro en curso (${payDrafts.map(d => payPatientLabel(d.patient)).join(', ')}).\n\nAceptar: agregar este encuentro al mismo cobro.\nCancelar: empezar un cobro nuevo.`)) resetPayForm();
+            payReturnPatient = patientId;
+            renderPayReturn();
+            addPayPatientDraft(patientId, true, encounterId);
+            document.getElementById('payments-view').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function payDraftEncounterIds() {
+            const ids = new Set();
+            payDrafts.forEach(draft => {
+                const value = (draft === activePayDraft ? document.getElementById('pay-encounter').value
+                    : draft.sections?.[0]?.querySelector('select')?.value) || draft.target;
+                if (value) ids.add(value);
+            });
+            return ids;
+        }
+
+        async function loadPayTodayUnpaid() {
+            payTodayUnpaid = await loadUnpaidEncounters(clinicDateIso(0), clinicDateIso(0));
+            renderPayTodayPending();
+        }
+
+        function renderPayTodayPending() {
+            const box = document.getElementById('pay-today-pending');
+            const taken = payDraftEncounterIds();
+            const rows = payTodayUnpaid.filter(row => !taken.has(row.id));
+            box.classList.toggle('hidden', !rows.length || document.getElementById('pay-guest').checked);
+            box.innerHTML = rows.length ? `<p class="enc-label mb-2">${payDrafts.length ? 'Agregar al mismo pago' : 'Atendidos hoy sin cobrar'}</p>
+                <div class="flex flex-wrap gap-2">${rows.map(row => `<button type="button" data-today-encounter="${escapeHtml(row.id)}" data-today-patient="${escapeHtml(row.patient_id)}"
+                    class="rounded-full border border-dashed border-[#B76E88] px-3 py-1.5 text-sm hover:bg-[#FBF0F3]">+ ${escapeHtml(patientNameById(row.patient_id))}
+                    <span class="opacity-60">· ${escapeHtml(formatAmount(row.amount))}</span></button>`).join('')}</div>` : '';
+            box.querySelectorAll('[data-today-encounter]').forEach(button => {
+                button.onclick = () => addPayPatientDraft(button.dataset.todayPatient, true, button.dataset.todayEncounter);
+            });
         }
 
         let payIncomeRequest = 0;
@@ -7249,6 +7404,7 @@
             const followUpByEncounter = {};
             (followUps || []).forEach(f => { if (f.encounter_id) followUpByEncounter[f.encounter_id] = f; });
 
+            const paidByEncounter = await fetchEncounterPayments(data.map(n => n.id)) || new Map();
             const sectionLabel = 'font-bold text-[#B76E88] uppercase tracking-widest text-[8px] mb-1';
             container.innerHTML = data.map(n => {
                 const summary = encounterSummaryText(n);
@@ -7272,7 +7428,7 @@
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-x-8 gap-y-3 text-xs leading-relaxed">
                         <div><p class="${sectionLabel}">Procedimientos</p><p class="text-gray-700">${escapeHtml(summary || '—')}</p></div>
-                        <div><p class="${sectionLabel}">Monto a cobrar</p><p class="text-gray-800 font-semibold text-sm">${escapeHtml(formatAmount(n.amount) || '—')}</p></div>
+                        <div><p class="${sectionLabel}">Monto a cobrar</p><p class="text-gray-800 font-semibold text-sm">${escapeHtml(formatAmount(n.amount) || '—')}</p>${payStateHtml(n, paidByEncounter.get(n.id), n.patient_id)}</div>
                     </div>
                     ${weightLossText ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">⚖️ Pérdida de peso · medidas</p><p class="text-gray-700">${escapeHtml(weightLossText)}</p></div>` : ''}
                     ${followUp ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">📅 Contactar el ${escapeHtml(formatVisitDate(followUp.contact_date))}</span>${followUp.reason ? ` — ${escapeHtml(followUp.reason)}` : ''}<span class="opacity-60"> · ${followUp.reminder_sent_at ? '✉️ recordatorio enviado' : 'recordatorio pendiente'}</span></div>` : ''}
@@ -10869,7 +11025,7 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
-    <script src="admin-contabilidad.js?v=20261213-remove-income"></script>
+    <script src="admin-contabilidad.js?v=20261215-account-methods"></script>
     <script src="admin-productos.js?v=20261208-stock-location"></script>
 </body>
 </html>

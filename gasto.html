@@ -54,8 +54,10 @@
         <div>
             <p class="lbl mb-1">¿Quién pagó?</p>
             <div class="flex" id="pag">
-                <button type="button" class="seg" data-v="Freddy">Freddy</button>
-                <button type="button" class="seg" data-v="Samuel">Samuel</button>
+                <button type="button" class="seg" data-v="Freddy">Freddy personal</button>
+                <button type="button" class="seg" data-v="Samuel">Samuel personal</button>
+                <button type="button" class="seg" data-v="Freddy LLC">Freddy LLC</button>
+                <button type="button" class="seg" data-v="Samuel LLC">Samuel LLC</button>
                 <button type="button" class="seg" data-v="LLC">La LLC</button>
             </div>
         </div>
@@ -111,6 +113,7 @@
     }
     // Cards come from acct_accounts; "Otra…" adds one there so it stays for next time (also in the admin).
     let cuentas = CUENTAS.slice();
+    const accountMetadata = new Map();
     function fillCuentas(value) {
         if (value && !cuentas.includes(value)) cuentas.push(value);
         $('cuenta').innerHTML = cuentas.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="__otra">Otra…</option>';
@@ -119,16 +122,30 @@
     }
     async function onCuenta() {
         const el = $('cuenta');
-        if (el.value !== '__otra') { el.dataset.prev = el.value; return; }
+        if (el.value !== '__otra') {
+            el.dataset.prev = el.value;
+            const account = accountMetadata.get(el.value);
+            const preferred = account?.default_payer;
+            if (!account?.allowed_payers.includes(pagador) && [...$('pag').querySelectorAll('.seg')].some(button => button.dataset.v === preferred)) {
+                pagador = preferred;
+                markPayer();
+            }
+            return;
+        }
         const name = (prompt('Nombre de la tarjeta o cuenta (ej. "Amex Platinum Samuel"):') || '').trim().slice(0, 60);
         if (!name) { el.value = el.dataset.prev; return; }
         const { error } = await _supabase.from('acct_accounts').insert({ name, created_by: user.id });
         if (error && error.code !== '23505') { alert('No se pudo agregar: ' + error.message); el.value = el.dataset.prev; return; }
         fillCuentas(name);
     }
-    function segs() {
+    function markPayer() {
         $('pag').querySelectorAll('.seg').forEach(b => b.classList.toggle('on', b.dataset.v === pagador));
-        fillCuentas((pref.cuenta || {})[pagador] || (pagador === 'LLC' ? 'Débito Chase Business' : 'Chase Ink Business'));
+    }
+    function segs() {
+        markPayer();
+        const saved = (pref.cuenta || {})[pagador];
+        const defaults = { LLC: 'Cuenta Corriente Chase LLC', 'Freddy LLC': 'Chase Ink Business Unlimited 2098', 'Samuel LLC': 'Chase Ink Business Cash 8272', Freddy: 'Tarjeta personal', Samuel: 'Tarjeta personal' };
+        fillCuentas(cuentas.includes(saved) ? saved : defaults[pagador]);
     }
     async function ultimos() {
         const { data } = await _supabase.from('acct_expenses').select('spent_on, description, amount, paid_by, category, recurring_id')
@@ -151,8 +168,13 @@
                 const up = await _supabase.storage.from('receipts').upload(receipt_path, file, { contentType: file.type || undefined });
                 if (up.error) throw up.error;
             }
+            const account = accountMetadata.get($('cuenta').value);
+            const methodLabels = { cash: 'Efectivo', transfer: 'Transferencia', zelle: 'Zelle', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', check: 'Cheque' };
+            const company = pagador === 'LLC' || pagador.endsWith(' LLC');
             const row = { spent_on: $('fecha').value, amount: Math.round(monto * 100) / 100, description: $('desc').value.trim(), vendor: $('prov').value.trim() || null,
-                category: cat, account: $('cuenta').value, paid_by: pagador, reimb_status: pagador === 'LLC' ? 'No aplica (pagó la LLC)' : 'Pendiente',
+                category: cat, account: $('cuenta').value, paid_by: pagador,
+                payment_method: account?.methods.length === 1 ? methodLabels[account.methods[0]] || null : null,
+                reimb_status: company ? (account?.methods.includes('credit') ? 'Deuda pendiente' : 'No aplica (pagó la LLC)') : 'Pendiente',
                 ledger: 'LLC', receipt_path, source: 'telefono', created_by: user.id };
             // "Gasto fijo": also save it in acct_recurring; this month's row is this expense, linked so it is not created twice.
             const fijo = $('fijo').checked;
@@ -184,10 +206,17 @@
         const { data: cats } = await _supabase.from('acct_categories').select('name').order('sort');
         $('cat').innerHTML = (cats || []).map(c => `<option>${esc(c.name)}</option>`).join('');
         $('cat').onchange = () => cat = $('cat').value;
-        const { data: ctas } = await _supabase.from('acct_accounts').select('name').order('sort').order('name');
-        if (ctas && ctas.length) cuentas = ctas.map(c => c.name).filter(c => c !== 'Sin dato');
+        const { data: ctas } = await _supabase.from('acct_accounts').select('name,methods,default_payer,allowed_payers').eq('active', true).order('sort').order('name');
+        if (ctas && ctas.length) {
+            cuentas = ctas.map(c => c.name).filter(c => c !== 'Sin dato');
+            ctas.forEach(account => accountMetadata.set(account.name, account));
+        }
         $('cuenta').onchange = onCuenta;
-        $('pag').querySelectorAll('.seg').forEach(b => b.onclick = () => { pagador = b.dataset.v; segs(); });
+        $('pag').querySelectorAll('.seg').forEach(b => b.onclick = () => {
+            pagador = b.dataset.v;
+            if (accountMetadata.get($('cuenta').value)?.allowed_payers.includes(pagador)) markPayer();
+            else segs();
+        });
         $('fecha').value = today();
         $('foto').onchange = () => { const f = $('foto').files[0]; if (!f || !f.type.startsWith('image/')) return; $('prev').src = URL.createObjectURL(f); $('prev').classList.remove('hidden'); };
         $('f').addEventListener('submit', guardar);

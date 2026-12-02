@@ -9,12 +9,10 @@
     const ESTADOS = ['Pendiente', 'Parcial', 'Reembolsado', 'Aportado como capital', 'No aplica (pagó la LLC)', 'Sin dato'];
     const DEBT_STATES = ['Deuda pendiente', 'Deuda pagada parcialmente', 'Deuda pagada'];
     const ALLOCATION_TYPES = ['Pago de tarjeta LLC', 'Pago de otra deuda', 'Reembolso a socio'];
-    const FUND_SOURCES = ['Capital aportado', 'Ingresos de la LLC', 'Fondos de operación', 'Ganancias reservadas', 'Otro'];
+    const FUND_SOURCES = ['Capital aportado', 'Ingresos de la LLC', 'Fondos de operación', 'Ganancias reservadas', 'Otro', 'Sin dato'];
     const PAGADORES = ['LLC', 'Freddy LLC', 'Samuel LLC', 'Freddy', 'Samuel', 'Ambos (50/50)', 'Otra persona', 'Sin dato'];
     const FIXED_PAYERS = PAGADORES.slice(0, 6);
     const LIBROS = ['LLC', 'NJ (fuera de la LLC)', 'Revisar'];
-    const CUENTAS = ['Chase Ink Business', 'Amex Business', 'Débito Chase Business', 'Cuenta LLC (Zelle/cheque)', 'Tarjeta Chase', 'BofA Mastercard',
-        'BofA Travel', 'Visa (sin identificar)', 'Tarjeta personal', 'Zelle / transferencia personal', 'Efectivo', 'Cheque', 'Sin dato'];
     const PAY_LABEL = { cash: 'Efectivo', transfer: 'Transferencia', zelle: 'Zelle', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', cherry: 'Cherry', check: 'Cheque', other: 'Otro' };
     const VIEWS = [['panel', 'Panel'], ['resumen', 'Resumen'], ['gastos', 'Gastos'], ['fijos', 'Gastos fijos'], ['socios', 'Socios'], ['estado', 'Estado de cuenta'], ['ingresos', 'Ingresos'],
         ['impuestos', 'Impuestos'], ['conciliacion', 'Conciliación'], ['reportes', 'Reportes']];
@@ -56,25 +54,102 @@
         t.textContent = msg; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = 0, 2600);
     }
     const userId = async () => (await _supabase.auth.getUser()).data.user?.id || null;
-    // Cards/accounts come from acct_accounts; "Otra…" adds one there so it stays in the list.
-    function fillCuentas(el, value) {
-        const list = (db && db.cuentas && db.cuentas.length) ? db.cuentas.slice() : CUENTAS.slice();
-        if (value && !list.includes(value)) list.push(value);
-        el.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="__otra">Otra…</option>';
-        el.value = value || list[0];
+    const payerLabel = payer => ['Freddy', 'Samuel'].includes(payer) ? payer + ' (personal)' : payer;
+    const paymentMethodKey = label => Object.keys(PAY_LABEL).find(key => PAY_LABEL[key] === label) || (label ? 'other' : '');
+    const findAccount = name => db.cuentas.find(account => account.name === name);
+
+    function accountOptions(accounts, method, saved) {
+        const list = accounts.filter(account => account.active && (!method || account.methods.includes(method)));
+        return [...list.map(account => ({ v: account.name, t: account.name })),
+            ...(saved && !list.some(account => account.name === saved) ? [{ v: saved, t: saved + ' (guardada)' }] : []),
+            { v: '__otra', t: 'Otra…' }];
+    }
+
+    function fillCuentas(el, value, { method = '', onChange = () => {} } = {}) {
+        fill(el, accountOptions(db.cuentas, method, value), 'Elige una cuenta o tarjeta');
+        el.value = value || '';
         el.dataset.prev = el.value;
-        el.onchange = async () => {
-            if (el.value !== '__otra') { el.dataset.prev = el.value; return; }
-            const name = (prompt('Nombre de la tarjeta o cuenta (ej. "Amex Platinum Samuel"):') || '').trim().slice(0, 60);
-            if (!name) { el.value = el.dataset.prev; return; }
-            const { error } = await _supabase.from('acct_accounts').insert({ name, created_by: await userId() });
-            if (error && error.code !== '23505') { alert('No se pudo agregar: ' + error.message); el.value = el.dataset.prev; return; }
-            if (!db.cuentas.includes(name)) db.cuentas.push(name);
-            fillCuentas(el, name);
-            toast(`"${name}" quedó guardada en la lista.`);
+        el.onchange = () => {
+            if (el.value !== '__otra') { el.dataset.prev = el.value; onChange(findAccount(el.value)); return; }
+            el.value = el.dataset.prev;
+            openAccountEditor(null, method, account => {
+                fillCuentas(el, account.name, { method, onChange });
+                onChange(account);
+            });
         };
     }
     function fill(el, opts, first) { el.innerHTML = (first ? `<option value="">${first}</option>` : '') + opts.map(o => `<option value="${esc(o.v ?? o)}">${esc(o.t ?? o)}</option>`).join(''); }
+
+    function manageAccounts() {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'acc';
+        const renderAccounts = () => {
+            dialog.innerHTML = `<div class="p-5 space-y-3">
+              <div class="flex items-center justify-between gap-3"><h3 class="text-xl">Cuentas y métodos de pago</h3><button type="button" class="soft" data-close>Cerrar</button></div>
+              <button type="button" class="abtn" data-account-add>+ Agregar cuenta o tarjeta</button>
+              <ul class="divide-y">${db.cuentas.map((account, index) => `<li class="flex justify-between items-center gap-3 py-2">
+                <div><strong>${esc(account.name)}</strong>${account.active ? '' : ' · Archivada'}
+                  <div class="text-xs opacity-70">${esc([...account.methods.map(key => PAY_LABEL[key]), payerLabel(account.default_payer)].filter(Boolean).join(' · '))}</div></div>
+                <button type="button" class="soft" data-account-index="${index}">Editar</button></li>`).join('')}</ul></div>`;
+            dialog.querySelector('[data-close]').onclick = () => dialog.close();
+            dialog.querySelector('[data-account-add]').onclick = () => openAccountEditor(null, '', renderAccounts);
+            dialog.querySelectorAll('[data-account-index]').forEach(button => {
+                button.onclick = () => openAccountEditor(db.cuentas[Number(button.dataset.accountIndex)], '', renderAccounts);
+            });
+        };
+        renderAccounts();
+        document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
+    }
+
+    function openAccountEditor(account, method, onSave) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'acc';
+        dialog.innerHTML = `<form class="p-5 space-y-3">
+          <h3 class="text-xl">${account ? 'Editar cuenta o tarjeta' : 'Agregar cuenta o tarjeta'}</h3>
+          <label class="lbl">Nombre<input name="name" maxlength="80" required ${account ? 'readonly' : ''}></label>
+          <fieldset ${method ? 'hidden' : ''}><legend class="lbl">Métodos compatibles</legend>
+            <div class="grid grid-cols-2 gap-1 text-sm">${Object.entries(PAY_LABEL).map(([key, label]) => `<label class="flex items-center gap-2">
+              <input type="checkbox" name="methods" value="${key}" ${(account?.methods || [method]).includes(key) ? 'checked' : ''}>${esc(label)}</label>`).join('')}</div>
+          </fieldset>
+          <label class="lbl">Titular predeterminado<select name="payer"></select></label>
+          <label class="lbl">Últimos cuatro dígitos (opcional)<input name="last_four" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label>
+          ${account ? '<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active"> Disponible para gastos nuevos</label>' : ''}
+          <div class="flex justify-end gap-2"><button type="button" class="soft" data-close>Cancelar</button><button class="abtn" type="submit">Guardar</button></div>
+        </form>`;
+        const form = dialog.querySelector('form'), fields = form.elements;
+        fields.name.value = account?.name || '';
+        fields.last_four.value = account?.last_four || '';
+        const allowed = account?.allowed_payers || [];
+        fill(fields.payer, (allowed.length ? allowed : PAGADORES).map(payer => ({ v: payer, t: payerLabel(payer) })), allowed.length ? '' : 'Sin titular predeterminado');
+        fields.payer.value = account?.default_payer || '';
+        if (account) fields.active.checked = account.active;
+        form.querySelector('[data-close]').onclick = () => dialog.close();
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const button = form.querySelector('[type="submit"]');
+            if (button.disabled) return;
+            const name = fields.name.value.trim();
+            const methods = [...form.querySelectorAll('[name=methods]:checked')].map(field => field.value);
+            if (!name || (!methods.length && (!account || fields.active.checked))) { alert('Escribe un nombre y elige al menos un método para una cuenta activa.'); return; }
+            const details = { methods, default_payer: fields.payer.value || null, last_four: fields.last_four.value || null, active: account ? fields.active.checked : true };
+            button.disabled = true;
+            try {
+                const table = _supabase.from('acct_accounts');
+                const query = account ? table.update(details).eq('name', account.name) : table.insert({ ...details, name, created_by: await userId() });
+                const { data, error } = await query.select('*').single();
+                if (error) { alert(error.code === '23505' ? 'Ya existe una cuenta con ese nombre.' : 'No se pudo guardar la cuenta: ' + error.message); return; }
+                db.cuentas = [...db.cuentas.filter(entry => entry.name !== data.name), data]
+                    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+                dialog.close();
+                onSave(data);
+            } finally { button.disabled = false; }
+        };
+        document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
+    }
 
     // ---------- data
     async function load() {
@@ -87,7 +162,7 @@
             q(_supabase.from('acct_income').select('*').is('deleted_at', null)),
             q(_supabase.from('payments').select('*, service:sale_services!payments_service_catalog_code_fkey(billing_code)').limit(5000)),
             q(_supabase.from('acct_recurring').select('*').order('description')),
-            q(_supabase.from('acct_accounts').select('name').order('sort').order('name')).catch(() => []),
+            q(_supabase.from('acct_accounts').select('*').order('sort').order('name')),
             q(_supabase.from('sale_services').select('code,billing_code')),
         ]);
         const serviceCodes = new Map(services.map(service => [service.code, service.billing_code]));
@@ -95,7 +170,7 @@
             cfg: cfg[0] || { share_freddy: 0.5, share_samuel: 0.5, loan_rate: 0 },
             categorias: cats,
             fijos,
-            cuentas: cuentas.map(c => c.name),
+            cuentas,
             gastos: exp.map(e => ({ id: e.id, fecha: e.spent_on, descripcion: e.description, proveedor: e.vendor || '', categoria: e.category, libro: e.ledger,
                 monto: Number(e.amount), cuenta: e.account || '', pagado_por: e.paid_by, estado: e.reimb_status, fecha_reembolso: e.reimbursed_on, metodo_pago: e.payment_method, reembolsado_desde: e.reimbursed_from, origen_fondos: e.reimbursement_funds, monto_reembolsado: Number(e.reimbursed_amount || 0), nota: e.note || '',
                 receipt: e.receipt_path, source: e.source, fijo: !!e.recurring_id })),
@@ -246,7 +321,7 @@
         root.innerHTML = `<div class="max-w-6xl mx-auto">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div class="flex gap-2 overflow-x-auto pb-1" id="acc-tabs">${VIEWS.map(([v, t]) => `<button class="sub" data-v="${v}">${t}</button>`).join('')}</div>
-            <div class="flex gap-2 flex-wrap"><button class="soft" onclick="Acc.openSheets()">Google Sheets</button><button class="soft" onclick="Acc.openIphone()">iPhone</button><button class="abtn" onclick="Acc.openMov()">+ Aporte de socio</button><button class="abtn rose hidden md:inline-block" onclick="Acc.openGasto()">+ Nuevo gasto</button></div>
+            <div class="flex gap-2 flex-wrap"><button class="soft" onclick="Acc.openSheets()">Google Sheets</button><button class="soft" onclick="Acc.openIphone()">iPhone</button><button class="soft" onclick="Acc.manageAccounts()">Cuentas y métodos de pago</button><button class="abtn" onclick="Acc.openMov()">+ Aporte de socio</button><button class="abtn rose hidden md:inline-block" onclick="Acc.openGasto()">+ Nuevo gasto</button></div>
           </div>
           <div id="acc-body" class="pb-20 md:pb-0"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div>
           <button class="fab md:hidden" onclick="Acc.openGasto()" aria-label="Nuevo gasto">+</button></div>`;
@@ -438,10 +513,10 @@
         const g = id ? db.gastos.find(x => x.id === id) : { fecha: today(), libro: 'LLC', estado: 'No aplica (pagó la LLC)', pagado_por: 'LLC', categoria: 'Insumos y productos de tratamiento' };
         $('acc-g-title').textContent = id ? 'Editar gasto' : 'Nuevo gasto';
         fill($('acc-g-cat'), db.categorias.map(c => ({ v: c.name, t: `${c.name} · ${c.kind}` })));
-        fill($('acc-g-pag'), PAGADORES.map(payer => ({ v: payer, t: ['Freddy', 'Samuel'].includes(payer) ? payer + ' (personal)' : payer })));
+        fill($('acc-g-pag'), PAGADORES.map(payer => ({ v: payer, t: payerLabel(payer) })));
         fill($('acc-g-lib'), LIBROS);
         $('acc-g-id').value = id || ''; $('acc-g-fecha').value = g.fecha || ''; $('acc-g-monto').value = g.monto ?? ''; $('acc-g-desc').value = g.descripcion || '';
-        $('acc-g-prov').value = g.proveedor || ''; $('acc-g-cat').value = g.categoria; fillCuentas($('acc-g-cuenta'), g.cuenta || 'Sin dato'); $('acc-g-pag').value = g.pagado_por;
+        $('acc-g-prov').value = g.proveedor || ''; $('acc-g-cat').value = g.categoria;
         $('acc-g-freemb').value = g.fecha_reembolso || ''; $('acc-g-lib').value = g.libro; $('acc-g-nota').value = g.nota || ''; $('acc-g-foto').value = '';
         const methods = Object.values(PAY_LABEL).filter(method => method !== 'Otro');
         fill($('acc-g-metodo'), [...methods, 'Otro'], 'Sin especificar');
@@ -454,12 +529,11 @@
             $('acc-g-metodo-otro-row').classList.toggle('hidden', !custom);
             $('acc-g-metodo-otro').required = custom;
         };
-        $('acc-g-metodo').onchange = showCustomMethod;
         showCustomMethod();
         $('acc-g-fondos').value = g.origen_fondos || '';
         $('acc-g-desde').value = g.reembolsado_desde || '';
         $('acc-g-reemb-monto').value = g.monto_reembolsado || '';
-        $('acc-g-cuentas-list').replaceChildren(...db.cuentas.map(c => new Option(c, c)));
+        $('acc-g-cuentas-list').replaceChildren(...db.cuentas.filter(account => account.active).map(account => new Option(account.name, account.name)));
         const updateSettlementFields = () => {
             const status = $('acc-g-est').value;
             const partial = isPartial(status);
@@ -483,10 +557,35 @@
                 : ESTADOS.filter(status => status !== 'No aplica (pagó la LLC)');
             if (keepLegacy && preferred && !options.includes(preferred)) options.push(preferred);
             fill(state, options);
-            const fallback = company ? (tracksDebt && payer !== 'LLC' ? DEBT_STATES[0] : 'No aplica (pagó la LLC)') : 'Pendiente';
+            const method = paymentMethodKey($('acc-g-metodo').value);
+            const account = findAccount($('acc-g-cuenta').value);
+            const credit = method === 'credit' || !method && account?.methods.includes('credit');
+            const fallback = company ? (tracksDebt && credit ? DEBT_STATES[0] : 'No aplica (pagó la LLC)') : 'Pendiente';
             state.value = options.includes(preferred) ? preferred : fallback;
             $('acc-g-est-label').textContent = company ? 'Estado de la deuda' : 'Estado del reembolso';
             updateSettlementFields();
+        };
+        const setPayer = (account, value, keepExisting = false) => {
+            const allowed = account?.allowed_payers?.length ? account.allowed_payers : PAGADORES;
+            const options = keepExisting && !allowed.includes(value) ? [...allowed, value] : allowed;
+            fill($('acc-g-pag'), options.map(payer => ({ v: payer, t: payerLabel(payer) })));
+            $('acc-g-pag').value = options.includes(value) ? value : account?.default_payer || 'LLC';
+        };
+        const onAccountChange = account => {
+            setPayer(account, account?.default_payer || $('acc-g-pag').value);
+            updateSettlementOptions('');
+        };
+        const accountEl = $('acc-g-cuenta');
+        fillCuentas(accountEl, g.cuenta, { method: paymentMethodKey($('acc-g-metodo').value), onChange: onAccountChange });
+        setPayer(findAccount(g.cuenta), g.pagado_por, !!id);
+        $('acc-g-metodo').onchange = () => {
+            showCustomMethod();
+            const method = paymentMethodKey($('acc-g-metodo').value);
+            const account = findAccount(accountEl.value);
+            const keep = account?.active && (!method || account.methods.includes(method));
+            fillCuentas(accountEl, keep ? account.name : '', { method, onChange: onAccountChange });
+            if (!keep) setPayer(null, $('acc-g-pag').value);
+            updateSettlementOptions($('acc-g-est').value);
         };
         $('acc-g-pag').onchange = () => updateSettlementOptions('');
         $('acc-g-lib').onchange = () => updateSettlementOptions($('acc-g-est').value);
@@ -521,7 +620,7 @@
         const method = selectedMethod === 'Otro' ? $('acc-g-metodo-otro').value.trim() : selectedMethod;
         if (selectedMethod === 'Otro' && !method) { alert('Especifica el método de pago.'); return; }
         const row = { spent_on: $('acc-g-fecha').value, amount: monto, description: $('acc-g-desc').value.trim(), vendor: $('acc-g-prov').value.trim() || null,
-            category: $('acc-g-cat').value, account: $('acc-g-cuenta').value, paid_by: pag, reimb_status: est,
+            category: $('acc-g-cat').value, account: $('acc-g-cuenta').value || null, paid_by: pag, reimb_status: est,
             payment_method: method || null,
             reimbursed_on: paymentRecorded(est) ? ($('acc-g-freemb').value || null) : null,
             reimbursed_amount: partial, reimbursed_from: paymentRecorded(est) ? $('acc-g-desde').value.trim() || null : null,
@@ -1139,7 +1238,10 @@
         fill($('acc-f-pag'), FIXED_PAYERS);
         $('acc-f-title').textContent = id ? 'Editar gasto fijo' : 'Nuevo gasto fijo';
         $('acc-f-id').value = id || ''; $('acc-f-desc').value = f.description; $('acc-f-monto').value = f.amount; $('acc-f-dia').value = f.day_of_month;
-        $('acc-f-cat').value = f.category; $('acc-f-prov').value = f.vendor || ''; $('acc-f-pag').value = f.paid_by; fillCuentas($('acc-f-cuenta'), f.account || 'Sin dato');
+        $('acc-f-cat').value = f.category; $('acc-f-prov').value = f.vendor || ''; $('acc-f-pag').value = f.paid_by;
+        fillCuentas($('acc-f-cuenta'), f.account || 'Sin dato', { onChange: account => {
+            if (FIXED_PAYERS.includes(account?.default_payer)) $('acc-f-pag').value = account.default_payer;
+        } });
         $('acc-f-desde').value = f.starts_on; $('acc-f-hasta').value = f.ends_on || ''; $('acc-f-act').checked = !!f.active;
         dlg.showModal();
     }
@@ -1249,7 +1351,7 @@
             </ol>
             <p class="text-[12px] opacity-70 mt-3">Si pagó otro socio o la LLC, puedes agregar un campo <code>pagado_por</code> (Freddy, Samuel o LLC). Todo lo del atajo entra como pendiente de reembolso y se corrige en Gastos si hace falta.</p>
           </details>`;
-        fillCuentas($('acc-di-c'), 'Chase Ink Business');
+        fillCuentas($('acc-di-c'), 'Chase Ink Business Unlimited 2098');
         if (!dlg.open) dlg.showModal();
     }
     async function crearCodigo() {
@@ -1272,5 +1374,5 @@
     }
 
     window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
-        guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome };
+        guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome, manageAccounts };
 })();
