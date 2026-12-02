@@ -1241,24 +1241,32 @@
 
                         <div id="enc-rec" class="bg-[#FBF0F3] border border-[#EDE1E7] p-4 rounded-lg space-y-3">
                             <p class="enc-label">Recomendaciones para el paciente (opcional)</p>
+                            <div id="enc-rec-sent" class="hidden rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900" aria-live="polite"></div>
                             <p class="text-[10px] opacity-60">Marca una o varias. Cada una se agrega abajo en el orden en que la marques, y puedes editar su texto solo para este paciente.</p>
                             <div id="enc-rec-options" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
                             <button type="button" onclick="addEncounterRecommendationCard(null)" class="text-[10px] uppercase tracking-widest font-bold text-[#B76E88] border border-[#B76E88] px-3 py-1.5 rounded-full hover:bg-[#B76E88] hover:text-white transition">✍️ + Escribir una nueva</button>
                             <div id="enc-rec-cards" class="space-y-3"></div>
                             <div id="enc-rec-editor" class="hidden space-y-2">
                                 <div class="flex items-center gap-5 text-sm">
-                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="enc-rec-email" class="accent-[#B76E88]" checked> Correo</label>
-                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="enc-rec-whatsapp" class="accent-[#B76E88]" checked> WhatsApp</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="enc-rec-email" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> Correo</label>
+                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="enc-rec-whatsapp" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> WhatsApp</label>
                                 </div>
                                 <p class="text-[10px] opacity-50">Siempre queda también en el portal del paciente.</p>
                             </div>
                         </div>
 
-                        <div class="space-y-2 pt-1">
-                            <button type="button" id="enc-save-send" onclick="saveEncounterAndSendRecommendation()" disabled class="w-full bg-[#B76E88] text-white py-4 uppercase text-[10px] tracking-widest font-bold hover:bg-[#9C5570] transition shadow-md rounded-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#B76E88]">Guardar encuentro y enviar recomendación</button>
-                            <p id="enc-save-send-hint" class="text-[10px] text-center opacity-50">Para usar este botón, elige o escribe una recomendación arriba.</p>
-                            <button type="button" id="enc-save-charge" onclick="saveEncounterAndCharge()" class="admin-only w-full bg-[#B76E88] text-white py-4 uppercase text-[10px] tracking-widest font-bold hover:bg-[#9C5570] transition shadow-md rounded-lg disabled:opacity-40">💳 Guardar y cobrar</button>
-                            <button type="submit" id="enc-save-only" class="w-full bg-[#2A2330] text-white py-4 uppercase text-[10px] tracking-widest font-bold hover:bg-[#1D1822] transition shadow-md rounded-lg">Guardar encuentro sin enviar recomendación</button>
+                        <!-- One save button: sends the recommendations marked above and, if ticked, opens the checkout. -->
+                        <div class="sticky bottom-0 z-10 -mx-4 md:mx-0 border-t border-[#EDE1E7] bg-white/95 backdrop-blur px-4 py-3 md:rounded-b-lg flex items-center gap-3 flex-wrap">
+                            <div class="flex-1 min-w-[12rem] space-y-1">
+                                <p id="enc-save-summary" class="text-xs text-[#665861]" aria-live="polite"></p>
+                                <label id="enc-send-recs-row" class="hidden flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
+                                    <input type="checkbox" id="enc-send-recs" class="accent-[#B76E88]" onchange="updateSaveAndSendButton()"> Enviar recomendaciones al guardar
+                                </label>
+                                <label class="admin-only flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
+                                    <input type="checkbox" id="enc-charge-after" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> Cobrar al guardar
+                                </label>
+                            </div>
+                            <button type="submit" id="enc-save-only" class="bg-[#2A2330] text-white px-6 py-3 text-[11px] uppercase tracking-widest font-bold hover:bg-[#1D1822] transition shadow-md rounded-full disabled:opacity-40 disabled:cursor-not-allowed">Guardar</button>
                         </div>
                     </form>
                 </div>
@@ -3912,7 +3920,8 @@
         }
 
         // templateId = null → a new, blank recommendation written just for this patient.
-        function addEncounterRecommendationCard(templateId) {
+        // draft = a recommendation saved unsent with the encounter ({ title, body, keep }).
+        function addEncounterRecommendationCard(templateId, draft = null) {
             const rec = templateId ? recommendationTemplates.find(r => r.id === templateId) : null;
             const key = templateId || `custom-${++encRecCustomSeq}`;
             const card = document.createElement('div');
@@ -3926,12 +3935,62 @@
                 <input type="text" class="enc-rec-card-title" placeholder="Título">
                 <textarea class="enc-rec-card-body resize-y" rows="6" placeholder="Escribe la recomendación.&#10;&#10;- Usa guion al inicio para viñetas&#10;1. Usa números para una lista numerada"></textarea>
                 ${rec ? '' : `<label class="flex items-center gap-2 text-xs opacity-70 cursor-pointer select-none"><input type="checkbox" class="enc-rec-card-keep accent-[#B76E88]" checked> Guardar también en mi lista de recomendaciones</label>`}`;
-            card.querySelector('.enc-rec-card-title').value = rec?.title || '';
-            card.querySelector('.enc-rec-card-body').value = rec?.body || '';
+            card.querySelector('.enc-rec-card-title').value = draft?.title ?? rec?.title ?? '';
+            card.querySelector('.enc-rec-card-body').value = draft?.body ?? rec?.body ?? '';
+            const keep = card.querySelector('.enc-rec-card-keep');
+            if (keep && draft) keep.checked = draft.keep !== false;
             card.querySelector('.enc-rec-card-remove').addEventListener('click', () => removeEncounterRecommendationCard(key));
             document.getElementById('enc-rec-cards').appendChild(card);
             updateSaveAndSendButton();
-            if (!rec) card.querySelector('.enc-rec-card-title').focus();
+            if (!rec && !draft) card.querySelector('.enc-rec-card-title').focus();
+        }
+
+        // What is saved with the encounter while not sent yet.
+        function getEncounterRecommendationDrafts() {
+            return Array.from(document.querySelectorAll('#enc-rec-cards .enc-rec-card')).map(card => ({
+                template_id: card.dataset.key.startsWith('custom-') ? null : card.dataset.key,
+                title: card.querySelector('.enc-rec-card-title').value.trim(),
+                body: card.querySelector('.enc-rec-card-body').value.trim(),
+                keep: card.querySelector('.enc-rec-card-keep')?.checked ?? false,
+            })).filter(draft => draft.title || draft.body);
+        }
+
+        function restoreEncounterRecommendationDrafts(drafts) {
+            (drafts || []).forEach(draft => {
+                const templateId = draft.template_id && recommendationTemplates.some(r => r.id === draft.template_id) ? draft.template_id : null;
+                if (templateId && document.querySelector(`#enc-rec-cards .enc-rec-card[data-key="${CSS.escape(templateId)}"]`)) return;
+                addEncounterRecommendationCard(templateId, draft);
+                const option = templateId && document.querySelector(`#enc-rec-options .enc-rec-option[value="${CSS.escape(templateId)}"]`);
+                if (option) option.checked = true;
+            });
+        }
+
+        // Recommendations already sent from the open encounter: shown as a notice, and a resend asks first.
+        let encSentRecs = [];
+        async function loadEncounterSentRecommendations(encounterId, request) {
+            encSentRecs = [];
+            if (encounterId) {
+                const { data, error } = await _supabase.from('patient_messages').select('subject, created_at')
+                    .eq('encounter_id', encounterId).order('created_at');
+                if (error) console.warn('Sent recommendations:', error.message);
+                if (request !== encounterFormRequest) return;
+                encSentRecs = data || [];
+            }
+            const box = document.getElementById('enc-rec-sent');
+            box.classList.toggle('hidden', !encSentRecs.length);
+            box.innerHTML = encSentRecs.length ? `✓ <b>Ya se enviaron desde este encuentro:</b> ${encSentRecs.map(m =>
+                `${escapeHtml(m.subject || 'Recomendación')} <span class="opacity-70">(${escapeHtml(new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))})</span>`).join(', ')}.
+                No se vuelven a enviar al guardar.` : '';
+        }
+
+        function alreadySentRecommendations() {
+            const norm = text => String(text || '').trim().toLowerCase();
+            const sent = new Set(encSentRecs.map(m => norm(m.subject)));
+            return getEncounterRecommendations().filter(rec => sent.has(norm(rec.title)));
+        }
+
+        function encounterSendRecommendations() {
+            return getEncounterRecommendations().length > 0 && document.getElementById('enc-send-recs').checked;
         }
 
         function removeEncounterRecommendationCard(key) {
@@ -3986,53 +4045,36 @@
             return recs.length > 0 && recs.every(r => r.title && r.body);
         }
 
-        function saveAndSendLabel() {
-            const n = getEncounterRecommendations().length;
-            return n > 1 ? `Guardar encuentro y enviar ${n} recomendaciones` : 'Guardar encuentro y enviar recomendación';
+        function encounterChargeAfterSave() {
+            return staffRole === 'admin' && document.getElementById('enc-charge-after').checked;
+        }
+
+        function saveButtonLabel() {
+            const send = encounterSendRecommendations(), charge = encounterChargeAfterSave();
+            return send && charge ? 'Guardar, enviar y cobrar' : send ? 'Guardar y enviar' : charge ? 'Guardar y cobrar' : 'Guardar';
         }
 
         function updateSaveAndSendButton() {
             const recs = getEncounterRecommendations();
-            const ready = encounterRecommendationReady();
             document.querySelectorAll('#enc-rec-cards .enc-rec-card-num').forEach((el, i) => { el.innerText = `Recomendación ${i + 1}`; });
             document.getElementById('enc-rec-editor').classList.toggle('hidden', !recs.length);
-            const sendBtn = document.getElementById('enc-save-send');
-            sendBtn.disabled = !ready;
-            sendBtn.innerText = saveAndSendLabel();
-            const hint = document.getElementById('enc-save-send-hint');
-            hint.innerText = recs.length ? 'Completa el título y el texto de cada recomendación.' : 'Para usar este botón, marca o escribe al menos una recomendación arriba.';
-            hint.classList.toggle('hidden', ready);
+            const channels = [document.getElementById('enc-rec-whatsapp').checked && 'WhatsApp', document.getElementById('enc-rec-email').checked && 'correo']
+                .filter(Boolean).join(' y ');
+            const send = document.getElementById('enc-send-recs').checked;
+            document.getElementById('enc-send-recs-row').classList.toggle('hidden', !recs.length);
+            const count = recs.length > 1 ? `${recs.length} recomendaciones` : '1 recomendación';
+            document.getElementById('enc-save-summary').innerText = !recs.length ? ''
+                : !send ? `${count} en borrador: quedan guardadas en el encuentro sin enviarse.`
+                : !encounterRecommendationReady() ? 'Completa el título y el texto de cada recomendación.'
+                : `Se ${recs.length > 1 ? 'enviarán' : 'enviará'} ${count} al portal${channels ? ' y por ' + channels : ''}.`;
+            document.getElementById('enc-save-only').innerText = saveButtonLabel();
         }
 
-        // Both buttons are disabled while saving so a double click can't save twice.
+        // Disabled while saving so a double click can't save twice.
         function setEncounterButtonsBusy(busyWith) {
-            const sendBtn = document.getElementById('enc-save-send');
             const saveBtn = document.getElementById('enc-save-only');
-            sendBtn.disabled = !!busyWith || !encounterRecommendationReady();
             saveBtn.disabled = !!busyWith;
-            sendBtn.innerText = busyWith === 'send' ? 'Guardando y enviando…' : saveAndSendLabel();
-            saveBtn.innerText = busyWith === 'save' ? 'Guardando…' : 'Guardar encuentro sin enviar recomendación';
-            const chargeBtn = document.getElementById('enc-save-charge');
-            chargeBtn.disabled = !!busyWith;
-            chargeBtn.innerText = busyWith === 'charge' ? 'Guardando…' : '💳 Guardar y cobrar';
-        }
-
-        async function saveEncounterAndCharge() {
-            if (encounterRecommendationReady()
-                && !confirm('Hay una recomendación escrita abajo y NO se va a enviar. ¿Guardar y cobrar sin enviarla?')) return;
-            const patientId = currentPatientId;
-            let encounterId = null;
-            setEncounterButtonsBusy('charge');
-            try {
-                encounterId = await submitSoapForm();
-                if (encounterId) {
-                    const libraryResult = await saveNewEncounterRecommendationsToLibrary();
-                    if (libraryResult) alert(libraryResult);
-                }
-            } finally {
-                setEncounterButtonsBusy(null);
-            }
-            if (encounterId) await startCheckoutForEncounter(patientId, encounterId);
+            saveBtn.innerText = busyWith === 'send' ? 'Guardando y enviando…' : busyWith ? 'Guardando…' : saveButtonLabel();
         }
 
         // profiles.phone holds the full number with country code ("+15551234567");
@@ -4192,18 +4234,18 @@
 
         async function saveEncounterAndSendRecommendation() {
             const recs = getEncounterRecommendations();
-            if (!encounterRecommendationReady()) { alert('Completa el título y el texto de cada recomendación.'); return; }
+            if (!encounterRecommendationReady()) { alert('Completa el título y el texto de cada recomendación.'); return null; }
             const wantEmail = document.getElementById('enc-rec-email').checked;
             const wantWhatsApp = document.getElementById('enc-rec-whatsapp').checked;
-            if (wantEmail && !currentPatientEmail && !confirm('Este paciente no tiene correo registrado. ¿Continuar sin correo (portal' + (wantWhatsApp ? ' y WhatsApp' : '') + ')?')) return;
+            if (wantEmail && !currentPatientEmail && !confirm('Este paciente no tiene correo registrado. ¿Continuar sin correo (portal' + (wantWhatsApp ? ' y WhatsApp' : '') + ')?')) return null;
             const waNumber = wantWhatsApp ? whatsappNumber(currentPatientPhone) : null;
-            if (wantWhatsApp && !waNumber) { alert('Este paciente no tiene un teléfono válido para WhatsApp. Desmarca WhatsApp o corrige su teléfono.'); return; }
+            if (wantWhatsApp && !waNumber) { alert('Este paciente no tiene un teléfono válido para WhatsApp. Desmarca WhatsApp o corrige su teléfono.'); return null; }
 
             setEncounterButtonsBusy('send');
             try {
                 // 1) Save the encounter (new or edited).
                 const encounterId = await submitSoapForm({ keepOpen: true });
-                if (!encounterId) return;
+                if (!encounterId) return null;
                 const encounter = notesById[encounterId] || {
                     visit_date: document.getElementById('soap-date').value,
                     visit_time: document.getElementById('soap-time').value,
@@ -4227,6 +4269,8 @@
                     results.push('✗ Las recomendaciones NO se enviaron: ' + insertError.message, 'Puedes enviarlas después con "Modificar" en este encuentro.');
                 } else {
                     sentIds = (inserted || []).map(m => m.id);
+                    const { error: clearError } = await _supabase.from('clinical_history').update({ pending_recommendations: [] }).eq('id', encounterId);
+                    if (clearError) console.warn('Clear pending recommendations:', clearError.message);
                     results.push(recs.length > 1 ? `✓ ${recs.length} recomendaciones guardadas en el portal del paciente.` : '✓ Recomendación guardada en el portal del paciente.');
                     if (wantEmail && currentPatientEmail) {
                         const { error: mailError } = await _supabase.functions.invoke('send-patient-recommendations', {
@@ -4276,6 +4320,7 @@
                 if (whatsappFallback) {
                     openWhatsAppModal({ name: currentPatientName, phone: currentPatientPhone, text: buildWhatsAppRecommendations(recs), sentMessageIds: sentIds });
                 }
+                return encounterId;
             } finally {
                 setEncounterButtonsBusy(null);
             }
@@ -7294,6 +7339,9 @@
             if (!show) { resetEncounterPhotos([]); return; }
 
             document.getElementById('soap-form').reset();
+            document.getElementById('enc-charge-after').checked = !note;
+            document.getElementById('enc-send-recs').checked = false;
+            updateSaveAndSendButton();
             encNotesStamp = formatStamp();
             const notesEl = document.getElementById('enc-notes');
             const legacyEl = document.getElementById('enc-legacy');
@@ -7348,6 +7396,8 @@
             await loadEncounterFollowUp(note?.id || null);
             if (!recommendationTemplates.length) await fetchRecommendationTemplates();
             populateEncounterRecommendationOptions();
+            if (note) restoreEncounterRecommendationDrafts(note.pending_recommendations);
+            await loadEncounterSentRecommendations(note?.id || null, request);
             soapDirty = false;
             container.scrollTop = 0;
             container.scrollIntoView({ block: 'start' });
@@ -7431,6 +7481,7 @@
                         <div><p class="${sectionLabel}">Monto a cobrar</p><p class="text-gray-800 font-semibold text-sm">${escapeHtml(formatAmount(n.amount) || '—')}</p>${payStateHtml(n, paidByEncounter.get(n.id), n.patient_id)}</div>
                     </div>
                     ${weightLossText ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">⚖️ Pérdida de peso · medidas</p><p class="text-gray-700">${escapeHtml(weightLossText)}</p></div>` : ''}
+                    ${(n.pending_recommendations || []).length ? `<div class="mt-4 text-xs border border-dashed border-[#B76E88] rounded-lg px-3 py-2">✎ <b>${n.pending_recommendations.length} recomendaci${n.pending_recommendations.length === 1 ? 'ón' : 'ones'} en borrador</b> sin enviar: ${n.pending_recommendations.map(r => escapeHtml(r.title || 'Sin título')).join(', ')} <button onclick='editNoteById("${n.id}")' class="ml-1 font-bold text-[#B76E88] underline">Revisar y enviar</button></div>` : ''}
                     ${followUp ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">📅 Contactar el ${escapeHtml(formatVisitDate(followUp.contact_date))}</span>${followUp.reason ? ` — ${escapeHtml(followUp.reason)}` : ''}<span class="opacity-60"> · ${followUp.reminder_sent_at ? '✉️ recordatorio enviado' : 'recordatorio pendiente'}</span></div>` : ''}
                     ${n.notes ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">Notas y seguimiento</p><p class="text-gray-700 whitespace-pre-wrap">${escapeHtml(n.notes)}</p></div>` : ''}
                     ${legacy ? `<details class="mt-4 text-xs"><summary class="cursor-pointer ${sectionLabel}">Notas anteriores (SOAP)</summary><div class="mt-2 space-y-2">${legacy}</div></details>` : ''}
@@ -7513,6 +7564,7 @@
                 amount,
                 notes: notes || null,
                 photos: [...encPhotos.saved, ...uploaded],
+                pending_recommendations: getEncounterRecommendationDrafts(),
             };
             // Old categorized photos were merged into `photos` when the form opened.
             if (id) Object.assign(noteData, { patient_photos: [], marking_photos: [], post_photos: [] });
@@ -7556,21 +7608,27 @@
         }
 
         // "Guardar encuentro sin enviar recomendación" (the form's submit button).
+        // The one save button: recommendations marked above are sent; "Cobrar al guardar" opens Cobros after.
         document.getElementById('soap-form').onsubmit = async (e) => {
             e.preventDefault();
-            if (encounterRecommendationReady()
-                && !confirm('Hay una recomendación escrita abajo y NO se va a enviar. ¿Guardar el encuentro sin enviarla?')) return;
-            setEncounterButtonsBusy('save');
-            try {
-                // A new recommendation written here is kept in the list even if
-                // it isn't sent this time.
-                if (await submitSoapForm()) {
-                    const libraryResult = await saveNewEncounterRecommendationsToLibrary();
-                    if (libraryResult) alert(libraryResult);
+            const patientId = currentPatientId;
+            const charge = encounterChargeAfterSave();
+            let encounterId = null;
+            const repeated = encounterSendRecommendations() ? alreadySentRecommendations() : [];
+            if (repeated.length && !confirm((repeated.length > 1 ? 'Estas recomendaciones ya se enviaron' : 'Esta recomendación ya se envió') + ' desde este encuentro:' + String.fromCharCode(10, 10)
+                + repeated.map(r => '• ' + r.title).join(String.fromCharCode(10)) + String.fromCharCode(10, 10)
+                + '¿Enviar' + (repeated.length > 1 ? 'las' : 'la') + ' de nuevo al paciente?')) return;
+            if (encounterSendRecommendations()) {
+                encounterId = await saveEncounterAndSendRecommendation();
+            } else {
+                setEncounterButtonsBusy('save');
+                try {
+                    encounterId = await submitSoapForm();
+                } finally {
+                    setEncounterButtonsBusy(null);
                 }
-            } finally {
-                setEncounterButtonsBusy(null);
             }
+            if (encounterId && charge) await startCheckoutForEncounter(patientId, encounterId);
         };
 
         function askUnsavedChanges() {
