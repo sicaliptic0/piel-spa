@@ -1,5 +1,14 @@
 begin;
 
+alter table public.acct_settings
+    alter column tax_products type numeric(8, 6),
+    alter column tax_products set default 0.08875;
+
+-- Restore the intended NYC rate where the previous column rounded it to 8.88%.
+update public.acct_settings
+set tax_products = 0.08875, updated_at = now()
+where id = 1 and tax_products = 0.0888;
+
 alter table public.payments
     add column processor_channel text,
     add column processor_rate numeric(8, 6),
