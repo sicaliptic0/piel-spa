@@ -535,22 +535,6 @@
                                 <span id="pay-surcharge-opt-label">Cobrar recargo de tarjeta</span>
                             </label>
                         </div>
-                        <div id="pay-promo-row" class="hidden flex items-baseline justify-between gap-3 text-green-700">
-                            <span class="text-lg">Promoción</span>
-                            <span id="pay-promo" class="text-3xl font-semibold"></span>
-                        </div>
-                        <div id="pay-product-row" class="hidden flex items-baseline justify-between gap-3">
-                            <span class="text-lg">Producto</span>
-                            <span id="pay-product-total" class="text-2xl font-semibold"></span>
-                        </div>
-                        <div id="pay-tax-row" class="hidden flex items-baseline justify-between gap-3">
-                            <span class="text-lg" id="pay-tax-label">Impuesto</span>
-                            <span id="pay-tax" class="text-3xl font-semibold"></span>
-                        </div>
-                        <div id="pay-surcharge-row" class="hidden flex items-baseline justify-between gap-3">
-                            <span class="text-lg" id="pay-surcharge-label">Recargo tarjeta de crédito</span>
-                            <span id="pay-surcharge" class="text-2xl font-semibold"></span>
-                        </div>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="text-sm">Propina<select id="pay-tip-mode" onchange="renderPayTotals()">
                                 <option value="">Sin propina</option><option value="percent">Porcentaje</option><option value="amount">Monto manual</option>
@@ -558,8 +542,11 @@
                             <label class="hidden text-sm" id="pay-tip-field"><span id="pay-tip-label">Propina ($)</span><input id="pay-tip-value" type="number" inputmode="decimal" min="0" step="0.01" oninput="renderPayTotals()"></label>
                         </div>
                         <p id="pay-tip-note" class="hidden text-xs opacity-70">El porcentaje se calcula sobre servicios y productos después de descuentos, antes de impuestos y recargos.</p>
-                        <div id="pay-tip-row" class="hidden flex justify-between text-sm"><span>Propina</span><strong id="pay-tip-total"></strong></div>
                         <div id="pay-encounter-summary" class="hidden rounded-lg border border-[#EDE1E7] bg-white p-3 space-y-2" aria-live="polite"></div>
+                        <section class="rounded-lg border border-[#EDE1E7] bg-white p-3">
+                            <h4 class="font-semibold text-sm mb-2">Desglose del cobro</h4>
+                            <dl id="pay-live-receipt" class="space-y-1 text-sm"></dl>
+                        </section>
                         <div class="flex items-baseline justify-between gap-3 border-t-2 border-[#2A2330] pt-3">
                             <span class="text-2xl italic" style="font-family: 'Cormorant Garamond', serif;">Total</span>
                             <span id="pay-total" class="text-5xl md:text-6xl font-bold text-[#B76E88]">$0.00</span>
@@ -581,7 +568,10 @@
                             <div id="pay-line-courtesies" class="space-y-2"></div>
                             <button type="button" onclick="openPayRates()" class="mt-2 underline opacity-70 hover:opacity-100">Tasas de impuesto, recargo y comisión</button>
                         </div>
-                        <p id="pay-fee-note" class="text-[11px] opacity-60 text-center -mt-2"></p>
+                        <details id="pay-processor-details" class="hidden text-xs text-[#665861]">
+                            <summary class="cursor-pointer">Comisión y neto del procesador · uso interno</summary>
+                            <p id="pay-fee-note" class="mt-1"></p>
+                        </details>
                     </div>
                 </div>
 
@@ -4938,9 +4928,17 @@
             const surchargeRate = isCard && document.getElementById('pay-surcharge-on').checked ? Number(payRates.surcharge_credit) : 0;
             const subtotal = roundTo(base + product, 2);
             const encounter = payEncounters[document.getElementById('pay-encounter').value];
-            const current = { subtotal, tax, discount, product, date: encounter?.visit_date,
-                service: pack?.service.name || service?.name || serviceLines.map(line => line.service?.name).filter(Boolean).join(', ')
-                    || document.getElementById('pay-service-other').value.trim() };
+            const serviceName = pack?.service.name || service?.name || document.getElementById('pay-service-other').value.trim()
+                || (encounter ? encounterSummaryText(encounter) : '');
+            const chargedServices = combined
+                ? serviceLines.map(line => ({ label: line.service?.name || 'Servicio', amount: line.amount, qty: line.units?.quantity }))
+                : amount != null && (amount > 0 || serviceName)
+                    ? [{ label: serviceName || 'Servicio', amount, qty: pack?.quantity || units?.quantity }] : [];
+            const chargedProducts = lines.filter(line => line.selected).map(line => ({
+                label: line.name || 'Producto', amount: line.subtotal, qty: line.quantity,
+            }));
+            const current = { subtotal, tax, discount, serviceTax, productTax, services: chargedServices, products: chargedProducts, date: encounter?.visit_date,
+                service: serviceLines.map(line => line.service?.name).filter(Boolean).join(', ') || serviceName };
             const entries = payDrafts.length ? payDrafts.map(draft => draft === activePayDraft ? current : draft.preview) : [current];
             const included = entries.filter((entry, index) => entry && payDrafts[index]?.included !== false);
             const groupSubtotal = roundTo(included.reduce((sum, row) => sum + row.subtotal, 0), 2);
@@ -4954,8 +4952,28 @@
             const total = roundTo(groupSubtotal + groupTax + surcharge + tip, 2);
             const fee = isCard && total ? roundTo(total * Number(payRates.fee_pct) + Number(payRates.fee_fixed), 2) : 0;
             const groupDiscount = roundTo(included.reduce((sum, row) => sum + row.discount, 0), 2);
-            const groupProduct = roundTo(included.reduce((sum, row) => sum + row.product, 0), 2);
-            return { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupTax, groupDiscount, groupProduct, surchargeRate, surcharge, tipMode, validTip, tip, total, fee };
+            return { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee };
+        }
+
+        function renderPayReceipt(figures) {
+            const entries = figures.entries.map((entry, index) => ({ entry, draft: payDrafts[index] }))
+                .filter(({ entry, draft }) => entry && draft?.included !== false);
+            const row = (label, amount) => `<div class="flex justify-between gap-3"><dt>${escapeHtml(label)}</dt><dd class="whitespace-nowrap tabular-nums">${amount == null ? 'Pendiente' : (amount < 0 ? '−' : '') + escapeHtml(formatAmount(Math.abs(amount)))}</dd></div>`;
+            const items = entries.map(({ entry, draft }) => {
+                const lines = [...entry.services, ...entry.products];
+                if (!lines.length) return '';
+                const name = entries.length > 1 && draft ? `<div class="font-medium text-xs mt-1">${escapeHtml(payPatientLabel(draft.patient))}${entry.date ? ' · ' + escapeHtml(formatVisitDate(entry.date)) : ''}</div>` : '';
+                return `<div>${name}${lines.map(line => row(line.label + (line.qty > 1 ? ' ×' + line.qty : ''), line.amount)).join('')}</div>`;
+            }).join('');
+            const taxes = key => roundTo(entries.reduce((total, { entry }) => total + entry[key], 0), 2);
+            const hasProducts = entries.some(({ entry }) => entry.products.length);
+            document.getElementById('pay-live-receipt').innerHTML = (items || '<div class="text-[#665861]">Los servicios y productos aparecerán aquí.</div>')
+                + (figures.groupDiscount ? row('Descuentos', -figures.groupDiscount) : '')
+                + row('Subtotal después de descuentos', figures.groupSubtotal)
+                + (document.getElementById('pay-guest').checked ? '' : row('Impuesto de servicios', taxes('serviceTax')))
+                + (hasProducts ? row('Impuesto de productos', taxes('productTax')) : '')
+                + (figures.surcharge ? row('Recargo de tarjeta', figures.surcharge) : '')
+                + (figures.tip ? row('Propina', figures.tip) : '');
         }
 
         function setPayDraftIncluded(index, checked) {
@@ -5010,10 +5028,6 @@
                 ? `Cortesía de armonización · ${f.service.courtesy_percent ?? ''} %`
                 : `Cortesía del servicio · ${f.service?.courtesy_percent ?? ''} %`;
             if (!f.units?.courtesyAvailable) document.getElementById('pay-courtesy').checked = false;
-            document.getElementById('pay-promo-row').classList.toggle('hidden', !f.groupDiscount);
-            document.getElementById('pay-promo').innerText = '−' + formatAmount(f.groupDiscount);
-            document.getElementById('pay-product-row').classList.toggle('hidden', !f.groupProduct);
-            document.getElementById('pay-product-total').innerText = formatAmount(f.groupProduct);
             renderPayPatientChips();
             document.getElementById('pay-add-encounter').disabled = !payPatient || payEncountersLoading;
             document.getElementById('pay-guest').disabled = !!payDrafts.length;
@@ -5021,22 +5035,18 @@
             document.getElementById('pay-tip-field').classList.toggle('hidden', !f.tipMode);
             document.getElementById('pay-tip-note').classList.toggle('hidden', f.tipMode !== 'percent');
             document.getElementById('pay-tip-label').textContent = f.tipMode === 'percent' ? 'Propina (%)' : 'Propina ($)';
-            document.getElementById('pay-tip-row').classList.toggle('hidden', !f.tip);
-            document.getElementById('pay-tip-total').textContent = formatAmount(f.tip);
-            document.getElementById('pay-tax-row').classList.toggle('hidden', !f.groupTax);
-            document.getElementById('pay-tax-label').innerText = payDrafts.length > 1 ? 'Impuestos' : f.productTax && f.serviceTax ? `Impuestos (${payPct(payRates.tax_services)} y ${payPct(payRates.tax_products)})`
-                : f.productTax ? `Sales tax ${payPct(payRates.tax_products)}` : `Tax ${payPct(payRates.tax_services)}`;
-            document.getElementById('pay-tax').innerText = formatAmount(f.groupTax);
-            document.getElementById('pay-surcharge-row').classList.toggle('hidden', !f.surcharge);
-            document.getElementById('pay-surcharge-label').innerText = `Recargo tarjeta ${payPct(payRates.surcharge_credit)}`;
             document.getElementById('pay-surcharge-opt').classList.toggle('hidden', !f.isCard);
             document.getElementById('pay-surcharge-opt-label').innerText = f.method === 'debit'
                 ? `Cobrar recargo de tarjeta (${payPct(payRates.surcharge_credit)}). Ojo: Visa y Mastercard no lo permiten en débito.`
                 : `Cobrar recargo de tarjeta (${payPct(payRates.surcharge_credit)})`;
             document.getElementById('pay-servtax-label').innerText = `Cobrar impuesto de servicios (${payPct(payRates.tax_services)})`;
-            document.getElementById('pay-surcharge').innerText = formatAmount(f.surcharge);
+            renderPayReceipt(f);
             document.getElementById('pay-total').innerText = formatAmount(f.total);
-            document.getElementById('pay-fee-note').innerText = f.fee ? `Cobrar en ${payRates.processor}. Comisión estimada ${formatAmount(f.fee)}.` : (f.method === 'cherry' ? 'Cherry deposita menos su comisión: regístrala en Contabilidad cuando llegue.' : '');
+            const fixedFee = Number(payRates.fee_fixed);
+            document.getElementById('pay-processor-details').classList.toggle('hidden', !f.fee && f.method !== 'cherry');
+            document.getElementById('pay-fee-note').innerText = f.fee
+                ? `Comisión estimada de ${payRates.processor}: ${formatAmount(f.fee)} (${formatAmount(roundTo(f.fee - fixedFee, 2))} variable + ${formatAmount(fixedFee)} fija). Neto estimado: ${formatAmount(roundTo(f.total - f.fee, 2))}.`
+                : (f.method === 'cherry' ? 'Cherry deposita menos su comisión: regístrala en Contabilidad cuando llegue.' : '');
         }
 
         // QuickAccept has no API: charge in the Chase app, then confirm here.
@@ -5408,6 +5418,10 @@
             box.querySelectorAll('[data-edit-payment]').forEach(button => {
                 button.onclick = () => editPayment(button.dataset.editPayment);
             });
+            const paymentsById = new Map(payments.data.map(row => [row.id, row]));
+            box.querySelectorAll('[data-payment-details]').forEach(button => {
+                button.onclick = () => showPaymentDetails(paymentsById.get(button.dataset.paymentDetails), button);
+            });
             box.querySelectorAll('[data-edit-contribution]').forEach(button => {
                 button.onclick = () => Acc.openContribution(button.dataset.editContribution);
             });
@@ -5511,10 +5525,95 @@
                         <div class="text-xs whitespace-pre-wrap">${escapeHtml(r.notes || '')}</div>
                         ${Number(r.tip_amount) ? `<div class="text-xs">Propina ${escapeHtml(formatAmount(r.tip_amount))}</div>` : ''}
                         ${r.checkout_size > 1 ? `<div class="text-xs">Cobro conjunto · encuentro ${Number(r.checkout_position)} de ${Number(r.checkout_size)}</div>` : ''}
+                        <button type="button" class="text-xs font-semibold text-[#9B4565] underline mt-1 mr-2" data-payment-details="${escapeHtml(r.id)}">Ver desglose</button>
                         <button type="button" class="text-xs text-[#9B4565] underline mt-1" data-edit-payment="${escapeHtml(r.id)}">Editar cobro</button>
                         <button type="button" class="text-xs text-red-700 underline mt-1 ml-2" data-void-payment="${escapeHtml(r.id)}" data-grouped="${r.checkout_size > 1}">Anular cobro</button>
                     </td>
                 </tr>`;
+        }
+
+        function paymentBreakdown(payment) {
+            const service = Number(payment.amount || 0);
+            const discount = Number(payment.discount || 0);
+            const products = Number(payment.product_amount || 0);
+            const tax = Number(payment.tax || 0);
+            const serviceTax = Number(payment.service_tax || 0);
+            const productTax = Number(payment.product_tax || 0);
+            const surcharge = Number(payment.surcharge || 0);
+            const tip = Number(payment.tip_amount || 0);
+            const fee = Number(payment.processor_fee || 0);
+            const total = Number(payment.total || 0);
+            return { service, discount, products, tax, serviceTax, productTax, otherTax: roundTo(tax - serviceTax - productTax, 2),
+                surcharge, tip, fee, total, adjustment: roundTo(total - (service - discount + products + tax + surcharge + tip), 2) };
+        }
+
+        async function showPaymentDetails(payment, opener) {
+            if (!payment || document.getElementById('pay-details-dialog')) return;
+            let payments = [payment];
+            if (payment.checkout_size > 1 && payment.checkout_id) {
+                opener.disabled = true;
+                try {
+                    const { data, error } = await _supabase.from('payments').select('*').eq('checkout_id', payment.checkout_id)
+                        .is('voided_at', null).order('checkout_position');
+                    if (error) { alert('No se pudo cargar el cobro conjunto: ' + error.message); return; }
+                    if (!data.length) { alert('El cobro ya no está activo. Actualiza la lista.'); return; }
+                    payments = data;
+                } finally { opener.disabled = false; }
+                if (document.getElementById('pay-details-dialog')) return;
+            }
+            const amounts = payments.map(paymentBreakdown);
+            const sum = field => roundTo(amounts.reduce((total, row) => total + row[field], 0), 2);
+            const money = value => (value < 0 ? '−' : '') + escapeHtml(formatAmount(Math.abs(value)));
+            const line = (label, value, className = '') => `<div class="flex justify-between gap-4 ${className}"><dt>${escapeHtml(label)}</dt><dd class="whitespace-nowrap tabular-nums">${value == null ? '—' : money(value)}</dd></div>`;
+            const item = (entry, fallback) => line(
+                [entry.name || fallback, Number(entry.quantity) > 1 ? '×' + Number(entry.quantity) : ''].filter(Boolean).join(' '),
+                entry.amount ?? (entry.unit_price != null ? roundTo(Number(entry.unit_price) * Number(entry.quantity || 1), 2) : null),
+                'text-xs text-[#665861] pl-3');
+            const details = payments.map((row, index) => {
+                const a = amounts[index];
+                return `<section class="rounded-lg border border-[#EDE1E7] p-3 space-y-1">
+                    <h4 class="font-semibold">${escapeHtml(row.patient_name)}</h4>
+                    <p class="text-xs opacity-70">${row.visit_date ? 'Encuentro del ' + escapeHtml(formatVisitDate(row.visit_date)) + ' · ' : ''}${escapeHtml(PAY_METHODS[row.method] || row.method)}</p>
+                    <dl class="space-y-1 text-sm">
+                        ${line('Servicios', a.service, 'font-medium')}
+                        ${row.service_lines?.length ? row.service_lines.map(entry => item(entry, 'Servicio')).join('')
+                            : a.service || row.service_desc ? item({ name: row.service_desc || row.category, amount: a.service }, 'Servicio') : ''}
+                        ${a.discount ? line('Descuentos', -a.discount) : ''}
+                        ${a.products ? line('Productos', a.products, 'font-medium') : ''}
+                        ${row.product_lines?.length ? row.product_lines.map(entry => item(entry, 'Producto')).join('')
+                            : a.products && row.product_desc ? item({ name: row.product_desc, amount: a.products }, 'Producto') : ''}
+                        ${line('Impuestos registrados', a.tax)}
+                        ${a.serviceTax ? line('Impuesto de servicios', a.serviceTax, 'pl-3 text-xs') : ''}
+                        ${a.productTax ? line('Impuesto de productos', a.productTax, 'pl-3 text-xs') : ''}
+                        ${a.otherTax ? line('Impuesto sin desglose', a.otherTax, 'pl-3 text-xs') : ''}
+                        ${a.surcharge ? line('Recargo cobrado al cliente', a.surcharge) : ''}
+                        ${a.tip ? line('Propina', a.tip) : ''}
+                        ${a.adjustment ? line('Ajuste al total registrado', a.adjustment) : ''}
+                        ${row.original_total != null ? line('Total original', Number(row.original_total), 'text-xs opacity-70') : ''}
+                        ${payments.length > 1 ? line('Total del encuentro', a.total, 'font-semibold border-t border-[#EDE1E7] pt-1') : ''}
+                    </dl>
+                </section>`;
+            }).join('');
+            const fee = sum('fee');
+            const missingFee = payments.some(row => PAY_CARD_METHODS.includes(row.method) || row.method === 'cherry') && !fee;
+            const dialog = document.createElement('dialog');
+            dialog.id = 'pay-details-dialog';
+            dialog.setAttribute('aria-labelledby', 'pay-details-title');
+            dialog.className = 'm-auto w-[min(94vw,38rem)] max-h-[87dvh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl backdrop:bg-[#2A2330]/60';
+            dialog.innerHTML = `<div class="flex justify-between gap-3 items-start mb-3"><div>
+                <h3 id="pay-details-title" class="text-xl font-semibold">${payments.length > 1 ? 'Desglose del cobro conjunto' : 'Desglose del cobro'}</h3>
+                <p class="text-sm opacity-70">${escapeHtml(formatVisitDate(payment.paid_on))}</p></div>
+                <button type="button" class="rounded-full border border-[#EDE1E7] px-3 py-1 text-sm">Cerrar</button></div>
+                <div class="space-y-3">${details}</div>
+                <dl class="mt-4 border-t-2 border-[#2A2330] pt-3 space-y-2 text-sm">
+                    ${line('Total pagado por el cliente', sum('total'), 'font-bold text-base')}
+                    ${line(missingFee ? 'Comisión del procesador sin registrar' : 'Comisión estimada del procesador', missingFee ? null : -fee)}
+                    ${line('Neto estimado a recibir', missingFee ? null : roundTo(sum('total') - fee, 2), 'font-semibold')}
+                </dl>`;
+            dialog.querySelector('button').onclick = () => dialog.close();
+            dialog.addEventListener('close', () => dialog.remove(), { once: true });
+            document.body.append(dialog);
+            dialog.showModal();
         }
 
         async function voidPayment(id, grouped = false) {
