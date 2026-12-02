@@ -7,6 +7,10 @@
     <!-- Installable as an app ("Agregar a pantalla de inicio") so phone notifications work with it closed -->
     <link rel="manifest" href="admin-manifest.webmanifest">
     <meta name="theme-color" content="#FDFBFC">
+    <script>
+        // Dark is the default; "light" is remembered per device.
+        if (localStorage.getItem('admin-theme') !== 'light') document.documentElement.classList.add('dark');
+    </script>
     <link rel="apple-touch-icon" href="images/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -64,6 +68,7 @@
         #history-modal.modal-open { display: block; }
         @media (min-width: 768px) { #history-modal.modal-open { display: flex; } }
     </style>
+    <link rel="stylesheet" href="admin-dark.css">
 </head>
 <body class="flex h-screen overflow-hidden">
 
@@ -135,9 +140,12 @@
                     <span id="wa-header-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#25D366] text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">0</span>
                 </button>
             </div>
-            <div class="admin-only flex items-center gap-2 flex-wrap">
-                <button onclick="openNewPatientModal()" class="bg-[#2A2330] text-white px-5 py-2 text-[10px] uppercase tracking-widest font-bold shadow-md hover:bg-[#1D1822] transition rounded-full">+ Nuevo paciente</button>
-                <button onclick="openAppointmentModal()" class="bg-[#B76E88] text-white px-6 py-2 text-[10px] uppercase tracking-widest font-bold shadow-md hover:bg-[#9C5570] transition rounded-full">+ Nueva cita</button>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="theme-switch" class="theme-switch" role="switch" aria-checked="false" onclick="toggleTheme()" aria-label="Modo oscuro" title="Modo oscuro">
+                    <span class="knob" aria-hidden="true"></span>
+                </button>
+                <button onclick="openNewPatientModal()" class="bg-[#2A2330] text-white px-5 py-2 text-[10px] uppercase tracking-widest font-bold shadow-md hover:bg-[#1D1822] transition rounded-full admin-only">+ Nuevo paciente</button>
+                <button onclick="openAppointmentModal()" class="bg-[#B76E88] text-white px-6 py-2 text-[10px] uppercase tracking-widest font-bold shadow-md hover:bg-[#9C5570] transition rounded-full admin-only">+ Nueva cita</button>
             </div>
         </header>
 
@@ -2752,6 +2760,24 @@
         // front desk can actually read/change is enforced in the database (it
         // only has the day_sheet / set_frontdesk_notes functions) — hiding the
         // other sections here is just so the page matches.
+        // --- MODO OSCURO ---
+        function applyTheme() {
+            const dark = document.documentElement.classList.contains('dark');
+            const sw = document.getElementById('theme-switch');
+            if (sw) {
+                sw.setAttribute('aria-checked', String(dark));
+                sw.title = dark ? 'Modo oscuro activado' : 'Modo claro activado';
+                sw.querySelector('.knob').textContent = dark ? '🌙' : '☀️';
+            }
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#17131A' : '#FDFBFC');
+        }
+        function toggleTheme() {
+            const dark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('admin-theme', dark ? 'dark' : 'light');
+            applyTheme();
+        }
+        applyTheme();
+
         let staffRole = null;
 
         async function checkAdmin() {
