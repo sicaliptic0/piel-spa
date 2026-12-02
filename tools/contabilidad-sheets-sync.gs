@@ -170,9 +170,9 @@ function syncNow() {
     writeTable('Gastos · Sistema', ['Fecha', 'Descripción', 'Proveedor', 'Categoría', 'Tipo', 'Libro', 'Monto', 'Cuenta / tarjeta', 'Titular del pago', 'Estado de liquidación', 'Fecha de liquidación', 'Origen', 'Recibo', 'Gasto fijo', 'Nota', 'Método de pago', 'Pagado desde', 'Pagado desde (liquidación)', 'Origen de fondos', 'Monto liquidado'],
       db.gastos.slice().reverse().map(g => [d(g.fecha), g.descripcion, g.proveedor || '', g.categoria, db.kind[g.categoria] || '', g.libro, g.monto, g.cuenta || '', g.pagado_por, g.estado, d(g.fecha_reembolso), g.origen, g.recibo ? 'Sí' : '', g.fijo ? 'Sí' : '', g.nota || '', g.metodo_pago || '', [g.metodo_pago, g.cuenta, g.pagado_por].filter(Boolean).join(' · '), g.reembolsado_desde || '', g.origen_fondos || '', ['Reembolsado', 'Deuda pagada'].includes(g.estado) ? g.monto : g.monto_reembolsado ?? '']),
       { money: [7, 20], dates: [1, 11], redWhen: { col: 10, value: 'Pendiente' } }, stamp);
-    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'Código Servicio', 'ID cobro', 'Total original', 'Ajuste de cobro', 'Propina', 'ID cobro conjunto'],
-      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.codigo_servicio || '', i.cobro_id || '', i.total_original ?? '', i.ajuste, i.propina, i.cobro_conjunto || '']),
-      { money: [6, 7, 8, 9, 10, 16, 17, 18], dates: [1] }, stamp);
+    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'ID cobro', 'Total original', 'Ajuste de cobro', 'Propina', 'ID cobro conjunto'],
+      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.cobro_id || '', i.total_original ?? '', i.ajuste, i.propina, i.cobro_conjunto || '']),
+      { money: [6, 7, 8, 9, 10, 15, 16, 17], dates: [1] }, stamp);
     writeServiceDetails(db.ingresos, stamp);
     writeTable('Socios · Sistema', ['Fecha', 'Socio', 'Tipo', 'Monto', 'Concepto', 'Confirmado', 'Nota', 'Destino', 'Monto destinado', 'Detalle'],
       db.movimientos.slice().reverse().map(m => [d(m.fecha), m.socio, m.tipo, m.monto, m.concepto, m.confirmado ? 'Sí' : 'No', m.nota || '', m.destino || '', m.asignado ?? '', m.detalle || '']),
@@ -196,12 +196,11 @@ function sheetFor(name) {
 }
 function writeServiceDetails(income, stamp) {
   const details = income.slice().reverse().flatMap(i => (i.detalle_servicios || []).map(line => [
-    d(i.fecha), i.cobro_id || '', line.billing_code || '', line.name || '', line.category || '', line.quantity, line.unit || '',
-    Number(line.unit_price), Number(line.amount), Number(line.discount || 0),
+    d(i.fecha), i.cobro_id || '', line.name || '', line.category || '', Number(line.amount), Number(line.discount || 0),
     r2(Number(line.amount) - Number(line.discount || 0)), i.anulado ? 'Anulado' : i.libro
   ]));
-  writeTable('Detalle servicios · Sistema', ['Fecha', 'ID cobro', 'Código Servicio', 'Servicio', 'Categoría', 'Cantidad', 'Unidad', 'Precio unitario', 'Bruto', 'Descuento', 'Neto antes de impuestos', 'Libro'], details,
-    { money: [8, 9, 10, 11], dates: [1] }, stamp);
+  writeTable('Detalle servicios · Sistema', ['Fecha', 'ID cobro', 'Servicio', 'Categoría', 'Bruto', 'Descuento', 'Neto antes de impuestos', 'Libro'], details,
+    { money: [5, 6, 7], dates: [1] }, stamp);
 }
 
 function writeTable(name, header, rows, fmt, stamp) {

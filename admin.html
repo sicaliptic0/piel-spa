@@ -483,7 +483,7 @@
                             <div id="pay-single-service">
                             <label for="pay-service" class="enc-label mb-1 block">Servicio</label>
                             <select id="pay-service" onchange="onPayServiceChange()"><option value="">Elige el servicio…</option></select>
-                            <input type="text" id="pay-service-other" class="hidden mt-2" placeholder="¿Qué servicio fue?" aria-label="Servicio que no está en el catálogo">
+                            <input type="text" id="pay-service-other" class="hidden mt-2" placeholder="¿Qué servicio fue? Así saldrá en el recibo y el libro" aria-label="Servicio que no está en el catálogo, tal como saldrá en el recibo y el libro">
                             <div id="pay-service-prices" class="flex flex-wrap gap-2 mt-2" aria-live="polite"></div>
                             <div id="pay-service-units" class="hidden mt-2">
                                 <label for="pay-service-qty" class="enc-label">Cantidad</label>
@@ -545,6 +545,15 @@
                                 <span id="pay-surcharge-opt-label">Cobrar recargo de tarjeta</span>
                             </label>
                             <p id="pay-surcharge-explanation" class="hidden mt-1 text-xs opacity-70">El recargo se calcula sobre el subtotal más impuestos, antes de la propina. Chase descuenta su comisión por separado.</p>
+                        </div>
+                        <div id="pay-split-field">
+                            <button type="button" id="pay-split-toggle" onclick="togglePaySplit()" class="text-sm font-semibold text-[#9B4565] underline">Dividir el pago o pagar solo una parte</button>
+                            <div id="pay-split" class="hidden mt-2 rounded-lg border border-[#EDE1E7] bg-white p-3 space-y-2">
+                                <p class="text-xs text-[#665861]">Cuánto paga con cada método, sin recargo ni propina. Si suman menos que el total, la diferencia queda como saldo pendiente del encuentro.</p>
+                                <div id="pay-split-rows" class="space-y-2"></div>
+                                <button type="button" onclick="addPaySplitRow()" class="text-xs font-semibold text-[#9B4565] underline">+ Otro método</button>
+                                <p id="pay-split-note" class="text-sm font-semibold" aria-live="polite"></p>
+                            </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="text-sm">Propina<select id="pay-tip-mode" onchange="renderPayTotals()">
@@ -4437,7 +4446,7 @@
 
         let payServices = [], payServicesUnavailable = false, payServiceRequest = 0;
         function fetchSelectableServices() {
-            return _supabase.from('sale_services').select('code, billing_code, name, unit, sale_price, promo_price, category, unit_price, quantity_source, inventory_product_id, volume_tiers, courtesy_min, courtesy_percent, package_session_price, package_min_sessions')
+            return _supabase.from('sale_services').select('code, billing_code, short_name, name, unit, sale_price, promo_price, category, unit_price, quantity_source, inventory_product_id, volume_tiers, courtesy_min, courtesy_percent, package_session_price, package_min_sessions')
                 .eq('active', true).in('status', ['available', 'assessment']).order('sort_order').order('name');
         }
 
@@ -4608,7 +4617,7 @@
                 const qty = serviceEncounterQuantity(service, encounter);
                 return `<div class="rounded-lg border border-[#EDE1E7] p-3 space-y-2" data-pay-service-line="${escapeHtml(service.code)}">
                     <label class="flex items-center gap-2 text-sm"><input type="checkbox" data-pay-include ${previous.get(service.code)?.checked === false ? '' : 'checked'}>
-                    <span>${escapeHtml(service.name)} <small class="opacity-60">${escapeHtml(service.billing_code || service.code)}</small></span></label>
+                    <span>${escapeHtml(service.name)}${service.short_name ? ` <small class="opacity-60" title="Así sale en el recibo y el libro">🧾 ${escapeHtml(service.short_name)}</small>` : ''}</span></label>
                     ${Object.hasOwn(saved || {}, 'pricing') ? `<div class="text-xs">${pricing
                         ? `${qty ?? 'Cantidad pendiente'} × ${escapeHtml(formatAmount(pricing.unit_price))} · ${escapeHtml(({ regular: 'Precio regular', promo: 'Promoción', manual: 'Precio manual' })[pricing.mode] || 'Precio del encuentro')} · Edita en el encuentro`
                         : 'Falta elegir el precio en el encuentro.'}</div>`
@@ -4795,6 +4804,58 @@
             });
         }
         // Card surcharge: on by default for credit, off for debit (card networks do not allow it on debit); either can be changed.
+        // Split or partial payment: up to 4 methods, each with the part of the charge it covers.
+        function paySplitOn() {
+            return !document.getElementById('pay-split').classList.contains('hidden');
+        }
+
+        function addPaySplitRow(method = 'cash', amount = '') {
+            const rows = document.getElementById('pay-split-rows');
+            if (rows.children.length >= 4) return;
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+            row.innerHTML = `<select data-split-method aria-label="Método" style="max-width: 13rem; font-size: 13px; padding: 7px 8px;">${Object.entries(PAY_METHODS)
+                .map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select>
+                <span class="opacity-50">$</span><input data-split-amount type="text" inputmode="decimal" placeholder="0.00" aria-label="Monto con este método" class="w-28">
+                <button type="button" data-split-remove class="text-red-700 px-1" aria-label="Quitar método">×</button>`;
+            row.querySelector('[data-split-method]').value = method;
+            row.querySelector('[data-split-amount]').value = amount;
+            row.querySelector('[data-split-remove]').onclick = () => {
+                row.remove();
+                if (!rows.children.length) togglePaySplit(false); else renderPayTotals();
+            };
+            row.oninput = row.onchange = () => {
+                const card = [...rows.querySelectorAll('[data-split-method]')].some(select => select.value === 'credit');
+                if (row.querySelector('[data-split-method]').value === 'credit' && card) document.getElementById('pay-surcharge-on').checked = true;
+                renderPayTotals();
+            };
+            rows.appendChild(row);
+            renderPayTotals();
+        }
+
+        function togglePaySplit(force) {
+            const box = document.getElementById('pay-split');
+            const on = force ?? box.classList.contains('hidden');
+            box.classList.toggle('hidden', !on);
+            document.getElementById('pay-split-toggle').textContent = on ? 'Cobrar todo con un solo método' : 'Dividir el pago o pagar solo una parte';
+            document.getElementById('pay-method').closest('div').querySelector('select#pay-method').disabled = on;
+            const rows = document.getElementById('pay-split-rows');
+            rows.replaceChildren();
+            if (on) {
+                const owed = payFigures().owed;
+                addPaySplitRow(document.getElementById('pay-method').value, owed ? owed.toFixed(2) : '');
+                addPaySplitRow(document.getElementById('pay-method').value === 'cash' ? 'credit' : 'cash');
+            }
+            renderPayTotals();
+        }
+
+        function collectPaySplit() {
+            return [...document.querySelectorAll('#pay-split-rows > div')].map(row => ({
+                method: row.querySelector('[data-split-method]').value,
+                base: parseAmount(row.querySelector('[data-split-amount]').value),
+            }));
+        }
+
         function onPayMethodChange() {
             const m = document.getElementById('pay-method').value;
             document.getElementById('pay-surcharge-on').checked = m === 'credit';
@@ -5057,7 +5118,29 @@
             const feeVariable = feeRate && total ? roundTo(total * feeRate.percent, 2) : 0;
             const fee = feeRate && total ? roundTo(feeVariable + feeRate.fixed, 2) : 0;
             const groupDiscount = roundTo(included.reduce((sum, row) => sum + row.discount, 0), 2);
-            return { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee, channel, feeRate, feeVariable };
+            const owed = roundTo(groupSubtotal + groupTax, 2);
+            const figures = { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee, channel, feeRate, feeVariable, owed, split: null };
+            if (!paySplitOn() || packageMode || guest) return figures;
+            // Each card part pays its own surcharge and fee; the tip goes with the first method.
+            const surchargeOn = document.getElementById('pay-surcharge-on').checked;
+            const splitChannel = document.getElementById('pay-processor-channel').value;
+            const tenders = collectPaySplit().map((t, index) => {
+                const card = PAY_CARD_METHODS.includes(t.method);
+                const base = t.base > 0 ? t.base : 0;
+                const sur = card && surchargeOn ? roundTo(base * Number(payRates.surcharge_credit), 2) : 0;
+                const tipPart = index === 0 ? tip : 0;
+                const rate = card ? chaseFeeRate(splitChannel, payRates) : null;
+                const fee = card && base ? roundTo(roundTo((base + sur + tipPart) * rate.percent, 2) + rate.fixed, 2) : 0;
+                return { ...t, base, valid: t.base > 0, card, surcharge: sur, tip: tipPart, fee, rate, channel: card ? splitChannel : null, charge: roundTo(base + sur + tipPart, 2) };
+            });
+            const paying = roundTo(tenders.reduce((sum, t) => sum + t.base, 0), 2);
+            const anyCard = tenders.some(t => t.card);
+            return { ...figures, method: tenders[0]?.method || method, isCard: anyCard, channel: anyCard ? splitChannel : null,
+                surchargeRate: surchargeOn ? Number(payRates.surcharge_credit) : 0,
+                surcharge: roundTo(tenders.reduce((sum, t) => sum + t.surcharge, 0), 2),
+                total: roundTo(tenders.reduce((sum, t) => sum + t.charge, 0), 2),
+                fee: roundTo(tenders.reduce((sum, t) => sum + t.fee, 0), 2), feeRate: null,
+                split: { tenders, paying, pending: roundTo(owed - paying, 2) } };
         }
 
         function renderPayReceipt(figures) {
@@ -5140,6 +5223,17 @@
             document.getElementById('pay-tip-field').classList.toggle('hidden', !f.tipMode);
             document.getElementById('pay-tip-note').classList.toggle('hidden', f.tipMode !== 'percent');
             document.getElementById('pay-tip-label').textContent = f.tipMode === 'percent' ? 'Propina (%)' : 'Propina ($)';
+            const splitField = document.getElementById('pay-split-field');
+            splitField.classList.toggle('hidden', f.packageMode || document.getElementById('pay-guest').checked);
+            if (f.split) {
+                const { pending, tenders } = f.split;
+                const note = document.getElementById('pay-split-note');
+                note.className = 'text-sm font-semibold ' + (pending < 0 || tenders.some(t => !t.valid) ? 'text-red-700' : pending > 0 ? 'text-amber-700' : 'text-green-700');
+                note.textContent = tenders.some(t => !t.valid) ? 'Escribe el monto de cada método o quita el que sobra.'
+                    : pending < 0 ? `Los métodos suman ${formatAmount(-pending)} de más.`
+                    : pending > 0 ? `Queda saldo pendiente: ${formatAmount(pending)}. Se podrá cobrar después desde el encuentro.`
+                    : 'Cubre el total.';
+            }
             document.getElementById('pay-surcharge-opt').classList.toggle('hidden', !f.isCard);
             document.getElementById('pay-surcharge-explanation').classList.toggle('hidden', !f.isCard);
             document.getElementById('pay-surcharge-opt-label').innerText = f.method === 'debit'
@@ -5147,12 +5241,19 @@
                 : `Cobrar recargo de tarjeta (${payPct(payRates.surcharge_credit)})`;
             document.getElementById('pay-servtax-label').innerText = `Cobrar impuesto de servicios (${payPct(payRates.tax_services)})`;
             renderPayReceipt(f);
+            if (f.split) {
+                document.getElementById('pay-live-receipt').insertAdjacentHTML('beforeend', f.split.tenders.map(t =>
+                    `<div class="flex justify-between gap-3 border-t border-[#EDE1E7] pt-1"><dt>Paga con ${escapeHtml(PAY_METHODS[t.method] || t.method)}${t.surcharge ? ' (incluye recargo ' + escapeHtml(formatAmount(t.surcharge)) + ')' : ''}${t.tip ? ' (incluye propina)' : ''}</dt><dd class="tabular-nums">${escapeHtml(formatAmount(t.charge))}</dd></div>`).join('')
+                    + (f.split.pending > 0 ? `<div class="flex justify-between gap-3 font-semibold text-amber-700"><dt>Saldo pendiente</dt><dd class="tabular-nums">${escapeHtml(formatAmount(f.split.pending))}</dd></div>` : ''));
+            }
             document.getElementById('pay-total').innerText = formatAmount(f.total);
             document.getElementById('pay-processor-channel-field').classList.toggle('hidden', !f.isCard);
             const cherry = f.method === 'cherry';
             document.getElementById('pay-processor-details').classList.toggle('hidden', !f.isCard && !cherry);
             document.getElementById('pay-processor-title').textContent = cherry ? 'Comisión de Cherry' : 'Comisión de Chase descontada al negocio';
-            if (f.feeRate) {
+            if (f.split && f.isCard) {
+                document.getElementById('pay-fee-note').textContent = `Comisión estimada de las partes con tarjeta: ${formatAmount(f.fee)}.`;
+            } else if (f.feeRate) {
                 const formula = `${payPct(f.feeRate.percent)} del total con tarjeta + ${formatAmount(f.feeRate.fixed)} por transacción.`;
                 document.getElementById('pay-fee-note').textContent = f.total
                     ? `${formula} ${formatAmount(f.feeVariable)} + ${formatAmount(f.feeRate.fixed)} = ${formatAmount(f.fee)} de comisión estimada. Depósito estimado: ${formatAmount(roundTo(f.total - f.fee, 2))}.`
@@ -5288,6 +5389,7 @@
             document.getElementById('pay-surcharge-on').checked = false;
             document.getElementById('pay-servtax-on').checked = true;
             document.getElementById('pay-ledger').value = 'LLC';
+            if (paySplitOn()) togglePaySplit(false);
             document.getElementById('pay-guest').checked = false;
             for (const id of ['pay-buyer-first', 'pay-buyer-last', 'pay-buyer-phone']) document.getElementById(id).value = '';
             setPayGuestMode();
@@ -5385,7 +5487,7 @@
             if (serviceCode === '__otro' && !otherService) { alert('Escribe qué servicio fue.'); document.getElementById('pay-service-other').focus(); return; }
             if (serviceCode && serviceCode !== '__otro' && !service) { alert('Ese servicio ya no está disponible. Elige otro.'); return; }
             const servicesToSave = f.serviceLines.map(({ service: entry, units, amount, discount, pricing }) => ({
-                service_id: entry.code, name: entry.name, unit: entry.unit, category: entry.category,
+                service_id: entry.code, name: entry.name, short_name: entry.short_name || null, unit: entry.unit, category: entry.category,
                 quantity: units?.quantity || 1, unit_price: units ? Number(pricing?.regular_unit_price ?? entry.unit_price) : amount,
                 amount, discount, courtesy_percent: units?.courtesyPercent || 0,
             }));
@@ -5402,6 +5504,7 @@
                     : service ? [f.units ? `${service.name} ×${f.units.quantity} (${service.unit})` : service.name, encounterText].filter(Boolean).join(' · ')
                     : [...new Set([otherService, encounterText].filter(Boolean))].join(' · ') || null,
                 ...(service ? { service_catalog_code: service.code } : {}),
+                ...(otherService ? { service_short_name: otherService } : {}),
                 ...(f.packageMode ? { package_sessions: f.pack.quantity, package_unit_price: service.package_session_price } : {}),
                 ...(f.combined ? { service_lines: servicesToSave } : {}),
                 ...(f.units ? {
@@ -5453,10 +5556,44 @@
                     return;
                 }
             }
+            const split = figures.split;
+            if (split) {
+                if (!split.tenders.length || split.tenders.some(t => !t.valid)) { alert('Escribe un monto mayor que cero en cada método, o quita la fila vacía.'); return; }
+                if (split.pending < 0) { alert(`Los montos suman ${formatAmount(split.paying)}, más que lo que se debe (${formatAmount(figures.owed)}). Corrige un monto.`); return; }
+                if (split.pending > 0) {
+                    if (rows.some(row => !row.encounter_id)) { alert('Para dejar saldo pendiente, cada paciente del cobro debe tener su encuentro elegido. Así el saldo queda en su encuentro.'); return; }
+                    if (!confirm(`Se cobran ${formatAmount(split.paying)} y queda un saldo pendiente de ${formatAmount(split.pending)} en el encuentro. ¿Continuar?`)) return;
+                }
+            }
             btn.disabled = true;
             const groupId = payGroupId ||= crypto.randomUUID();
             let card = null;
             try {
+                if (split) {
+                    const tenders = [];
+                    for (const [index, t] of split.tenders.entries()) {
+                        let approved = null;
+                        if (t.card) {
+                            approved = await confirmQuickAccept(t.charge, t.method, t.surcharge);
+                            if (!approved) {
+                                if (index > 0 && split.tenders.slice(0, index).some(prev => prev.card)) alert('No se guardó nada. Si ya se aprobó otra tarjeta en QuickAccept, anúlala allí o vuelve a cobrar y confirma los dos cargos.');
+                                return;
+                            }
+                        }
+                        tenders.push({ method: t.method, base: t.base, surcharge: t.surcharge, tip: t.tip, fee: t.fee,
+                            ...(t.card ? { channel: t.channel, rate: t.rate.percent, fixed: t.rate.fixed, last4: approved.last4 || null, receipt: approved.receipt || null } : {}) });
+                    }
+                    const lines = rows.map(row => ({ ...row, surcharge: 0, tip_amount: 0,
+                        total: roundTo(row.amount - row.discount + row.product_amount + row.tax, 2),
+                        processor_channel: null, processor_rate: null, processor_fixed_charge: null }));
+                    const { error } = await _supabase.rpc('register_checkout_split', {
+                        p_checkout: groupId, p_lines: lines, p_paid_on: paidOn, p_ledger: ledger, p_tenders: tenders, p_processor: payRates.processor,
+                    });
+                    if (error) {
+                        alert('No se pudo registrar el pago: ' + error.message + (split.tenders.some(t => t.card) ? String.fromCharCode(10) + 'Si el procesador aprobó algún cargo, verifica Pagos registrados antes de reintentar.' : ''));
+                        return;
+                    }
+                } else {
                 if (figures.isCard) {
                     card = await confirmQuickAccept(figures.total, figures.method, figures.surcharge);
                     if (!card) return;
@@ -5477,6 +5614,7 @@
                     alert('No se pudo registrar el pago: ' + error.message + (card ? '\nSi el procesador aprobó el cargo, verifica Pagos registrados antes de reintentar.' : ''));
                     return;
                 }
+                }
                 if (inventory.size) loadPayProducts();
                 if (figures.packageMode && currentPatientId === payPatient?.id) refreshPatientPackages(currentPatientId);
                 resetPayForm();
@@ -5489,19 +5627,30 @@
         }
 
         // --- COBRO DESDE EL ENCUENTRO ---
-        // An encounter is "paid" once it has any active payment (partial payments come later).
+        // An encounter is "paid" once it has an active payment; a split cobro may leave a balance
+        // (charge_total on its first row minus what every part covered, as encounter_balance() in SQL).
         // Earlier visits were charged outside Cobros, so only these count as "por cobrar".
         const PAY_TRACKING_SINCE = '2026-12-01';
         async function fetchEncounterPayments(ids) {
             const paid = new Map();
             if (staffRole !== 'admin' || !ids.length) return paid;
-            const { data, error } = await _supabase.from('payments').select('encounter_id, total').in('encounter_id', ids).is('voided_at', null);
+            const { data, error } = await _supabase.from('payments')
+                .select('encounter_id, total, surcharge, tip_amount, charge_total, split_of').in('encounter_id', ids).is('voided_at', null);
             if (error) { console.warn('Encounter payments:', error.message); return null; }
-            (data || []).forEach(row => paid.set(row.encounter_id, roundTo((paid.get(row.encounter_id) || 0) + Number(row.total || 0), 2)));
+            (data || []).forEach(row => {
+                const info = paid.get(row.encounter_id) || { paid: 0, owed: 0, covered: 0 };
+                info.paid = roundTo(info.paid + Number(row.total || 0), 2);
+                if (row.charge_total != null) info.owed = roundTo(info.owed + Number(row.charge_total), 2);
+                if (row.charge_total != null || row.split_of) info.covered = roundTo(info.covered + Number(row.total || 0) - Number(row.surcharge || 0) - Number(row.tip_amount || 0), 2);
+                info.balance = roundTo(Math.max(info.owed - info.covered, 0), 2);
+                paid.set(row.encounter_id, info);
+            });
             return paid;
         }
 
-        function encounterPayState(encounter, paid) {
+        function encounterPayState(encounter, info) {
+            const paid = info?.paid || 0;
+            if (paid > 0 && info.balance > 0) return { key: 'partial', label: `Abonado ${formatAmount(paid)} · Saldo ${formatAmount(info.balance)}`, cls: 'bg-amber-50 text-amber-800' };
             if (paid > 0) return { key: 'paid', label: 'Pagado · ' + formatAmount(paid), cls: 'bg-green-50 text-green-800' };
             const lines = Object.values(encounter?.procedures_detail?.catalog_services || {});
             if (lines.length && lines.every(line => line.package_id)) return { key: 'package', label: 'Cubierto por paquete', cls: 'bg-sky-50 text-sky-800' };
@@ -5515,7 +5664,108 @@
             return `<div class="mt-1 flex items-center gap-2 flex-wrap justify-end md:justify-start">
                 <span class="text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full ${state.cls}">${escapeHtml(state.label)}</span>
                 ${state.key === 'due' ? `<button type="button" onclick="startCheckoutForEncounter('${escapeHtml(patientId)}', '${escapeHtml(encounter.id)}')"
-                    class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar</button>` : ''}</div>`;
+                    class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar</button>` : ''}
+                ${state.key === 'partial' ? `<button type="button" onclick="openPayBalance('${escapeHtml(encounter.id)}')"
+                    class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar saldo</button>` : ''}</div>`;
+        }
+
+        // A later installment of a split cobro's balance: one method, its surcharge and fee, same encounter.
+        async function openPayBalance(encounterId) {
+            if (staffRole !== 'admin') return;
+            const { data: balanceRaw, error } = await _supabase.rpc('encounter_balance', { p_encounter: encounterId });
+            if (error) { alert('No se pudo leer el saldo: ' + error.message); return; }
+            const balance = roundTo(Number(balanceRaw || 0), 2);
+            if (!(balance > 0)) { alert('Este encuentro ya no tiene saldo pendiente.'); return; }
+            await loadPayRates();
+            let dlg = document.getElementById('pay-balance-dialog');
+            if (!dlg) {
+                document.body.insertAdjacentHTML('beforeend', `
+                    <dialog id="pay-balance-dialog" style="border:none;border-radius:16px;padding:0;width:min(460px,calc(100vw - 32px))">
+                        <form method="dialog" class="p-7 space-y-4">
+                            <p class="enc-label text-center">Cobrar saldo pendiente</p>
+                            <p id="pb-balance" class="text-4xl font-bold text-center"></p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><label for="pb-amount" class="enc-label block mb-1">Monto que paga hoy</label><input id="pb-amount" type="text" inputmode="decimal"></div>
+                                <div><label for="pb-date" class="enc-label block mb-1">Fecha</label><input id="pb-date" type="date"></div>
+                            </div>
+                            <div><label for="pb-method" class="enc-label block mb-1">Método</label><select id="pb-method">${Object.entries(PAY_METHODS).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select></div>
+                            <div id="pb-card" class="hidden space-y-2">
+                                <select id="pb-channel">${Object.entries(CHASE_CHANNELS).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select>
+                                <label class="flex items-center gap-2 text-sm"><input id="pb-surcharge" type="checkbox"> <span id="pb-surcharge-label"></span></label>
+                            </div>
+                            <dl id="pb-summary" class="text-sm space-y-1"></dl>
+                            <div class="flex justify-end gap-2">
+                                <button value="no" class="px-4 py-2 text-[10px] uppercase tracking-widest font-bold border border-[#EDE1E7] rounded-full">Cancelar</button>
+                                <button id="pb-submit" value="ok" class="px-5 py-2 text-[10px] uppercase tracking-widest font-bold bg-[#2A2330] text-white rounded-full">Registrar pago</button>
+                            </div>
+                        </form>
+                    </dialog>`);
+                dlg = document.getElementById('pay-balance-dialog');
+                ['pb-amount', 'pb-method', 'pb-channel', 'pb-surcharge'].forEach(id => document.getElementById(id).addEventListener('input', () => renderPayBalance()));
+                document.getElementById('pb-method').addEventListener('change', () => {
+                    document.getElementById('pb-surcharge').checked = document.getElementById('pb-method').value === 'credit';
+                    renderPayBalance();
+                });
+            }
+            dlg.dataset.balance = balance;
+            document.getElementById('pb-balance').innerText = formatAmount(balance);
+            document.getElementById('pb-amount').value = balance.toFixed(2);
+            document.getElementById('pb-date').value = clinicDateIso(0);
+            document.getElementById('pb-method').value = 'cash';
+            document.getElementById('pb-channel').value = 'in_person';
+            document.getElementById('pb-surcharge').checked = false;
+            renderPayBalance();
+            dlg.onclose = () => { if (dlg.returnValue === 'ok') savePayBalance(encounterId); };
+            dlg.showModal();
+        }
+
+        function payBalanceTender() {
+            const balance = Number(document.getElementById('pay-balance-dialog').dataset.balance);
+            const base = parseAmount(document.getElementById('pb-amount').value);
+            const method = document.getElementById('pb-method').value;
+            const card = PAY_CARD_METHODS.includes(method);
+            const channel = document.getElementById('pb-channel').value;
+            const rate = card ? chaseFeeRate(channel, payRates) : null;
+            const valid = base > 0 && base <= balance && base === roundTo(base, 2);
+            const surcharge = card && valid && document.getElementById('pb-surcharge').checked ? roundTo(base * Number(payRates.surcharge_credit), 2) : 0;
+            const charge = valid ? roundTo(base + surcharge, 2) : 0;
+            const fee = card && valid ? roundTo(roundTo(charge * rate.percent, 2) + rate.fixed, 2) : 0;
+            return { balance, base, method, card, channel, rate, valid, surcharge, charge, fee, left: valid ? roundTo(balance - base, 2) : balance };
+        }
+
+        function renderPayBalance() {
+            const t = payBalanceTender();
+            document.getElementById('pb-card').classList.toggle('hidden', !t.card);
+            document.getElementById('pb-surcharge-label').innerText = `Cobrar recargo de tarjeta (${payPct(payRates.surcharge_credit)})`;
+            const line = (label, value, cls = '') => `<div class="flex justify-between gap-3 ${cls}"><dt>${escapeHtml(label)}</dt><dd class="tabular-nums">${escapeHtml(value)}</dd></div>`;
+            document.getElementById('pb-summary').innerHTML = !t.valid
+                ? `<p class="text-red-700 font-semibold">Escribe un monto mayor que cero y no mayor que ${escapeHtml(formatAmount(t.balance))}.</p>`
+                : line('Abono al saldo', formatAmount(t.base)) + (t.surcharge ? line('Recargo de tarjeta', formatAmount(t.surcharge)) : '')
+                    + line('Cobrar ahora', formatAmount(t.charge), 'font-bold') + (t.card ? line('Comisión estimada (gasto)', formatAmount(t.fee), 'opacity-60') : '')
+                    + (t.left > 0 ? line('Quedará pendiente', formatAmount(t.left), 'text-amber-700 font-semibold') : line('El encuentro queda', 'Pagado', 'text-green-700 font-semibold'));
+            document.getElementById('pb-submit').disabled = !t.valid;
+        }
+
+        async function savePayBalance(encounterId) {
+            const t = payBalanceTender();
+            const paidOn = document.getElementById('pb-date').value;
+            if (!t.valid || !paidOn) { alert('Revisa el monto y la fecha.'); return; }
+            let approved = null;
+            if (t.card) {
+                approved = await confirmQuickAccept(t.charge, t.method, t.surcharge);
+                if (!approved) return;
+            }
+            const tender = { method: t.method, base: t.base, surcharge: t.surcharge, tip: 0, fee: t.fee,
+                ...(t.card ? { channel: t.channel, rate: t.rate.percent, fixed: t.rate.fixed, last4: approved.last4 || null, receipt: approved.receipt || null } : {}) };
+            const { error } = await _supabase.rpc('pay_encounter_balance', { p_encounter: encounterId, p_paid_on: paidOn, p_tender: tender, p_processor: payRates.processor });
+            if (error) {
+                alert('No se pudo registrar el pago: ' + error.message + (t.card ? String.fromCharCode(10) + 'Si el procesador aprobó el cargo, verifica Pagos registrados antes de reintentar.' : ''));
+                return;
+            }
+            // Refresh whatever shows this encounter.
+            if (document.getElementById('history-modal').classList.contains('modal-open') && currentPatientId) openHistoryById(currentPatientId);
+            if (currentAdminView() === 'payments-view') await Promise.all([loadPaymentsList(), window.Acc?.refreshIfOpen()]);
+            if (currentAdminView() === 'today-view') loadToday();
         }
 
         // Encounters with an amount and no active payment, between two dates.
@@ -5810,6 +6060,8 @@
                         <div class="text-xs whitespace-pre-wrap">${escapeHtml(r.notes || '')}</div>
                         ${Number(r.tip_amount) ? `<div class="text-xs">Propina ${escapeHtml(formatAmount(r.tip_amount))}</div>` : ''}
                         ${r.checkout_size > 1 ? `<div class="text-xs">Cobro conjunto · encuentro ${Number(r.checkout_position)} de ${Number(r.checkout_size)}</div>` : ''}
+                        ${r.charge_total != null ? `<div class="text-xs">Pago dividido · cuenta de ${escapeHtml(formatAmount(r.charge_total))}. Anularlo anula también sus otras partes.</div>` : ''}
+                        ${r.split_of ? '<div class="text-xs">Parte de un pago dividido o abono a un saldo</div>' : ''}
                         <button type="button" class="text-xs font-semibold text-[#9B4565] underline mt-1 mr-2" data-payment-details="${escapeHtml(r.id)}">Ver desglose</button>
                         <button type="button" class="text-xs text-[#9B4565] underline mt-1" data-edit-payment="${escapeHtml(r.id)}">Editar cobro</button>
                         <button type="button" class="text-xs text-red-700 underline mt-1 ml-2" data-void-payment="${escapeHtml(r.id)}" data-grouped="${r.checkout_size > 1}">Anular cobro</button>

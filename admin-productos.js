@@ -460,7 +460,7 @@
               ${showArchived ? '' : `<td class="whitespace-nowrap"><span class="svc-grip" draggable="${!serviceBusy}" data-svc-drag="${esc(s.code)}" aria-hidden="true" title="Arrastrar">⠿</span>
                 <button type="button" class="svc-order" data-svc-move="-1" aria-label="Subir ${esc(s.name)}" title="Subir" ${disabled || (visible[index - 1]?.category !== s.category ? 'disabled' : '')}>↑</button>
                 <button type="button" class="svc-order" data-svc-move="1" aria-label="Bajar ${esc(s.name)}" title="Bajar" ${disabled || (visible[index + 1]?.category !== s.category ? 'disabled' : '')}>↓</button></td>`}
-              <td class="min-w-[210px]"><strong>${esc(s.name)}</strong><div class="text-xs opacity-70">${esc(s.category)} · ${esc(s.unit)} · ${esc(s.billing_code || s.code)}</div></td>
+              <td class="min-w-[210px]"><strong>${esc(s.name)}</strong><div class="text-xs opacity-70">${esc(s.category)} · ${esc(s.unit)}</div>${s.short_name ? `<div class="text-xs" title="Nombre en el recibo y el libro contable">🧾 ${esc(s.short_name)}</div>` : '<div class="text-xs text-amber-700">Falta el nombre corto</div>'}</td>
               <td>${s.active ? esc(SERVICE_STATUS[s.status]) : 'Archivado'}${s.bot_visible ? `<div class="text-xs" title="Visible en el asistente de WhatsApp">🤖 WhatsApp${s.bot_price_mode === 'from' ? ' · desde' : s.bot_price_mode === 'consult' ? ' · según consulta' : ''}</div>` : ''}</td>
               <td class="num">${money(s.nyc_price)}</td><td class="num">${money(s.unit_price ?? s.sale_price)}${s.unit_price != null ? ' / unidad' : ''}</td><td class="num">${money(s.promo_price)}</td>
               <td class="num">${money(s.reference_price)}${s.reference_promo == null ? '' : `<div class="text-xs">Promo ${money(s.reference_promo)}</div>`}</td>
@@ -582,7 +582,7 @@
         }, active ? 'Servicios desarchivados.' : 'Servicios archivados.');
     }
 
-    const SERVICE_FIELDS = { billing_code: 'Código de servicio', name: 'Servicio', category: 'Categoría', unit: 'Unidad de cobro', nyc_price: 'Sugerido NYC', sale_price: 'Precio Piel Spa' };
+    const SERVICE_FIELDS = { name: 'Servicio', short_name: 'Nombre corto (recibo y libro)', category: 'Categoría', unit: 'Unidad de cobro', nyc_price: 'Sugerido NYC', sale_price: 'Precio Piel Spa' };
 
     function servicePromoPrice(base, percent) {
         if (!(base > 0) || !(percent > 0 && percent <= 100)) return null;
@@ -608,7 +608,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           ${Object.entries(SERVICE_FIELDS).map(([key, label]) => `<div><label class="lbl" for="svc-${key}">${label}</label><input id="svc-${key}"
             ${key.endsWith('_price') ? 'type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal"' : 'required'}
-            ${key === 'billing_code' ? 'maxlength="40" autocomplete="off" autocapitalize="characters" aria-describedby="svc-code-help"' : ''}></div>`).join('')}
+            ${key === 'short_name' ? 'maxlength="40" autocomplete="off" aria-describedby="svc-code-help" placeholder="Ej. Bioestimulación facial I"' : ''}></div>`).join('')}
           <label class="text-sm">Promoción (% de descuento)<input id="svc-promo-percent" type="number" min="0.000001" max="100" step="0.000001" aria-describedby="svc-promo-preview"></label>
           <label class="text-sm">Precio promocional (USD)<input id="svc-promo-result" type="text" readonly aria-describedby="svc-promo-preview"><span id="svc-promo-preview" class="text-xs opacity-70" aria-live="polite"></span></label>
           <div><label class="lbl" for="svc-status">Estado</label><select id="svc-status">${Object.entries(SERVICE_STATUS).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select></div>
@@ -621,7 +621,7 @@
           <label class="text-sm block">Descripción en inglés (opcional)<input id="svc-bot-description-en" maxlength="140" placeholder="Ej. Deep cleansing, 60 min"></label>
           <p class="text-xs opacity-70">El asistente muestra el nombre, el precio Piel Spa y la promoción de los servicios marcados. Los servicios en estado Próximamente se muestran sin precio.</p>
         </div>
-        <p class="text-xs opacity-70" id="svc-code-help">Usa letras, números, guion o guion bajo. El Libro Contable usa el código vigente en todos los cobros vinculados a este servicio.</p>
+        <p class="text-xs opacity-70" id="svc-code-help">El nombre corto es lo único que ve el paciente en su recibo y lo que dice el Libro Contable. Usa un nombre sutil, sin marcas ni técnicas, de hasta 40 caracteres. Los cobros ya registrados conservan el nombre con el que se cobraron.</p>
         <p class="text-xs opacity-70" id="svc-reference"></p>
         <details class="card p-3" id="svc-quantity-settings">
           <summary class="cursor-pointer font-semibold text-sm">Cobro por unidad y descuentos</summary>
@@ -656,7 +656,6 @@
         $('svc-title').textContent = service ? 'Editar servicio' : 'Nuevo servicio';
         for (const key of Object.keys(SERVICE_FIELDS)) $('svc-' + key).value = service?.[key] ?? '';
         $('svc-identity').value = service?.code || '';
-        $('svc-billing_code').value = service?.billing_code || service?.code || '';
         $('svc-status').value = service?.status || 'pending';
         $('svc-notes').value = service?.notes || '';
         $('svc-bot-visible').checked = !!service?.bot_visible;
@@ -704,7 +703,7 @@
             if (tab === 'servicios') open();
             if (typeof loadPayServices === 'function') loadPayServices();
         } catch (error) {
-            $('svc-error').textContent = error.code === '23505' ? 'Ese código ya está en uso. Escribe uno diferente.' : `No se pudo guardar. ${error.message}`;
+            $('svc-error').textContent = `No se pudo guardar. ${error.message}`;
         } finally {
             save.disabled = archive.disabled = false;
         }
@@ -717,12 +716,14 @@
             const value = $('svc-' + key).value.trim();
             return [key, key.endsWith('_price') ? num(value) : value];
         }));
-        row.billing_code = row.billing_code.toUpperCase();
-        if (!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(row.billing_code)) {
-            $('svc-error').textContent = 'Escribe un código de hasta 40 caracteres. Empieza con una letra o número y usa solo letras, números, guiones o guion bajo.';
-            $('svc-billing_code').focus();
+        if (!row.short_name || row.short_name.length > 40) {
+            $('svc-error').textContent = 'Escribe el nombre corto que verá el paciente en su recibo (hasta 40 caracteres).';
+            $('svc-short_name').focus();
             return;
         }
+        const sameShort = services.find(other => other.code !== $('svc-identity').value && other.active
+            && String(other.short_name || '').toLowerCase() === row.short_name.toLowerCase());
+        if (sameShort && !confirm(`"${row.short_name}" ya es el nombre corto de ${sameShort.name}. En el libro se sumarán juntos. ¿Guardar igual?`)) return;
         if (!row.name || !row.category || !row.unit) {
             $('svc-error').textContent = 'Completa el nombre, la categoría y la unidad.';
             return;
