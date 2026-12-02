@@ -80,8 +80,11 @@
     }
     function fill(el, opts, first) { el.innerHTML = (first ? `<option value="">${first}</option>` : '') + opts.map(o => `<option value="${esc(o.v ?? o)}">${esc(o.t ?? o)}</option>`).join(''); }
 
-    function manageAccounts() {
+    async function manageAccounts() {
+        if (!db) await open();
+        if (!db || document.getElementById('acc-accounts-dialog')) return;
         const dialog = document.createElement('dialog');
+        dialog.id = 'acc-accounts-dialog';
         dialog.className = 'acc';
         const renderAccounts = () => {
             dialog.innerHTML = `<div class="p-5 space-y-3">
