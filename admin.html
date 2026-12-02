@@ -5116,16 +5116,36 @@
         }
 
         async function openPayRates() {
-            const r = payRates, pct = v => Math.round(Number(v) * 100000) / 1000;
-            const answer = prompt('Tasas en %, separadas por coma:\nimpuesto servicios, sales tax productos, recargo crédito, comisión %, comisión fija $\n(Por confirmar con la contadora y el contrato de Chase.)',
-                [pct(r.tax_services), pct(r.tax_products), pct(r.surcharge_credit), pct(r.fee_pct), Number(r.fee_fixed)].join(', '));
-            if (answer === null) return;
-            const n = answer.split(',').map(x => Number(x.trim()));
-            if (n.length !== 5 || n.some(x => !Number.isFinite(x) || x < 0)) { alert('Escribe 5 números separados por coma.'); return; }
-            const row = { tax_services: n[0] / 100, tax_products: n[1] / 100, surcharge_credit: n[2] / 100, fee_pct: n[3] / 100, fee_fixed: n[4], updated_at: new Date().toISOString() };
-            const { error } = await _supabase.from('acct_settings').update(row).eq('id', 1);
-            if (error) { alert('No se pudieron guardar las tasas: ' + error.message); return; }
-            await loadPayRates();
+            const pct = v => Math.round(Number(v) * 100000) / 1000;
+            const fieldsSpec = [
+                ['tax_services', 'Impuesto de servicios', '%'], ['tax_products', 'Sales tax de productos', '%'],
+                ['surcharge_credit', 'Recargo de tarjeta de crédito', '%'], ['fee_pct', 'Comisión de Chase en persona', '%'],
+                ['fee_fixed', 'Comisión fija por transacción', '$'],
+            ];
+            const dialog = document.createElement('dialog');
+            dialog.className = 'm-auto w-[min(94vw,28rem)] rounded-2xl bg-white p-6 shadow-2xl backdrop:bg-[#2A2330]/60';
+            dialog.innerHTML = `<form class="space-y-3"><h3 class="text-xl font-semibold">Tasas de cobro</h3>
+                <p class="text-xs text-[#665861]">Se aplican a los cobros nuevos. Confírmalas con la contadora y el contrato de Chase.</p>
+                ${fieldsSpec.map(([key, label, unit]) => `<label class="flex items-center justify-between gap-3 text-sm">${escapeHtml(label)}
+                    <span class="flex items-center gap-1"><input name="${key}" type="number" required min="0" max="${unit === '%' ? 30 : 5}" step="0.001" class="w-28 text-right"
+                    value="${unit === '%' ? pct(payRates[key]) : Number(payRates[key])}"> ${unit}</span></label>`).join('')}
+                <div class="flex justify-end gap-2 pt-2"><button type="button" data-close class="rounded-full border border-[#EDE1E7] px-4 py-2 text-sm">Cancelar</button>
+                <button class="rounded-full bg-[#2A2330] text-white px-5 py-2 text-sm font-semibold">Guardar</button></div></form>`;
+            const form = dialog.querySelector('form');
+            dialog.querySelector('[data-close]').onclick = () => dialog.close();
+            dialog.addEventListener('close', () => dialog.remove(), { once: true });
+            form.onsubmit = async event => {
+                event.preventDefault();
+                const v = key => Number(form.elements[key].value);
+                const row = { tax_services: v('tax_services') / 100, tax_products: v('tax_products') / 100, surcharge_credit: v('surcharge_credit') / 100,
+                    fee_pct: v('fee_pct') / 100, fee_fixed: v('fee_fixed'), updated_at: new Date().toISOString() };
+                const { error } = await _supabase.from('acct_settings').update(row).eq('id', 1);
+                if (error) { alert('No se pudieron guardar las tasas: ' + error.message); return; }
+                dialog.close();
+                await loadPayRates();
+            };
+            document.body.append(dialog);
+            dialog.showModal();
         }
 
         async function loadFriendCoupons() {
@@ -5497,7 +5517,8 @@
                     <label class="block text-sm">Fecha de pago<input name="date" type="date" required></label>
                     <label class="block text-sm">Observaciones<textarea name="notes" rows="2"></textarea></label>
                     <label class="block text-sm">Motivo de la corrección<input name="reason" maxlength="500" placeholder="Ej. El cliente decidió pagar $1,350"></label>
-                    <p class="text-xs">Aquí corriges el registro del pago. El precio del servicio, los impuestos y la comisión se consultan por separado.</p>
+                    <div data-recalc class="rounded-lg bg-[#FDF7FA] p-3 text-sm space-y-1" aria-live="polite"></div>
+                    <p class="text-xs">Al cambiar el total se reparten en proporción el servicio, los productos, los impuestos y el recargo; la propina no cambia. La comisión de tarjeta se recalcula sola.</p>
                     ${payment.reconciled_at ? '<p class="text-xs">Si cambias el total, el método o la fecha, el cobro quedará pendiente de conciliación.</p>' : ''}
                     ${history.length ? `<details class="text-sm"><summary>Historial de correcciones</summary><ul class="mt-2 space-y-2">${[...history].reverse().map(entry => `<li>${escapeHtml(new Date(entry.at).toLocaleString('es-US'))} · ${escapeHtml(formatAmount(entry.old_total))} → ${escapeHtml(formatAmount(entry.total))} · ${escapeHtml(PAY_METHODS[entry.old_method] || entry.old_method)} → ${escapeHtml(PAY_METHODS[entry.method] || entry.method)}${entry.old_date !== entry.date ? ` · ${escapeHtml(entry.old_date)} → ${escapeHtml(entry.date)}` : ''}${entry.reason ? `<div>${escapeHtml(entry.reason)}</div>` : '<div>Observaciones actualizadas</div>'}</li>`).join('')}</ul></details>` : ''}
                     <div class="flex justify-end gap-3"><button type="button" data-close class="px-3 py-2">Cancelar</button><button class="bg-[#B76E88] text-white rounded-lg px-4 py-2">Guardar</button></div>
@@ -5510,7 +5531,19 @@
             fields.notes.value = payment.notes || '';
             const financialChange = () => Number(fields.total.value) !== Number(payment.total)
                 || fields.method.value !== payment.method || fields.date.value !== payment.paid_on;
-            form.addEventListener('input', () => { fields.reason.required = financialChange(); });
+            const recalcBox = form.querySelector('[data-recalc]');
+            const renderRecalc = () => {
+                const preview = previewPaymentCorrection(payment, Number(fields.total.value), fields.method.value);
+                const row = (label, before, after) => `<div class="flex justify-between gap-3"><span>${escapeHtml(label)}</span><span class="tabular-nums">${escapeHtml(formatAmount(before))}${before !== after ? ` → <strong>${escapeHtml(formatAmount(after))}</strong>` : ''}</span></div>`;
+                recalcBox.innerHTML = preview
+                    ? row('Servicios y productos (neto)', preview.before.net, preview.after.net) + row('Impuestos', preview.before.tax, preview.after.tax)
+                        + (preview.before.surcharge || preview.after.surcharge ? row('Recargo', preview.before.surcharge, preview.after.surcharge) : '')
+                        + (preview.before.tip ? row('Propina (no cambia)', preview.before.tip, preview.after.tip) : '')
+                        + row('Comisión de tarjeta', preview.before.fee, preview.after.fee)
+                    : '<span class="text-red-700">Revisa el total.</span>';
+            };
+            form.addEventListener('input', () => { fields.reason.required = financialChange(); renderRecalc(); });
+            renderRecalc();
             dialog.querySelector('[data-close]').onclick = () => dialog.close();
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             form.onsubmit = async event => {
@@ -5530,6 +5563,29 @@
                 } finally { button.disabled = false; }
             };
             dialog.showModal();
+        }
+
+        // Mirrors correct_payment(): everything but the tip scales with the new total; the fee is recomputed.
+        function previewPaymentCorrection(payment, total, method) {
+            const n = key => Number(payment[key] || 0);
+            const tip = n('tip_amount'), oldPre = n('total') - tip;
+            if (!Number.isFinite(total) || total < tip || total > 99999999.99) return null;
+            const before = { net: roundTo(n('amount') - n('discount') + n('product_amount'), 2), tax: n('tax'), surcharge: n('surcharge'), tip, fee: n('processor_fee') };
+            let after = { ...before };
+            if (total !== n('total')) {
+                if (oldPre <= 0) return null;
+                const k = (total - tip) / oldPre;
+                const tax = roundTo(roundTo(n('service_tax') * k, 2) + roundTo(n('product_tax') * k, 2), 2);
+                const surcharge = roundTo(n('surcharge') * k, 2);
+                after = { net: roundTo(total - tip - tax - surcharge, 2), tax, surcharge, tip, fee: before.fee };
+            }
+            if (PAY_CARD_METHODS.includes(method)) {
+                const rate = payment.processor_rate ?? payRates.fee_pct, fixed = payment.processor_fixed_charge ?? payRates.fee_fixed;
+                after.fee = payment.checkout_size > 1 && PAY_CARD_METHODS.includes(payment.method) && n('total') > 0
+                    ? roundTo(n('processor_fee') * total / n('total'), 2)
+                    : total > 0 ? roundTo(roundTo(total * Number(rate), 2) + Number(fixed), 2) : 0;
+            } else if (method !== 'cherry') after.fee = 0;
+            return { before, after };
         }
 
         function formatDateLongEs(iso) {
@@ -5648,16 +5704,60 @@
             dialog.showModal();
         }
 
+        // Void = one server call: the payment, its card-fee expense and the retail stock it sold.
+        const VOID_REASONS = ['Error de digitación', 'Cobro duplicado', 'Paciente canceló', 'Reembolso al paciente'];
+        function askVoidReason(payment, grouped) {
+            const supplies = !!payment.inventory_product_at_sale
+                || (payment.service_lines || []).some(line => line.inventory_product_id);
+            const retail = (payment.product_lines || []).filter(line => line.product_id);
+            return new Promise(resolve => {
+                const dialog = document.createElement('dialog');
+                dialog.className = 'm-auto w-[min(94vw,30rem)] rounded-2xl bg-white p-6 shadow-2xl backdrop:bg-[#2A2330]/60';
+                dialog.innerHTML = `<form method="dialog" class="space-y-4">
+                    <div><h3 class="text-xl font-semibold">Anular cobro</h3>
+                    <p class="text-sm text-[#665861]">${escapeHtml(payment.patient_name)} · ${escapeHtml(formatAmount(payment.total))} · ${escapeHtml(PAY_METHODS[payment.method] || payment.method)}</p></div>
+                    ${grouped ? '<p class="text-sm rounded-lg bg-[#FDF7FA] p-2">Solo se anula la parte de este encuentro dentro del cobro conjunto.</p>' : ''}
+                    <fieldset><legend class="enc-label mb-2">Motivo</legend>
+                        <div class="flex flex-wrap gap-2">${[...VOID_REASONS, 'Otro'].map(reason => `<label class="cursor-pointer">
+                            <input type="radio" name="reason" value="${escapeHtml(reason)}" class="peer sr-only" required>
+                            <span class="block rounded-full border border-[#EDE1E7] px-3 py-1.5 text-sm peer-checked:bg-[#2A2330] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#B76E88]">${escapeHtml(reason)}</span></label>`).join('')}</div>
+                        <input name="other" class="hidden mt-2" maxlength="300" placeholder="Escribe el motivo" aria-label="Otro motivo">
+                    </fieldset>
+                    <ul class="text-sm space-y-1 text-[#665861]">
+                        <li>Se quita de los totales y de Contabilidad.</li>
+                        ${Number(payment.processor_fee) ? `<li>Su comisión de ${escapeHtml(formatAmount(payment.processor_fee))} también se anula.</li>` : ''}
+                        ${retail.length ? `<li>Vuelven al stock: ${retail.map(line => `${escapeHtml(line.name)} ×${Number(line.quantity)}`).join(', ')}.</li>` : ''}
+                        ${PAY_CARD_METHODS.includes(payment.method) ? '<li>El dinero no se devuelve solo: haz el reembolso en Chase QuickAccept.</li>' : ''}
+                    </ul>
+                    ${supplies ? '<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="supplies" class="mt-1"> Los insumos del tratamiento (unidades, jeringas) no se aplicaron: devolverlos al stock</label>' : ''}
+                    <div class="flex justify-end gap-2">
+                        <button value="cancel" formnovalidate class="rounded-full border border-[#EDE1E7] px-4 py-2 text-sm">Cancelar</button>
+                        <button value="ok" class="rounded-full bg-red-700 text-white px-5 py-2 text-sm font-semibold">Anular cobro</button>
+                    </div></form>`;
+                const form = dialog.querySelector('form');
+                const other = form.elements.other;
+                form.addEventListener('change', () => {
+                    other.classList.toggle('hidden', form.elements.reason.value !== 'Otro');
+                    other.required = form.elements.reason.value === 'Otro';
+                });
+                dialog.addEventListener('close', () => {
+                    const reason = form.elements.reason.value === 'Otro' ? other.value.trim() : form.elements.reason.value;
+                    resolve(dialog.returnValue === 'ok' && reason ? { reason, supplies: !!form.elements.supplies?.checked } : null);
+                    dialog.remove();
+                }, { once: true });
+                document.body.append(dialog);
+                dialog.showModal();
+            });
+        }
+
         async function voidPayment(id, grouped = false) {
-            const scope = grouped ? 'Se anulará el importe de este encuentro del cobro conjunto. ' : '';
-            if (!confirm('¿Anular este cobro? ' + scope + 'Se quitará de los totales del panel. Si corresponde, gestiona el reembolso con el medio de pago original.')) return;
-            const { data: { user } } = await _supabase.auth.getUser();
-            const now = new Date().toISOString();
-            const { error } = await _supabase.from('payments').update({ voided_at: now, voided_by: user?.id || null }).eq('id', id).is('voided_at', null).select('id').maybeSingle();
+            const { data: payment, error: loadError } = await _supabase.from('payments').select('*').eq('id', id).is('voided_at', null).maybeSingle();
+            if (loadError || !payment) { alert(loadError ? 'No se pudo abrir el cobro: ' + loadError.message : 'El cobro ya estaba anulado.'); await refreshPayIncomeIfOpen(); return; }
+            const answer = await askVoidReason(payment, grouped);
+            if (!answer) return;
+            const { error } = await _supabase.rpc('void_payment', { p_id: id, p_reason: answer.reason, p_restore_supplies: answer.supplies });
             if (error) { alert('No se pudo anular: ' + error.message); return; }
-            // Its card-fee expense stops counting too.
-            const { error: feeError } = await _supabase.from('acct_expenses').update({ deleted_at: now }).eq('payment_id', id).is('deleted_at', null);
-            if (feeError) alert('El pago se anuló, pero no su comisión de tarjeta (' + feeError.message + '). Bórrala a mano en Contabilidad → Gastos.');
+            if ((payment.product_lines || []).some(line => line.product_id) || answer.supplies) loadPayProducts();
             await Promise.all([refreshPayIncomeIfOpen(), loadFriendCoupons(), window.Acc?.refreshIfOpen()]);
             if (payPatient) {
                 const patientId = payPatient.id;
