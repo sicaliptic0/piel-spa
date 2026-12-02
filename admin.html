@@ -526,6 +526,14 @@
                                 <option value="check">Cheque</option>
                                 <option value="other">Otro</option>
                             </select>
+                            <div id="pay-processor-channel-field" class="hidden mt-2">
+                                <label for="pay-processor-channel" class="text-sm">Cómo se procesó en Chase</label>
+                                <select id="pay-processor-channel" onchange="renderPayTotals()">
+                                    <option value="in_person">En persona · acercar, insertar o deslizar</option>
+                                    <option value="online">Pedido en línea</option>
+                                    <option value="manual">Entrada manual, enlace de pago o terminal virtual</option>
+                                </select>
+                            </div>
                             <label class="mt-2 flex items-center gap-2 text-xs cursor-pointer select-none">
                                 <input type="checkbox" id="pay-servtax-on" class="accent-[#B76E88]" checked onchange="renderPayTotals()">
                                 <span id="pay-servtax-label">Cobrar impuesto de servicios</span>
@@ -534,6 +542,7 @@
                                 <input type="checkbox" id="pay-surcharge-on" class="accent-[#B76E88]" onchange="renderPayTotals()">
                                 <span id="pay-surcharge-opt-label">Cobrar recargo de tarjeta</span>
                             </label>
+                            <p id="pay-surcharge-explanation" class="hidden mt-1 text-xs opacity-70">El recargo se calcula sobre el subtotal más impuestos, antes de la propina. Chase descuenta su comisión por separado.</p>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="text-sm">Propina<select id="pay-tip-mode" onchange="renderPayTotals()">
@@ -547,6 +556,10 @@
                             <h4 class="font-semibold text-sm mb-2">Desglose del cobro</h4>
                             <dl id="pay-live-receipt" class="space-y-1 text-sm"></dl>
                         </section>
+                        <div id="pay-processor-details" class="hidden rounded-lg border border-[#EDE1E7] p-3 text-xs">
+                            <p class="font-semibold">Comisión de Chase descontada al negocio</p>
+                            <p id="pay-fee-note" class="mt-1"></p>
+                        </div>
                         <div class="flex items-baseline justify-between gap-3 border-t-2 border-[#2A2330] pt-3">
                             <span class="text-2xl italic" style="font-family: 'Cormorant Garamond', serif;">Total</span>
                             <span id="pay-total" class="text-5xl md:text-6xl font-bold text-[#B76E88]">$0.00</span>
@@ -568,10 +581,6 @@
                             <div id="pay-line-courtesies" class="space-y-2"></div>
                             <button type="button" onclick="openPayRates()" class="mt-2 underline opacity-70 hover:opacity-100">Tasas de impuesto, recargo y comisión</button>
                         </div>
-                        <details id="pay-processor-details" class="hidden text-xs text-[#665861]">
-                            <summary class="cursor-pointer">Comisión y neto del procesador · uso interno</summary>
-                            <p id="pay-fee-note" class="mt-1"></p>
-                        </details>
                     </div>
                 </div>
 
@@ -4255,6 +4264,12 @@
         // method; products carry sales tax; the surcharge is only for credit cards (NY rule).
         let payRates = { tax_services: 0.045, tax_products: 0.08875, services_taxed: true, surcharge_credit: 0.026, fee_pct: 0.026, fee_fixed: 0.10, processor: 'Chase QuickAccept' };
         const PAY_CARD_METHODS = ['debit', 'credit'];
+        const CHASE_CHANNELS = { in_person: 'En persona', online: 'Pedido en línea', manual: 'Entrada manual, enlace o terminal virtual' };
+        function chaseFeeRate(channel, rates) {
+            if (channel === 'online') return { percent: 0.029, fixed: 0.25 };
+            if (channel === 'manual') return { percent: 0.035, fixed: 0.10 };
+            return { percent: Number(rates.fee_pct), fixed: Number(rates.fee_fixed) };
+        }
         const payDrafts = [];
         const payDraftSections = ['pay-encounter-fields', 'pay-service-fields', 'pay-products-fields', 'pay-amount-field', 'pay-unit-breakdown', 'pay-extras'];
         let payDraftTemplates, activePayDraft = null;
@@ -4950,9 +4965,12 @@
             const validTip = !tipMode || (tipInput.validity.valid && Number.isFinite(value) && value >= 0 && (tipMode !== 'percent' || value <= 100));
             const tip = !tipMode || !validTip ? 0 : tipMode === 'percent' ? roundTo(groupSubtotal * value / 100, 2) : value;
             const total = roundTo(groupSubtotal + groupTax + surcharge + tip, 2);
-            const fee = isCard && total ? roundTo(total * Number(payRates.fee_pct) + Number(payRates.fee_fixed), 2) : 0;
+            const channel = isCard ? document.getElementById('pay-processor-channel').value : null;
+            const feeRate = channel ? chaseFeeRate(channel, payRates) : null;
+            const feeVariable = feeRate && total ? roundTo(total * feeRate.percent, 2) : 0;
+            const fee = feeRate && total ? roundTo(feeVariable + feeRate.fixed, 2) : 0;
             const groupDiscount = roundTo(included.reduce((sum, row) => sum + row.discount, 0), 2);
-            return { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee };
+            return { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee, channel, feeRate, feeVariable };
         }
 
         function renderPayReceipt(figures) {
@@ -4971,8 +4989,8 @@
                 + (figures.groupDiscount ? row('Descuentos', -figures.groupDiscount) : '')
                 + row('Subtotal después de descuentos', figures.groupSubtotal)
                 + (document.getElementById('pay-guest').checked ? '' : row('Impuesto de servicios', taxes('serviceTax')))
-                + (hasProducts ? row('Impuesto de productos', taxes('productTax')) : '')
-                + (figures.surcharge ? row('Recargo de tarjeta', figures.surcharge) : '')
+                + (hasProducts ? row(`Impuesto de productos (${payPct(payRates.tax_products).replace('.', ',')})`, taxes('productTax')) : '')
+                + (figures.surcharge ? row(`Recargo al cliente (${payPct(figures.surchargeRate)})`, figures.surcharge) : '')
                 + (figures.tip ? row('Propina', figures.tip) : '');
         }
 
@@ -5036,17 +5054,21 @@
             document.getElementById('pay-tip-note').classList.toggle('hidden', f.tipMode !== 'percent');
             document.getElementById('pay-tip-label').textContent = f.tipMode === 'percent' ? 'Propina (%)' : 'Propina ($)';
             document.getElementById('pay-surcharge-opt').classList.toggle('hidden', !f.isCard);
+            document.getElementById('pay-surcharge-explanation').classList.toggle('hidden', !f.isCard);
             document.getElementById('pay-surcharge-opt-label').innerText = f.method === 'debit'
                 ? `Cobrar recargo de tarjeta (${payPct(payRates.surcharge_credit)}). Ojo: Visa y Mastercard no lo permiten en débito.`
                 : `Cobrar recargo de tarjeta (${payPct(payRates.surcharge_credit)})`;
             document.getElementById('pay-servtax-label').innerText = `Cobrar impuesto de servicios (${payPct(payRates.tax_services)})`;
             renderPayReceipt(f);
             document.getElementById('pay-total').innerText = formatAmount(f.total);
-            const fixedFee = Number(payRates.fee_fixed);
-            document.getElementById('pay-processor-details').classList.toggle('hidden', !f.fee && f.method !== 'cherry');
-            document.getElementById('pay-fee-note').innerText = f.fee
-                ? `Comisión estimada de ${payRates.processor}: ${formatAmount(f.fee)} (${formatAmount(roundTo(f.fee - fixedFee, 2))} variable + ${formatAmount(fixedFee)} fija). Neto estimado: ${formatAmount(roundTo(f.total - f.fee, 2))}.`
-                : (f.method === 'cherry' ? 'Cherry deposita menos su comisión: regístrala en Contabilidad cuando llegue.' : '');
+            document.getElementById('pay-processor-channel-field').classList.toggle('hidden', !f.isCard);
+            document.getElementById('pay-processor-details').classList.toggle('hidden', !f.isCard);
+            if (f.feeRate) {
+                const formula = `${payPct(f.feeRate.percent)} del total con tarjeta + ${formatAmount(f.feeRate.fixed)} por transacción.`;
+                document.getElementById('pay-fee-note').textContent = f.total
+                    ? `${formula} ${formatAmount(f.feeVariable)} + ${formatAmount(f.feeRate.fixed)} = ${formatAmount(f.fee)} de comisión estimada. Depósito estimado: ${formatAmount(roundTo(f.total - f.fee, 2))}.`
+                    : formula;
+            }
         }
 
         // QuickAccept has no API: charge in the Chase app, then confirm here.
@@ -5149,6 +5171,7 @@
             document.getElementById('pay-tip-mode').value = '';
             document.getElementById('pay-tip-value').value = '';
             document.getElementById('pay-method').value = 'cash';
+            document.getElementById('pay-processor-channel').value = 'in_person';
             document.getElementById('pay-date').value = clinicDateIso(0);
             document.getElementById('pay-extras').classList.add('hidden');
             document.getElementById('pay-surcharge-on').checked = false;
@@ -5331,7 +5354,9 @@
                     const subtotal = roundTo(row.amount - row.discount + row.product_amount + row.tax, 2);
                     const surcharge = roundTo(subtotal * figures.surchargeRate, 2);
                     const tip_amount = index === 0 ? figures.tip : 0;
-                    return { ...row, surcharge, tip_amount, total: roundTo(subtotal + surcharge + tip_amount, 2) };
+                    return { ...row, surcharge, tip_amount, total: roundTo(subtotal + surcharge + tip_amount, 2),
+                        processor_channel: figures.channel, processor_rate: figures.feeRate?.percent ?? null,
+                        processor_fixed_charge: figures.feeRate?.fixed ?? null };
                 });
                 const { error } = await _supabase.rpc('register_checkout', {
                     p_checkout: groupId, p_lines: lines, p_paid_on: paidOn, p_method: figures.method, p_ledger: ledger,
@@ -5596,6 +5621,8 @@
             }).join('');
             const fee = sum('fee');
             const missingFee = payments.some(row => PAY_CARD_METHODS.includes(row.method) || row.method === 'cherry') && !fee;
+            const pricing = payments[0];
+            const feeFormula = pricing.processor_channel ? `${CHASE_CHANNELS[pricing.processor_channel]} · ${payPct(pricing.processor_rate)} del total con tarjeta + ${formatAmount(pricing.processor_fixed_charge)} por transacción` : '';
             const dialog = document.createElement('dialog');
             dialog.id = 'pay-details-dialog';
             dialog.setAttribute('aria-labelledby', 'pay-details-title');
@@ -5608,6 +5635,7 @@
                 <dl class="mt-4 border-t-2 border-[#2A2330] pt-3 space-y-2 text-sm">
                     ${line('Total pagado por el cliente', sum('total'), 'font-bold text-base')}
                     ${line(missingFee ? 'Comisión del procesador sin registrar' : 'Comisión estimada del procesador', missingFee ? null : -fee)}
+                    ${feeFormula ? `<p class="text-xs opacity-70">${escapeHtml(feeFormula)}</p>` : ''}
                     ${line('Neto estimado a recibir', missingFee ? null : roundTo(sum('total') - fee, 2), 'font-semibold')}
                 </dl>`;
             dialog.querySelector('button').onclick = () => dialog.close();
