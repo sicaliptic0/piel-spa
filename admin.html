@@ -429,23 +429,35 @@
                     <form method="dialog" class="p-5 sm:p-7 space-y-4">
                         <div class="flex items-start justify-between gap-3">
                             <div>
-                                <h2 id="pay-estimate-title" class="text-xl font-semibold">Estimación del tratamiento</h2>
+                                <h2 id="pay-estimate-title" class="text-xl font-semibold">Calculadora de cobros</h2>
                                 <p class="mt-1 text-sm text-[#665861]">Calcula el total sin registrar un cobro.</p>
                             </div>
                             <button type="submit" class="rounded-full border border-[#EDE1E7] px-3 py-1 text-sm">Cerrar</button>
                         </div>
                         <p id="pay-estimate-status" class="text-sm text-[#665861]" aria-live="polite"></p>
-                        <label class="block text-sm font-semibold">Servicio<select id="pay-estimate-service" autofocus></select></label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="text-sm font-semibold"><span id="pay-estimate-unit-label">Cantidad</span><input id="pay-estimate-qty" type="number" min="1" max="100000" step="1" value="1"></label>
-                            <label class="text-sm font-semibold">Tarifa por unidad<select id="pay-estimate-mode"></select></label>
+                        <div id="pay-estimate-lines" class="space-y-2"></div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="pay-estimate-add-service" class="rounded-full border px-3 py-1 text-sm">+ Servicio</button>
+                            <button type="button" id="pay-estimate-add-product" class="rounded-full border px-3 py-1 text-sm">+ Producto</button>
                         </div>
-                        <label id="pay-estimate-custom-wrap" class="hidden text-sm font-semibold">Precio manual por unidad (USD)<input id="pay-estimate-custom" type="text" inputmode="decimal"></label>
-                        <label id="pay-estimate-tax-wrap" class="flex items-center gap-2 text-sm"><input id="pay-estimate-tax" type="checkbox" checked> Incluir impuesto de servicios</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="text-sm">Descuento adicional (%)<input id="pay-estimate-discount-pct" type="number" min="0" max="100" step="0.01" value="0"></label>
+                            <label class="text-sm">Método de pago<select id="pay-estimate-method"></select></label>
+                            <label id="pay-estimate-channel-wrap" class="text-sm hidden">Canal de tarjeta<select id="pay-estimate-channel"></select></label>
+                            <label id="pay-estimate-fee-wrap" class="hidden items-center gap-2 text-sm"><input id="pay-estimate-fee" type="checkbox" checked> Estimar comisión del procesador</label>
+                        </div>
+                        <div class="flex flex-wrap gap-4 text-sm">
+                            <label class="flex items-center gap-2"><input id="pay-estimate-service-tax" type="checkbox" checked> Impuesto de servicios</label>
+                            <label class="flex items-center gap-2"><input id="pay-estimate-product-tax" type="checkbox" checked> Sales tax de productos</label>
+                            <label id="pay-estimate-surcharge-wrap" class="hidden items-center gap-2"><input id="pay-estimate-surcharge" type="checkbox"> Recargo al cliente</label>
+                        </div>
                         <dl id="pay-estimate-breakdown" class="hidden rounded-xl bg-[#FDF7FA] p-4 space-y-2 text-sm" aria-live="polite">
                             <div class="flex justify-between gap-4"><dt>Subtotal</dt><dd id="pay-estimate-base"></dd></div>
                             <div id="pay-estimate-discount-row" class="flex justify-between gap-4"><dt>Descuento</dt><dd id="pay-estimate-discount"></dd></div>
                             <div id="pay-estimate-tax-row" class="flex justify-between gap-4"><dt>Impuesto estimado</dt><dd id="pay-estimate-tax-total"></dd></div>
+                            <div class="flex justify-between gap-4"><dt>Recargo al cliente</dt><dd id="pay-estimate-surcharge-total"></dd></div>
+                            <div class="flex justify-between gap-4"><dt>Comisión estimada</dt><dd id="pay-estimate-fee-total"></dd></div>
+                            <div class="flex justify-between gap-4"><dt>Neto tras comisión e impuestos</dt><dd id="pay-estimate-net"></dd></div>
                             <div class="flex justify-between items-baseline gap-4 border-t border-[#EDE1E7] pt-2"><dt class="font-semibold">Total estimado</dt><dd id="pay-estimate-total" class="text-2xl font-bold"></dd></div>
                         </dl>
                     </form>
@@ -453,7 +465,12 @@
                 <!-- Checkout: left the visit, right what the patient sees -->
                 <div class="bg-white border border-[#EDE1E7] rounded-2xl shadow-sm grid grid-cols-1 md:grid-cols-2">
                     <div class="p-5 md:p-8 space-y-5 border-b md:border-b-0 md:border-r border-[#EDE1E7]">
-                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="pay-guest" onchange="setPayGuestMode()"> Venta de producto a comprador sin cuenta</label>
+                        <div class="rounded-xl border border-[#EDE1E7] p-3 space-y-1">
+                            <p class="enc-label">¿A quién le cobras?</p>
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="pay-guest" onchange="setPayGuestMode()"> Comprador sin cuenta</label>
+                            <p class="text-xs opacity-70">Para ventas de productos a un paciente, busca su nombre. Puedes cobrar con o sin encuentro.</p>
+                            <p id="pay-guest-draft-note" class="hidden text-xs opacity-70">Quita los pacientes seleccionados para pasar a comprador sin cuenta.</p>
+                        </div>
                         <div id="pay-guest-fields" class="hidden space-y-2">
                             <div class="grid grid-cols-2 gap-2">
                                 <label class="text-sm">Nombre<input id="pay-buyer-first" autocomplete="off" maxlength="100"></label>
@@ -470,7 +487,7 @@
                         <div id="pay-today-pending" class="hidden"></div>
                         <p id="pay-active-patient" class="hidden text-sm font-semibold"></p>
                         <div id="pay-encounter-fields">
-                            <label for="pay-encounter" class="enc-label mb-1 block">Encuentro</label>
+                            <label for="pay-encounter" class="enc-label mb-1 block">Encuentro (opcional)</label>
                             <select id="pay-encounter" onchange="onPayEncounterChange()" disabled><option value="">Primero elige un paciente</option></select>
                             <p id="pay-encounter-note" class="text-xs mt-2 min-h-[1rem]"></p>
                             <button type="button" id="pay-add-encounter" onclick="addPayPatientDraft(payPatient.id, true)" class="text-sm text-[#9B4565] underline" disabled>+ Seleccionar otro encuentro de este paciente</button>
@@ -517,7 +534,7 @@
                     </div>
                     <div class="relative p-5 md:p-8 flex flex-col gap-4 bg-[#FDFBFC] rounded-b-2xl md:rounded-b-none md:rounded-r-2xl">
                         <div id="pay-amount-field">
-                            <label for="pay-amount" class="enc-label block">Monto</label>
+                            <label for="pay-amount" class="enc-label block">Monto de servicios</label>
                             <div class="flex items-center gap-1">
                                 <span class="text-4xl font-semibold opacity-50">$</span>
                                 <input type="text" id="pay-amount" inputmode="decimal" placeholder="0.00" oninput="renderPayTotals()" style="font-size: 2.75rem; line-height: 1.1; font-weight: 600; padding: 4px 8px; background: transparent;">
@@ -2813,7 +2830,7 @@
             'recommendations-view': ['Recomendaciones', 'Textos de cuidados que se envían al paciente desde su historia.'],
             'messages-view': ['Mensajes', 'WhatsApp de la clínica. Los chats sin leer salen resaltados en verde.'],
             'schedule-view': ['Horarios', 'Días y horas en que se puede agendar en cada clínica.'],
-            'payments-view': ['Cobros e ingresos', 'Selecciona pacientes y sus encuentros para registrar un cobro. Consulta los cobros y aportes del mes en la tabla.'],
+            'payments-view': ['Cobros e ingresos', 'Cobra productos o servicios a un paciente, con o sin encuentro. También puedes vender productos a un comprador sin cuenta.'],
             'products-view': ['Productos y servicios', 'Catálogo de venta, precios de servicios, stock y vencimientos.'],
             'accounting-view': ['Contabilidad', 'Gastos, aportes de los socios, estado de cuenta mensual y reportes para la contadora.'],
         };
@@ -4476,95 +4493,133 @@
                 .eq('active', true).in('status', ['available', 'assessment']).order('sort_order').order('name');
         }
 
-        // A quote has its own controls and never enters the payment form or saves a record.
         const estimateDialog = document.getElementById('pay-estimate');
-        let estimateServices = [], estimateRequest = 0;
+        const estimateField = name => document.getElementById('pay-estimate-' + name);
+        let estimateServices = [], estimateProducts = [], estimateRequest = 0;
 
         async function openPayEstimate() {
             const request = ++estimateRequest;
-            estimateServices = [];
-            const select = document.getElementById('pay-estimate-service');
-            select.replaceChildren(new Option('Elige un servicio…', ''));
-            document.getElementById('pay-estimate-qty').value = '1';
-            document.getElementById('pay-estimate-tax').checked = true;
-            updatePayEstimateOptions();
-            document.getElementById('pay-estimate-status').textContent = 'Cargando tarifas…';
+            estimateField('lines').replaceChildren();
+            estimateField('discount-pct').value = '0';
+            estimateField('method').replaceChildren(...Object.entries(PAY_METHODS).map(([key, label]) => new Option(label, key)));
+            estimateField('channel').replaceChildren(...Object.entries(CHASE_CHANNELS).map(([key, label]) => new Option(label, key)));
+            for (const key of ['service-tax', 'product-tax', 'fee']) estimateField(key).checked = true;
+            estimateField('surcharge').checked = false;
+            estimateField('status').textContent = 'Cargando tarifas…';
+            estimateField('breakdown').classList.add('hidden');
+            estimateField('add-service').disabled = estimateField('add-product').disabled = true;
             estimateDialog.showModal();
-            const { data, error } = await fetchSelectableServices();
+            const [services, products] = await Promise.all([fetchSelectableServices(), fetchPayProducts(), loadPayRates()]);
             if (request !== estimateRequest || !estimateDialog.open) return;
-            if (error) {
-                document.getElementById('pay-estimate-status').textContent = 'No se pudo cargar el catálogo. Cierra y vuelve a abrir la calculadora.';
-                return;
-            }
-            estimateServices = data || [];
-            const groups = new Map();
-            for (const service of estimateServices) {
-                const category = service.category || 'Otros';
-                if (!groups.has(category)) {
-                    const group = document.createElement('optgroup');
-                    group.label = category;
-                    groups.set(category, group);
-                }
-                groups.get(category).appendChild(new Option(service.name, service.code));
-            }
-            select.append(...groups.values());
-            document.getElementById('pay-estimate-status').textContent = estimateServices.length ? '' : 'No hay servicios disponibles para calcular.';
-        }
-
-        function estimateSelectedService() {
-            return estimateServices.find(service => service.code === document.getElementById('pay-estimate-service').value);
-        }
-
-        function updatePayEstimateOptions() {
-            const service = estimateSelectedService();
-            const mode = document.getElementById('pay-estimate-mode');
-            mode.replaceChildren();
-            if (service) {
-                const regular = service.unit_price ?? service.sale_price;
-                if (regular != null) mode.add(new Option(`Precio regular · ${formatAmount(regular)}`, 'regular'));
-                if (service.promo_price != null && regular != null && Number(service.promo_price) < Number(regular)) {
-                    mode.add(new Option(`Promoción · ${formatAmount(service.promo_price)}`, 'promo'));
-                }
-                mode.add(new Option('Precio manual', 'manual'));
-            }
-            mode.disabled = !service;
-            document.getElementById('pay-estimate-custom').value = '';
-            document.getElementById('pay-estimate-unit-label').textContent = service?.unit ? `Cantidad · ${service.unit}` : 'Cantidad';
+            estimateServices = services.data || [];
+            estimateProducts = products.data || [];
+            estimateField('add-service').disabled = estimateField('add-product').disabled = false;
+            estimateField('status').textContent = services.error || products.error
+                ? 'Parte del catálogo no cargó. Puedes ingresar un precio manual.' : '';
             renderPayEstimate();
         }
 
-        function renderPayEstimate() {
-            const service = estimateSelectedService();
-            const mode = document.getElementById('pay-estimate-mode').value;
-            const manual = document.getElementById('pay-estimate-custom');
-            document.getElementById('pay-estimate-custom-wrap').classList.toggle('hidden', mode !== 'manual');
-            document.getElementById('pay-estimate-tax-wrap').classList.toggle('hidden', !payRates.services_taxed || !(Number(payRates.tax_services) > 0));
-            const regular = service?.unit_price ?? service?.sale_price;
-            const unitPrice = mode === 'promo' ? service?.promo_price : mode === 'manual' ? parseAmount(manual.value) : regular;
-            const quantity = Number(document.getElementById('pay-estimate-qty').value);
-            const figures = service && unitPrice != null
-                ? encounterPricedFigures(service, quantity, { unit_price: Number(unitPrice), regular_unit_price: Number(mode === 'promo' ? regular : unitPrice) })
-                : null;
-            document.getElementById('pay-estimate-breakdown').classList.toggle('hidden', !figures);
-            if (!figures) return;
-            const net = roundTo(figures.amount - figures.discount, 2);
-            const tax = payRates.services_taxed && document.getElementById('pay-estimate-tax').checked
-                ? roundTo(net * Number(payRates.tax_services), 2) : 0;
-            document.getElementById('pay-estimate-base').textContent = formatAmount(figures.amount);
-            document.getElementById('pay-estimate-discount-row').classList.toggle('hidden', !figures.discount);
-            document.getElementById('pay-estimate-discount').textContent = '−' + formatAmount(figures.discount);
-            document.getElementById('pay-estimate-tax-row').classList.toggle('hidden', !tax);
-            document.getElementById('pay-estimate-tax-total').textContent = formatAmount(tax);
-            document.getElementById('pay-estimate-total').textContent = formatAmount(roundTo(net + tax, 2));
+        function addEstimateLine(kind) {
+            const product = kind === 'product';
+            const catalog = product ? estimateProducts : estimateServices;
+            const line = document.createElement('div');
+            line.dataset.kind = kind;
+            line.className = 'rounded-lg border border-[#EDE1E7] p-3 space-y-2';
+            line.innerHTML = `<div class="flex gap-2"><select data-item aria-label="${product ? 'Producto' : 'Servicio'}"></select>
+                <button type="button" data-remove class="text-sm">Quitar</button></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-xs">Cantidad<input data-quantity type="number" min="1" max="100000" step="1" value="1"></label>
+                    <label class="text-xs">Tarifa<select data-mode></select></label>
+                </div>
+                <label class="text-xs hidden" data-manual-wrap>Precio manual por unidad<input data-manual inputmode="decimal"></label>
+                <label class="text-xs ${product ? 'flex items-center gap-2' : 'hidden'}"><input data-tax type="checkbox" checked> Producto gravado</label>`;
+            const item = line.querySelector('[data-item]');
+            const mode = line.querySelector('[data-mode]');
+            item.append(new Option(product ? 'Elige un producto' : 'Elige un servicio', ''),
+                ...catalog.map((entry, index) => new Option(
+                    product ? [entry.brand, entry.name, entry.size, entry.location === 'divine_bliss' ? 'Divine Bliss NJ' : entry.location === 'piel_spa' ? 'Manhattan' : 'Sin asignar'].filter(Boolean).join(' · ') : entry.name, String(index))),
+                new Option(product ? 'Otro producto' : 'Otro servicio', 'manual'));
+            item.onchange = () => {
+                const entry = item.value === '' ? null : catalog[item.value];
+                const regular = product ? entry?.sale_price ?? entry?.suggested_price : entry?.unit_price ?? entry?.sale_price;
+                const promo = entry?.promo_price;
+                mode.replaceChildren();
+                if (regular != null) mode.add(new Option('Regular · ' + formatAmount(regular), 'regular'));
+                if (promo != null && (regular == null || Number(promo) < Number(regular))) mode.add(new Option('Oferta · ' + formatAmount(promo), 'promo'));
+                mode.add(new Option('Precio manual', 'manual'));
+                mode.disabled = !item.value;
+                line.querySelector('[data-manual]').value = '';
+                line.querySelector('[data-tax]').checked = entry?.sales_taxable !== false;
+                renderPayEstimate();
+            };
+            line.querySelector('[data-remove]').onclick = () => { line.remove(); renderPayEstimate(); };
+            estimateField('lines').append(line);
+            item.onchange();
+            item.focus();
         }
 
-        document.getElementById('pay-estimate-open').onclick = openPayEstimate;
-        document.getElementById('pay-estimate-service').onchange = updatePayEstimateOptions;
-        for (const id of ['pay-estimate-qty', 'pay-estimate-mode', 'pay-estimate-custom', 'pay-estimate-tax']) {
-            document.getElementById(id).addEventListener('input', renderPayEstimate);
+        function estimateLineFigures(line) {
+            const product = line.dataset.kind === 'product';
+            const item = line.querySelector('[data-item]').value;
+            const mode = line.querySelector('[data-mode]').value;
+            line.querySelector('[data-manual-wrap]').classList.toggle('hidden', !item || mode !== 'manual');
+            const quantity = line.querySelector('[data-quantity]').valueAsNumber;
+            if (!item || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) return null;
+            const entry = (product ? estimateProducts : estimateServices)[item];
+            const regular = product ? entry?.sale_price ?? entry?.suggested_price : entry?.unit_price ?? entry?.sale_price;
+            const price = mode === 'manual' ? parseAmount(line.querySelector('[data-manual]').value)
+                : mode === 'promo' ? entry?.promo_price : regular;
+            if (price == null || !Number.isFinite(Number(price)) || Number(price) < 0 || Number(price) * quantity > 99999999.99) return null;
+            const base = Number(mode === 'promo' ? regular ?? price : price);
+            const figures = !product && entry
+                ? encounterPricedFigures(entry, quantity, { unit_price: Number(price), regular_unit_price: base })
+                : { amount: roundTo(base * quantity, 2), discount: roundTo((base - Number(price)) * quantity, 2) };
+            if (!figures) return null;
+            const rate = product
+                ? (estimateField('product-tax').checked && line.querySelector('[data-tax]').checked ? Number(payRates.tax_products) : 0)
+                : (estimateField('service-tax').checked ? Number(payRates.tax_services) : 0);
+            return { ...figures, rate };
         }
+
+        function renderPayEstimate() {
+            const method = estimateField('method').value;
+            const card = PAY_CARD_METHODS.includes(method);
+            estimateField('channel-wrap').classList.toggle('hidden', !card);
+            estimateField('fee-wrap').classList.toggle('hidden', !card);
+            estimateField('fee-wrap').classList.toggle('flex', card);
+            estimateField('surcharge-wrap').classList.toggle('hidden', method !== 'credit');
+            estimateField('surcharge-wrap').classList.toggle('flex', method === 'credit');
+            const lines = [...estimateField('lines').children].map(estimateLineFigures);
+            const discountInput = estimateField('discount-pct');
+            const pct = discountInput.valueAsNumber || 0;
+            const valid = lines.length && lines.every(Boolean) && discountInput.validity.valid;
+            estimateField('breakdown').classList.toggle('hidden', !valid);
+            if (!valid) return;
+            let subtotal = 0, discount = 0, tax = 0;
+            for (const line of lines) {
+                const afterOffer = roundTo(line.amount - line.discount, 2);
+                const additional = roundTo(afterOffer * pct / 100, 2);
+                subtotal += line.amount;
+                discount += line.discount + additional;
+                tax += roundTo((afterOffer - additional) * line.rate, 2);
+            }
+            const beforeFee = roundTo(subtotal - discount + tax, 2);
+            const surcharge = method === 'credit' && estimateField('surcharge').checked
+                ? roundTo(beforeFee * Number(payRates.surcharge_credit), 2) : 0;
+            const total = roundTo(beforeFee + surcharge, 2);
+            const feeRate = card && estimateField('fee').checked ? chaseFeeRate(estimateField('channel').value, payRates) : null;
+            const fee = feeRate && total > 0 ? roundTo(total * feeRate.percent + feeRate.fixed, 2) : 0;
+            const values = { base: subtotal, discount: -discount, 'tax-total': tax, 'surcharge-total': surcharge,
+                'fee-total': fee, net: roundTo(total - fee - tax, 2), total };
+            for (const [key, value] of Object.entries(values)) estimateField(key).textContent = formatAmount(value);
+        }
+
+        estimateField('open').onclick = openPayEstimate;
+        estimateField('add-service').onclick = () => addEstimateLine('service');
+        estimateField('add-product').onclick = () => addEstimateLine('product');
+        estimateDialog.addEventListener('input', renderPayEstimate);
+        estimateDialog.addEventListener('change', renderPayEstimate);
         estimateDialog.querySelector('form').addEventListener('submit', event => {
-            // Pressing Enter in a numeric field should keep the estimate open.
             if (!event.submitter || document.activeElement !== event.submitter) event.preventDefault();
         });
 
@@ -4768,9 +4823,13 @@
 
         // Products for sale: the skincare catalog's "in stock" items (Contabilidad → Productos).
         let payProducts = [];
-        async function loadPayProducts() {
-            const { data, error } = await _supabase.from('sale_products').select('id, name, brand, size, sale_price, suggested_price, promo_price, sales_taxable, stock_qty, expires_on, location')
+        function fetchPayProducts() {
+            return _supabase.from('sale_products').select('id, name, brand, size, sale_price, suggested_price, promo_price, sales_taxable, stock_qty, expires_on, location')
                 .eq('active', true).order('brand').order('name');
+        }
+
+        async function loadPayProducts() {
+            const { data, error } = await fetchPayProducts();
             if (error) return;
             payProducts = data || [];
             document.querySelectorAll('#pay-product-lines [data-product-select]').forEach(fillPayProductOptions);
@@ -4921,7 +4980,7 @@
             }).join('');
             const heading = document.getElementById('pay-active-patient');
             heading.classList.toggle('hidden', !activePayDraft);
-            heading.textContent = activePayDraft ? 'Encuentro y servicios de ' + payPatientLabel(activePayDraft.patient) : '';
+            heading.textContent = activePayDraft ? 'Cobro de ' + payPatientLabel(activePayDraft.patient) : '';
             renderPayTodayPending();
         }
 
@@ -4945,7 +5004,7 @@
                 return;
             }
             payDraftTemplates ||= payDraftSections.map(id => document.getElementById(id).cloneNode(true));
-            payDrafts.push({ patient, included: true, target });
+            payDrafts.push({ patient, included: true, target, additionalEncounter: another });
             if (payEncountersLoading) renderPayPatientChips();
             else openPayDraft(payDrafts.length - 1);
         }
@@ -5025,7 +5084,8 @@
             if (request !== payEncounterRequest) return;
             payEncountersLoading = false;
             if (error) {
-                select.replaceChildren(new Option('Sin encuentro (monto a mano)', ''));
+                select.replaceChildren(new Option('Sin encuentro · venta o cobro independiente', ''));
+                draft.ready = !draft.target && !draft.additionalEncounter;
                 alert('No se pudieron cargar los encuentros: ' + error.message);
                 return;
             }
@@ -5041,11 +5101,10 @@
                 const parts = [formatVisitDate(n.visit_date), encounterSummaryText(n), formatAmount(n.amount)].filter(Boolean);
                 const label = parts.join(' · ');
                 return `<option value="${n.id}">${escapeHtml(label.length > 90 ? label.slice(0, 90) + '…' : label)}${payPaidEncounters[n.id] ? ' (pagado)' : ''}</option>`;
-            }).join('') + '<option value="">Sin encuentro (monto a mano)</option>';
-            // Starts on the latest visit not paid yet.
+            }).join('') + '<option value="">Sin encuentro · venta o cobro independiente</option>';
             const selected = new Set(payDrafts.filter(other => other !== draft).map(other => other.sections?.[0].querySelector('select').value));
             select.value = draft.target && payEncounters[draft.target] ? draft.target
-                : (encounters || []).find(n => !payPaidEncounters[n.id] && !selected.has(n.id))?.id || '';
+                : draft.additionalEncounter ? (encounters || []).find(n => !payPaidEncounters[n.id] && !selected.has(n.id))?.id || '' : '';
             draft.ready = true;
             onPayEncounterChange();
         }
@@ -5212,7 +5271,7 @@
                 const detail = entry && [entry.date ? formatVisitDate(entry.date) : '', entry.service].filter(Boolean).join(' · ');
                 label.querySelector('input').checked = draft.included;
                 label.querySelector('[data-encounter-patient]').textContent = payPatientLabel(draft.patient);
-                label.querySelector('small').textContent = detail || 'Elige el encuentro y sus servicios';
+                label.querySelector('small').textContent = detail || 'Agrega productos o servicios';
                 label.querySelector('[data-encounter-amount]').textContent = entry ? formatAmount(entry.subtotal) : '—';
             });
             if (payDrafts.length) summary.querySelector('[data-encounter-subtotal]').textContent = formatAmount(f.groupSubtotal);
@@ -5245,6 +5304,7 @@
             renderPayPatientChips();
             document.getElementById('pay-add-encounter').disabled = !payPatient || payEncountersLoading;
             document.getElementById('pay-guest').disabled = !!payDrafts.length;
+            document.getElementById('pay-guest-draft-note').classList.toggle('hidden', !payDrafts.length);
             if (payDrafts.length > 1) document.getElementById('pay-package-mode').disabled = true;
             document.getElementById('pay-tip-field').classList.toggle('hidden', !f.tipMode);
             document.getElementById('pay-tip-note').classList.toggle('hidden', f.tipMode !== 'percent');
@@ -5427,7 +5487,7 @@
             const guest = document.getElementById('pay-guest').checked;
             if (!guest && !payDrafts.length) { alert('Selecciona un paciente.'); return; }
             const selected = guest ? [null] : payDrafts.filter(draft => draft.included);
-            if (!selected.length) { alert('Incluye al menos un encuentro en el cobro.'); return; }
+            if (!selected.length) { alert('Incluye al menos un cargo en el cobro.'); return; }
             const grouped = selected.length > 1;
             const previous = activePayDraft;
             const rows = [];
@@ -11362,6 +11422,6 @@
         }
     </script>
     <script src="admin-contabilidad.js?v=20261215-account-methods-ready"></script>
-    <script src="admin-productos.js?v=20261208-stock-location"></script>
+    <script src="admin-productos.js?v=20261220-inventory-purchases"></script>
 </body>
 </html>

@@ -78,7 +78,7 @@
         const root = $('products-view'); root.classList.add('prod');
         root.innerHTML = `<div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div class="flex gap-2"><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="servicios">Servicios</button></div>
+              <div class="flex flex-wrap gap-2"><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras de productos</button><button class="sub" data-t="insumos">Insumos y kits</button><button class="sub" data-t="servicios">Servicios</button></div>
               <button class="pbtn" id="prod-add" onclick="Prod.add()">+ Producto</button>
             </div>
             <div id="prod-body"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div></div>`;
@@ -96,6 +96,18 @@
         const current = ++request;
         updateTabs();
         $('prod-body').innerHTML = '<p class="text-sm opacity-60 text-center py-8">Cargando…</p>';
+        if (tab === 'compras' || tab === 'insumos') {
+            const use = tab === 'insumos' ? 'professional' : 'retail';
+            const { data, error } = await _supabase.from('inventory_purchase_lines').select('*')
+                .eq('product_use', use).order('name').order('purchased_on');
+            if (current !== request) return;
+            if (error) {
+                $('prod-body').innerHTML = '<p class="text-sm text-red-600 py-8">No se pudo cargar el registro de compras.</p>';
+                return;
+            }
+            renderPurchases(data || []);
+            return;
+        }
         if (tab === 'servicios') {
             const [{ data, error }, products] = await Promise.all([
                 _supabase.from('sale_services').select('*').order('sort_order').order('name').order('code'),
@@ -122,6 +134,30 @@
     function updateTabs() {
         document.querySelectorAll('#products-view .sub').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
         $('prod-add').textContent = tab === 'servicios' ? '+ Servicio' : '+ Producto';
+        $('prod-add').classList.toggle('hidden', tab === 'compras' || tab === 'insumos');
+    }
+
+    function renderPurchases(purchases) {
+        const groups = new Map();
+        for (const purchase of purchases) {
+            const key = purchase.brand.toLowerCase() + ':' + purchase.sku;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(purchase);
+        }
+        const quantity = purchases.reduce((total, row) => total + Number(row.quantity), 0);
+        $('prod-body').innerHTML = `<div class="card p-4 mb-4">
+            <h3 class="font-semibold">${tab === 'insumos' ? 'Insumos y kits profesionales' : 'Compras de productos para venta'}</h3>
+            <p class="text-sm mt-1">${groups.size} referencias · ${quantity} unidades compradas según comprobantes.</p>
+            <p class="text-xs opacity-70 mt-1">Cada caja o kit cuenta como una unidad. Consulta las existencias actuales en el inventario de cada sede.</p>
+        </div><div class="card overflow-x-auto"><table class="t">
+            <thead><tr><th>Producto</th><th>Compradas</th><th>Comprobante y costo unitario</th>${tab === 'compras' ? '<th>Sugerido</th>' : ''}</tr></thead>
+            <tbody>${[...groups.values()].map(lines => {
+                const [item] = lines;
+                const units = lines.reduce((total, row) => total + Number(row.quantity), 0);
+                return `<tr><td><strong>${esc(item.name)}</strong><div class="text-xs opacity-70">${esc([item.brand, item.size, item.sku].filter(Boolean).join(' · '))}</div></td>
+                    <td>${units}</td><td>${lines.map(row => `<div class="text-sm">${esc(row.receipt)} · ${row.quantity} × ${money(row.unit_cost)}</div>`).join('')}</td>
+                    ${tab === 'compras' ? `<td>${money(item.suggested_price)}</td>` : ''}</tr>`;
+            }).join('')}</tbody></table></div>`;
     }
 
     function grupos(list) {
@@ -251,7 +287,7 @@
               <div class="text-right"><p class="font-semibold">${money(precio(p))}</p>${p.promo_price != null ? `<p class="text-[11px]">Oferta: ${offer(p)}</p>` : ''}${p.sale_price == null && p.suggested_price != null ? '<p class="text-[11px] opacity-60">Precio sugerido</p>' : ''}<p class="text-[11px] opacity-60">${p.stock_qty} en stock · ${stockLocation(p.location)}</p></div></div>
               <div class="flex flex-wrap gap-1 mt-1.5">${estado(p)}${p.expires_on ? `<span class="text-[11px] opacity-60">vence ${fdate(p.expires_on)}</span>` : ''}</div></div>`).join('')).join('')}</div>
           ${list.length ? '' : '<p class="text-sm opacity-60 text-center py-8">No hay productos con este filtro.</p>'}
-          <p class="text-[12px] opacity-60 mt-4">Los protectores solares están sin sales tax, como indicaron. Confírmenlo con la contadora: en NY depende de si se venden como medicamento OTC (con "Drug Facts") o como cosmético. El inventario al costo del 31 de diciembre es el que pide la contadora para el costo de ventas.</p>`;
+          <p class="text-[12px] opacity-60 mt-4">En Nueva York, los protectores solares y los cosméticos con SPF pueden tener tratamientos distintos. Revisa el uso principal de cada producto y la jurisdicción de entrega. El inventario al costo del 31 de diciembre es el que pide la contadora para el costo de ventas.</p>`;
         $('prod-q').oninput = e => { q = e.target.value; const pos = e.target.selectionStart; render(); const el = $('prod-q'); el.focus(); el.setSelectionRange(pos, pos); };
         $('prod-location').value = locationFilter;
         $('prod-location').onchange = e => { locationFilter = e.target.value; render(); };
