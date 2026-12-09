@@ -24,7 +24,7 @@
     const fdate = d => d ? d.split('-').reverse().join('/') : '';
     const num = s => { const t = String(s ?? '').replace(/[$,\s]/g, ''); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
     const diasPara = d => d ? Math.round((new Date(d + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000) : null;
-    const precio = p => p.sale_price ?? p.suggested_price;
+    const precio = p => p.promo_price > 0 ? p.promo_price : p.sale_price ?? p.suggested_price;
     const margen = p => { const pv = precio(p), c = p.cost; return pv && c != null ? Math.round((pv - c) / pv * 100) : null; };
     function toast(msg) {
         let t = $('prod-toast');
@@ -79,9 +79,10 @@
         root.innerHTML = `<div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div class="flex flex-wrap gap-2"><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras de productos</button><button class="sub" data-t="insumos">Insumos y kits</button><button class="sub" data-t="servicios">Servicios</button></div>
-              <button class="pbtn" id="prod-add" onclick="Prod.add()">+ Producto</button>
+              <button class="soft" id="prod-quick-edit" type="button">Edición rápida</button><button class="pbtn" id="prod-add" onclick="Prod.add()">+ Producto</button>
             </div>
             <div id="prod-body"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div></div>`;
+        $('prod-quick-edit').onclick = openQuickEdit;
         root.querySelectorAll('.sub').forEach(b => b.onclick = () => { tab = b.dataset.t; return open(); });
         document.body.insertAdjacentHTML('beforeend', DIALOG + SERVICE_DIALOG);
         $('prod-form').addEventListener('submit', guardar);
@@ -133,8 +134,111 @@
 
     function updateTabs() {
         document.querySelectorAll('#products-view .sub').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+        $('prod-quick-edit').classList.toggle('hidden', tab !== 'productos');
         $('prod-add').textContent = tab === 'servicios' ? '+ Servicio' : '+ Producto';
         $('prod-add').classList.toggle('hidden', tab === 'compras' || tab === 'insumos');
+    }
+
+    function pricingUpdate(base, mode, value) {
+        if (!mode) return { promo_percent: null, promo_price: null };
+        const final = mode === 'percent' ? Math.round(Math.round(base * 100) * (10000 - Math.round(value * 100)) / 10000) / 100 : value;
+        if (!(base > 0 && final > 0 && final < base) || (mode === 'percent' && !(value > 0 && value < 100))) {
+            throw new Error('La oferta debe ser mayor que cero y menor que el precio regular.');
+        }
+        return { promo_percent: mode === 'percent' ? value : null, promo_price: final };
+    }
+
+    function openQuickEdit() {
+        const products = rows.filter(p => p.active && (!selectedProducts.size || selectedProducts.has(p.id)));
+        const dialog = document.createElement('dialog');
+        dialog.className = 'prod';
+        dialog.style.width = 'min(1160px, 96vw)';
+        dialog.innerHTML = `<form novalidate class="p-4 space-y-4">
+            <h3 class="font-semibold text-lg">Edición rápida de productos</h3>
+            <p class="text-sm">Edita varias filas y guarda los cambios juntos. La oferta usa el precio PIEL Spa regular o, si está vacío, el sugerido.</p>
+            <label class="block text-sm">Filtrar productos<input type="search" data-filter autocomplete="off"></label>
+            <div class="overflow-auto max-h-[55vh]"><table class="t"><thead><tr>
+                <th>Producto</th><th>Sugerido</th><th>PIEL Spa regular</th><th>Tipo de oferta</th><th>Valor de oferta (% o $)</th><th>Precio final</th><th>Costo</th><th>Stock</th><th>Sales tax</th>
+            </tr></thead><tbody></tbody></table></div>
+            <p role="status" class="text-sm"></p>
+            <div class="dlg-actions flex justify-end gap-2"><button type="button" class="soft" data-close>Cerrar</button><button class="pbtn">Guardar cambios</button></div>
+        </form>`;
+        const form = dialog.querySelector('form');
+        const status = dialog.querySelector('[role="status"]');
+        const save = form.querySelector('button.pbtn');
+        const close = form.querySelector('[data-close]');
+        const entries = products.map(product => {
+            const tr = document.createElement('tr');
+            const field = (key, label, step = '0.01') => `<input aria-label="${label}" data-field="${key}" type="number" min="0" step="${step}" max="${step === '1' ? '2147483647' : '99999999.99'}" value="${product[key] ?? ''}">`;
+            tr.innerHTML = `<td class="min-w-[160px]">${esc(product.name)}<div class="text-xs opacity-70">${esc(product.brand)} · ${esc(stockLocation(product.location))}</div></td>
+                <td>${field('suggested_price', 'Precio sugerido')}</td><td>${field('sale_price', 'Precio PIEL Spa regular')}</td>
+                <td><select aria-label="Tipo de oferta"><option value="">Sin oferta</option><option value="percent">Porcentaje</option><option value="manual">Precio manual</option></select></td>
+                <td><input aria-label="Valor de oferta" data-offer type="number" min="0.01" max="99999999.99" step="0.01"></td>
+                <td><output></output></td><td>${field('cost', 'Costo')}</td><td>${field('stock_qty', 'Stock disponible', '1')}</td>
+                <td><input aria-label="Lleva sales tax" data-tax type="checkbox" ${product.sales_taxable ? 'checked' : ''}></td>`;
+            form.querySelector('tbody').append(tr);
+            const mode = tr.querySelector('select');
+            const offerValue = tr.querySelector('[data-offer]');
+            mode.value = product.promo_percent != null ? 'percent' : product.promo_price != null ? 'manual' : '';
+            offerValue.value = product.promo_percent ?? product.promo_price ?? '';
+            const fields = [...tr.querySelectorAll('[data-field]')];
+            const tax = tr.querySelector('[data-tax]');
+            const signature = () => JSON.stringify([...fields.map(input => input.value), mode.value, offerValue.value, tax.checked]);
+            const read = () => {
+                if (fields.some(input => !input.validity.valid) || (mode.value && !offerValue.validity.valid)) throw new Error('Revisa los números de la fila.');
+                const values = Object.fromEntries(fields.map(input => [input.dataset.field, num(input.value)]));
+                if (values.stock_qty === null) throw new Error('Indica el stock disponible.');
+                const base = values.sale_price ?? values.suggested_price;
+                return { ...values, ...pricingUpdate(base, mode.value, num(offerValue.value)), sales_taxable: tax.checked };
+            };
+            const preview = () => {
+                offerValue.disabled = !mode.value;
+                const out = tr.querySelector('output');
+                try { out.textContent = money(precio(read())); } catch { out.textContent = 'Revisar'; }
+            };
+            mode.onchange = () => { offerValue.value = ''; preview(); };
+            tr.oninput = preview;
+            preview();
+            return { product, tr, signature, baseline: signature(), read };
+        });
+        form.querySelector('[data-filter]').oninput = e => {
+            const term = e.target.value.trim().toLowerCase();
+            entries.forEach(({product, tr}) => { tr.hidden = ![product.name, product.brand, product.sku, stockLocation(product.location)].join(' ').toLowerCase().includes(term); });
+        };
+        close.onclick = () => dialog.close();
+        dialog.addEventListener('cancel', event => { if (save.disabled) event.preventDefault(); });
+        let changed = false;
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            if (changed && tab === 'productos') render();
+            if (changed && typeof loadPayProducts === 'function') loadPayProducts();
+        });
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const updates = [];
+            for (const entry of entries.filter(item => item.signature() !== item.baseline)) {
+                try { updates.push([entry, entry.read()]); }
+                catch (error) { status.textContent = entry.product.name + ' · ' + error.message; return; }
+            }
+            if (!updates.length) { status.textContent = 'No hay cambios para guardar.'; return; }
+            save.disabled = close.disabled = true;
+            const failures = [];
+            for (const [entry, values] of updates) {
+                try {
+                    const { data, error } = await _supabase.from('sale_products')
+                        .update({ ...values, updated_at: new Date().toISOString() }).eq('id', entry.product.id)
+                        .eq('updated_at', entry.product.updated_at).select('*').maybeSingle();
+                    if (error || !data) { failures.push(entry.product.name + ' · ' + (error?.message || 'La ficha cambió en otra sesión; vuelve a abrirla.')); continue; }
+                    Object.assign(entry.product, data);
+                    entry.baseline = entry.signature();
+                    changed = true;
+                } catch (error) { failures.push(entry.product.name + ' · ' + error.message); }
+            }
+            status.textContent = `Guardados ${updates.length - failures.length} de ${updates.length}. ${failures.join(' | ')}`;
+            save.disabled = close.disabled = false;
+        };
+        document.body.append(dialog);
+        dialog.showModal();
     }
 
     function renderPurchases(purchases) {
@@ -175,7 +279,7 @@
     let locationFilter = 'all';
     const productCheckbox = p => p.active ? `<input type="checkbox" data-product-check="${p.id}" class="accent-[#B76E88]" aria-label="Seleccionar ${esc(p.name)}" onclick="event.stopPropagation()">` : '';
     const offer = p => p.promo_price == null ? '–' : `<span class="font-semibold">${money(p.promo_price)}</span>${p.promo_percent != null
-        ? ` <span class="pbadge b-amber">−${Number(p.promo_percent)}%</span>` : ''}`;
+        ? ` <span class="pbadge b-amber">−${Number(p.promo_percent)}%</span>` : (p.sale_price ?? p.suggested_price) > p.promo_price ? ` <span class="pbadge b-amber">-${money((p.sale_price ?? p.suggested_price) - p.promo_price)}</span>` : ''}`;
 
     function bindProductSelection(visible) {
         const body = $('prod-body');
@@ -277,9 +381,9 @@
             <button type="button" class="soft disabled:opacity-50" data-product-action="archive">Archivar</button>
             <p class="basis-full text-xs opacity-70">El descuento se calcula sobre el precio Piel Spa o, si está vacío, sobre el precio sugerido.</p>
           </div>
-          <div class="card overflow-hidden hidden md:block"><div class="overflow-x-auto"><table class="t"><thead><tr><th aria-label="Selección"></th><th>Marca</th><th>Producto</th><th>Categoría</th><th class="num">Precio sugerido</th><th class="num">Precio Piel Spa</th><th class="num">Precio de oferta</th><th class="num">Costo</th><th class="num">Margen</th><th class="num">Stock</th><th>Vence</th><th></th></tr></thead><tbody>
+          <div class="card overflow-hidden hidden md:block"><div class="overflow-x-auto"><table class="t"><thead><tr><th aria-label="Selección"></th><th>Marca</th><th>Producto</th><th>Categoría</th><th class="num">Precio sugerido</th><th class="num">PIEL Spa final</th><th class="num">Oferta y descuento</th><th class="num">Costo</th><th class="num">Margen</th><th class="num">Stock</th><th>Vence</th><th></th></tr></thead><tbody>
             ${grupos(list).map(([marca, items]) => `<tr class="brand-row"><td colspan="12"><span class="font-bold">${esc(marca)}</span> <span class="text-[11px] opacity-60">· ${resumenMarca(items)}</span></td></tr>` + items.map(p => `<tr onclick="Prod.abrir('${p.id}')" class="${p.active ? '' : 'opacity-50'}"><td>${productCheckbox(p)}</td><td class="text-xs whitespace-nowrap opacity-70">${esc(p.brand)}</td><td><div class="font-medium">${esc(p.name)}</div><div class="text-[11px] opacity-60">${p.size ? esc(p.size) : ''}${p.sku ? (p.size ? ' · ' : '') + esc(p.sku) : ''}</div></td>
-              <td class="text-xs">${esc(p.category || '')}</td><td class="num">${money(p.suggested_price)}</td><td class="num font-semibold">${money(p.sale_price)}</td><td class="num">${offer(p)}</td><td class="num">${money(p.cost)}</td>
+              <td class="text-xs">${esc(p.category || '')}</td><td class="num">${money(p.suggested_price)}</td><td class="num font-semibold">${money(precio(p))}${p.promo_price > 0 ? `<div class="text-xs opacity-70 line-through">${money(p.sale_price ?? p.suggested_price)}</div>` : ''}</td><td class="num">${offer(p)}</td><td class="num">${money(p.cost)}</td>
               <td class="num">${margen(p) != null ? margen(p) + '%' : '–'}</td><td class="num">${p.stock_qty}<div class="text-[11px] opacity-60">${stockLocation(p.location)}</div></td><td class="whitespace-nowrap text-xs">${fdate(p.expires_on)}</td><td><div class="flex flex-wrap gap-1">${estado(p)}</div></td></tr>`).join('')).join('')}
           </tbody></table></div></div>
           <div class="md:hidden space-y-2">${grupos(list).map(([marca, items]) => `<p class="pt-3 pb-1 font-bold text-[#B76E88] uppercase text-[11px] tracking-widest">${esc(marca)} <span class="normal-case tracking-normal font-normal opacity-70">· ${resumenMarca(items)}</span></p>` + items.map(p => `<div class="pcard ${p.active ? '' : 'opacity-50'}" onclick="Prod.abrir('${p.id}')">

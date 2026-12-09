@@ -4837,11 +4837,27 @@
 
         function fillPayProductOptions(select) {
             const selected = select.value;
-            const available = payProducts.filter(p => p.stock_qty > 0 && (!p.expires_on || p.expires_on >= clinicDateIso(0)));
-            select.replaceChildren(new Option('Elige un producto', ''), ...available.map(p => new Option(
-                `${[p.brand, p.name, p.size].filter(Boolean).join(' · ')} (${p.stock_qty} en stock · ${p.location === 'divine_bliss' ? 'Divine Bliss NJ' : p.location === 'piel_spa' ? 'Manhattan' : 'Sin asignar'})`, p.id)), new Option('Otro producto…', '__otro'));
-            if (selected && selected !== '__otro' && !available.some(p => p.id === selected)) {
-                select.add(new Option('Producto sin stock o no disponible', selected));
+            const today = clinicDateIso(0);
+            const unavailable = document.createElement('optgroup');
+            unavailable.label = 'No disponibles para cobro';
+            const available = [];
+            for (const product of payProducts) {
+                const expired = product.expires_on && product.expires_on < today;
+                const location = { divine_bliss: 'Divine Bliss NJ', piel_spa: 'Manhattan' }[product.location] || 'Sin asignar';
+                const stock = expired ? 'Vencido' : product.stock_qty > 0 ? product.stock_qty + ' en stock' : 'Sin stock registrado';
+                const name = [product.brand, product.name, product.size].filter(Boolean).join(' · ');
+                const option = new Option(`${name} (${stock} · ${location})`, product.id);
+                if (expired || !(product.stock_qty > 0)) {
+                    option.disabled = true;
+                    unavailable.append(option);
+                } else available.push(option);
+            }
+            select.replaceChildren(new Option('Elige un producto', ''), ...available, new Option('Otro producto…', '__otro'));
+            if (unavailable.children.length) select.append(unavailable);
+            if (selected && ![...select.options].some(option => option.value === selected)) {
+                const missing = new Option('Producto no disponible', selected);
+                missing.disabled = true;
+                select.add(missing);
             }
             select.value = selected;
         }
@@ -4878,14 +4894,17 @@
             return [...document.getElementById('pay-product-lines').children].map(line => {
                 const id = line.querySelector('[data-product-select]').value;
                 const product = payProducts.find(p => p.id === id);
+                const available = product && product.stock_qty > 0 && (!product.expires_on || product.expires_on >= clinicDateIso(0));
                 const qty = Number(line.querySelector('[data-product-qty]').value);
                 const price = parseAmount(line.querySelector('[data-product-price]').value);
                 const taxable = line.querySelector('[data-product-tax]').checked;
                 const name = product ? [product.brand, product.name, product.size].filter(Boolean).join(' · ')
                     : line.querySelector('[data-product-name]').value.trim();
                 const subtotal = Number.isSafeInteger(qty) && qty > 0 && price > 0 ? roundTo(qty * price, 2) : 0;
-                return { selected: id, product_id: product?.id || null, quantity: qty, unit_price: price, name, taxable, subtotal,
-                    needs_stock: id !== '__otro', tax: taxable ? roundTo(subtotal * Number(payRates.tax_products), 2) : 0 };
+                const regular = Number(product?.sale_price ?? product?.suggested_price);
+                const discount = subtotal > 0 && regular > price ? roundTo(qty * (regular - price), 2) : 0;
+                return { regular_unit_price: discount ? regular : null, discount, selected: id, product_id: product?.id || null, quantity: qty, unit_price: price, name, taxable, subtotal,
+                    needs_stock: id !== '__otro', unavailable: id !== '__otro' && (!available || qty > product.stock_qty), tax: taxable ? roundTo(subtotal * Number(payRates.tax_products), 2) : 0 };
             });
         }
         // Card surcharge: on by default for credit, off for debit (card networks do not allow it on debit); either can be changed.
@@ -5183,7 +5202,7 @@
                 : amount != null && (amount > 0 || serviceName)
                     ? [{ label: serviceName || 'Servicio', amount, qty: pack?.quantity || units?.quantity }] : [];
             const chargedProducts = lines.filter(line => line.selected).map(line => ({
-                label: line.name || 'Producto', amount: line.subtotal, qty: line.quantity,
+                label: line.name || 'Producto', amount: line.subtotal, qty: line.quantity, discount: line.discount,
             }));
             const current = { subtotal, tax, discount, serviceTax, productTax, services: chargedServices, products: chargedProducts, date: encounter?.visit_date,
                 service: serviceLines.map(line => line.service?.name).filter(Boolean).join(', ') || serviceName };
@@ -5236,7 +5255,7 @@
                 const lines = [...entry.services, ...entry.products];
                 if (!lines.length) return '';
                 const name = entries.length > 1 && draft ? `<div class="font-medium text-xs mt-1">${escapeHtml(payPatientLabel(draft.patient))}${entry.date ? ' · ' + escapeHtml(formatVisitDate(entry.date)) : ''}</div>` : '';
-                return `<div>${name}${lines.map(line => row(line.label + (line.qty > 1 ? ' ×' + line.qty : ''), line.amount)).join('')}</div>`;
+                return `<div>${name}${lines.map(line => row(line.label + (line.qty > 1 ? ' ×' + line.qty : ''), line.amount) + (line.discount ? row('Descuento de producto incluido', -line.discount) : '')).join('')}</div>`;
             }).join('');
             const taxes = key => roundTo(entries.reduce((total, { entry }) => total + entry[key], 0), 2);
             const hasProducts = entries.some(({ entry }) => entry.products.length);
@@ -5557,13 +5576,17 @@
                 return;
             }
             if (!grouped && encounterId && payPaidEncounters[encounterId] && !confirm('Este encuentro ya tiene un pago. ¿Registrar otro?')) return;
+            if (f.lines.some(line => line.selected && line.unavailable)) {
+                alert('Un producto está vencido o supera el stock disponible. Revisa la sede y la cantidad.');
+                return;
+            }
             if (f.lines.some(line => !line.selected || !line.name || !Number.isSafeInteger(line.quantity) || line.quantity < 1
                 || line.quantity > 100000 || !(line.unit_price > 0) || line.needs_stock && !line.product_id)) {
                 alert('Completa cada producto con nombre, cantidad y precio válidos, o quita la fila vacía.');
                 return;
             }
-            const productLines = f.lines.map(({ product_id, quantity, unit_price, name, taxable, tax }) =>
-                ({ product_id, quantity, unit_price, name, taxable, tax }));
+            const productLines = f.lines.map(({ product_id, quantity, unit_price, name, taxable, tax, regular_unit_price, discount }) =>
+                ({ product_id, quantity, unit_price, name, taxable, tax, ...(discount ? { regular_unit_price, discount } : {}) }));
             const productDesc = productLines.map(line => `${line.name} ×${line.quantity}${line.taxable ? '' : ' (sin sales tax)'}`).join(' + ');
             const encounterForText = payEncounters[encounterId];
             const serviceCode = f.packageMode ? f.pack.service.code : guest || f.combined ? '' : document.getElementById('pay-service').value;
@@ -6203,7 +6226,7 @@
                             : a.service || row.service_desc ? item({ name: row.service_desc || row.category, amount: a.service }, 'Servicio') : ''}
                         ${a.discount ? line('Descuentos', -a.discount) : ''}
                         ${a.products ? line('Productos', a.products, 'font-medium') : ''}
-                        ${row.product_lines?.length ? row.product_lines.map(entry => item(entry, 'Producto')).join('')
+                        ${row.product_lines?.length ? row.product_lines.map(entry => item(entry, 'Producto') + (entry.discount > 0 ? line('Descuento de producto incluido', -entry.discount, 'text-xs pl-3') : '')).join('')
                             : a.products && row.product_desc ? item({ name: row.product_desc, amount: a.products }, 'Producto') : ''}
                         ${line('Impuestos registrados', a.tax)}
                         ${a.serviceTax ? line('Impuesto de servicios', a.serviceTax, 'pl-3 text-xs') : ''}
@@ -11422,6 +11445,6 @@
         }
     </script>
     <script src="admin-contabilidad.js?v=20261215-account-methods-ready"></script>
-    <script src="admin-productos.js?v=20261220-inventory-purchases"></script>
+    <script src="admin-productos.js?v=product-quick-edit"></script>
 </body>
 </html>
