@@ -1273,6 +1273,22 @@
                             </div>
                         </div>
 
+                        <div class="bg-[#FDFBFC] border border-[#EDE1E7] p-4 rounded-lg space-y-2">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="enc-wb-check" class="accent-[#B76E88]">
+                                    <span class="text-sm font-semibold">💬 Enviar WhatsApp preguntando cómo está</span>
+                                </label>
+                                <select id="enc-wb-days" class="enc-compact hidden" aria-label="Días después del encuentro">
+                                    <option value="1">1 día después</option>
+                                    <option value="2" selected>2 días después</option>
+                                    <option value="3">3 días después</option>
+                                    <option value="7">7 días después</option>
+                                </select>
+                            </div>
+                            <p id="enc-wb-note" class="text-[10px] opacity-60">Sale solo a las 11 AM con la plantilla «¿Cómo te has sentido?». La respuesta llega a Mensajes.</p>
+                        </div>
+
                         <div id="enc-rec" class="bg-[#FBF0F3] border border-[#EDE1E7] p-4 rounded-lg space-y-3">
                             <p class="enc-label">Recomendaciones para el paciente (opcional)</p>
                             <div id="enc-rec-sent" class="hidden rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900" aria-live="polite"></div>
@@ -7595,6 +7611,110 @@
             return null;
         }
 
+        // ---------- ENCOUNTER: WHATSAPP "¿CÓMO TE HAS SENTIDO?" ----------
+        // One per encounter (public.wellbeing_checks), new or already saved.
+        // send-wellbeing-checks sends the template seguimiento_tratamiento on
+        // send_on from 11 AM New York time. A past date goes out on the next run.
+        let encWellbeing = null; // saved row of the open encounter, if any
+
+        function wellbeingSendOn() {
+            const visit = document.getElementById('soap-date').value || localIsoDate();
+            const d = new Date(visit + 'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate() + Number(document.getElementById('enc-wb-days').value || 2));
+            const iso = d.toISOString().slice(0, 10);
+            const today = localIsoDate();
+            return iso < today ? today : iso;
+        }
+
+        function wellbeingWhenText(iso) {
+            const today = localIsoDate();
+            const hour = new Date().getHours();
+            if (iso === today) {
+                if (hour >= 20) return 'mañana a las 11 AM';
+                return hour < 11 ? 'hoy a las 11 AM' : 'hoy, en menos de una hora';
+            }
+            const tomorrow = localIsoDate(new Date(Date.now() + 86400000));
+            const day = new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+            return (iso === tomorrow ? 'mañana, ' : 'el ') + day + ' a las 11 AM';
+        }
+
+        function renderEncounterWellbeing() {
+            const check = document.getElementById('enc-wb-check');
+            const days = document.getElementById('enc-wb-days');
+            const note = document.getElementById('enc-wb-note');
+            const sent = encWellbeing?.status === 'sent' || encWellbeing?.status === 'sending';
+            check.disabled = sent;
+            days.disabled = sent;
+            days.classList.toggle('hidden', !check.checked || sent);
+            note.classList.remove('text-red-600', 'text-green-700');
+            if (sent) {
+                note.innerText = encWellbeing.sent_at
+                    ? `✓ WhatsApp enviado el ${new Date(encWellbeing.sent_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}. La respuesta llega a Mensajes.`
+                    : '✓ Se está enviando ahora.';
+                note.classList.add('text-green-700');
+            } else if (!whatsappNumber(currentPatientPhone)) {
+                note.innerText = '⚠️ Este paciente no tiene teléfono registrado; el WhatsApp no podrá salir.';
+                note.classList.add('text-red-600');
+            } else if (check.checked) {
+                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}: «¿Cómo te has sentido después de tu tratamiento…?». La respuesta llega a Mensajes. Puedes desmarcarlo hasta entonces.`;
+            } else if (encWellbeing && ['failed', 'skipped'].includes(encWellbeing.status)) {
+                note.innerText = `✗ No se envió (${encWellbeing.error || 'error'}). Márcalo de nuevo para reintentar.`;
+                note.classList.add('text-red-600');
+            } else {
+                note.innerText = 'Sale solo a las 11 AM con la plantilla «¿Cómo te has sentido?». La respuesta llega a Mensajes.';
+            }
+        }
+
+        document.getElementById('enc-wb-check').addEventListener('change', renderEncounterWellbeing);
+        document.getElementById('enc-wb-days').addEventListener('change', renderEncounterWellbeing);
+        document.getElementById('soap-date').addEventListener('change', renderEncounterWellbeing);
+
+        async function loadEncounterWellbeing(encounterId) {
+            encWellbeing = null;
+            if (encounterId) {
+                const { data, error } = await _supabase.from('wellbeing_checks').select('*').eq('encounter_id', String(encounterId)).maybeSingle();
+                if (error) console.error('Load wellbeing check error:', error.message);
+                encWellbeing = data || null;
+            }
+            const active = !!encWellbeing && ['scheduled', 'sending', 'sent'].includes(encWellbeing.status);
+            document.getElementById('enc-wb-check').checked = active;
+            document.getElementById('enc-wb-days').value = String(encWellbeing?.days_after || 2);
+            renderEncounterWellbeing();
+        }
+
+        // Saves (or removes) the WhatsApp check for a just-saved encounter.
+        async function saveEncounterWellbeing(encounterId, noteData) {
+            if (encWellbeing && ['sent', 'sending'].includes(encWellbeing.status)) return null;
+            const wanted = document.getElementById('enc-wb-check').checked;
+            if (!wanted) {
+                if (encWellbeing?.status === 'scheduled') {
+                    const { error } = await _supabase.from('wellbeing_checks').delete().eq('id', encWellbeing.id);
+                    if (error) return 'No se pudo cancelar el WhatsApp de seguimiento: ' + error.message;
+                    encWellbeing = null;
+                }
+                return null;
+            }
+            const payload = {
+                patient_id: noteData.patient_id,
+                encounter_id: String(encounterId),
+                days_after: Number(document.getElementById('enc-wb-days').value || 2),
+                send_on: wellbeingSendOn(),
+                treatment: encounterTreatmentName(noteData.procedures_detail || {}),
+                visit_date: noteData.visit_date,
+                status: 'scheduled',
+                error: null,
+            };
+            const { data, error } = await _supabase.from('wellbeing_checks')
+                .upsert(payload, { onConflict: 'encounter_id' }).select('*').single();
+            if (error) {
+                return /wellbeing_checks|schema cache/i.test(error.message || '')
+                    ? 'Falta correr el SQL supabase/migrations/20261222_wellbeing_checks.sql; el WhatsApp de seguimiento no quedó programado.'
+                    : 'No se pudo programar el WhatsApp de seguimiento: ' + error.message;
+            }
+            encWellbeing = data;
+            return null;
+        }
+
         // ---------- ENCOUNTER: NOTES ("Notas y seguimiento") ----------
         // Every time the form opens, a new line starting with the current date
         // and time is added at the end, so follow-ups stay in order and dated.
@@ -7755,6 +7875,7 @@
             }
 
             await loadEncounterFollowUp(note?.id || null);
+            await loadEncounterWellbeing(note?.id || null);
             if (!recommendationTemplates.length) await fetchRecommendationTemplates();
             populateEncounterRecommendationOptions();
             if (note) restoreEncounterRecommendationDrafts(note.pending_recommendations);
@@ -7814,6 +7935,13 @@
             if (followUpsError) console.error('Load follow-ups error:', followUpsError.message);
             const followUpByEncounter = {};
             (followUps || []).forEach(f => { if (f.encounter_id) followUpByEncounter[f.encounter_id] = f; });
+            const { data: wellbeingRows, error: wellbeingError } = await _supabase
+                .from('wellbeing_checks')
+                .select('encounter_id, send_on, status, sent_at, error')
+                .eq('patient_id', currentPatientId);
+            if (wellbeingError) console.warn('Load wellbeing checks:', wellbeingError.message);
+            const wellbeingByEncounter = {};
+            (wellbeingRows || []).forEach(w => { wellbeingByEncounter[w.encounter_id] = w; });
 
             const paidByEncounter = await fetchEncounterPayments(data.map(n => n.id)) || new Map();
             const sectionLabel = 'font-bold text-[#B76E88] uppercase tracking-widest text-[8px] mb-1';
@@ -7823,6 +7951,11 @@
                 const legacy = legacySoapHtml(n);
                 const sent = messagesByEncounter[n.id] || [];
                 const followUp = followUpByEncounter[String(n.id)];
+                const wb = wellbeingByEncounter[String(n.id)];
+                const wbText = !wb ? '' : wb.status === 'sent'
+                    ? `✓ enviado el ${new Date(wb.sent_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
+                    : ['failed', 'skipped'].includes(wb.status) ? `✗ no se envió (${wb.error || 'error'})`
+                    : `programado para ${formatVisitDate(wb.send_on)}, 11 AM`;
                 const weightLoss = n.procedures_detail?.weight_loss;
                 const weightLossText = weightLoss ? [
                     weightLoss.dilution ? `Dilución: ${weightLoss.dilution}` : '',
@@ -7844,6 +7977,7 @@
                     ${weightLossText ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">⚖️ Pérdida de peso · medidas</p><p class="text-gray-700">${escapeHtml(weightLossText)}</p></div>` : ''}
                     ${(n.pending_recommendations || []).length ? `<div class="mt-4 text-xs border border-dashed border-[#B76E88] rounded-lg px-3 py-2">✎ <b>${n.pending_recommendations.length} recomendaci${n.pending_recommendations.length === 1 ? 'ón' : 'ones'} en borrador</b> sin enviar: ${n.pending_recommendations.map(r => escapeHtml(r.title || 'Sin título')).join(', ')} <button onclick='editNoteById("${n.id}")' class="ml-1 font-bold text-[#B76E88] underline">Revisar y enviar</button></div>` : ''}
                     ${followUp ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">📅 Contactar el ${escapeHtml(formatVisitDate(followUp.contact_date))}</span>${followUp.reason ? ` — ${escapeHtml(followUp.reason)}` : ''}<span class="opacity-60"> · ${followUp.reminder_sent_at ? '✉️ recordatorio enviado' : 'recordatorio pendiente'}</span></div>` : ''}
+                    ${wb ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">💬 WhatsApp «¿cómo te has sentido?»</span><span class="opacity-70"> · ${escapeHtml(wbText)}</span></div>` : ''}
                     ${n.notes ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">Notas y seguimiento</p><p class="text-gray-700 whitespace-pre-wrap">${escapeHtml(n.notes)}</p></div>` : ''}
                     ${legacy ? `<details class="mt-4 text-xs"><summary class="cursor-pointer ${sectionLabel}">Notas anteriores (SOAP)</summary><div class="mt-2 space-y-2">${legacy}</div></details>` : ''}
                     ${photos.length ? `<div class="mt-4"><p class="${sectionLabel}">Fotos (${photos.length})</p><div class="flex flex-wrap gap-2 mt-1">${photos.map(url => `<img src="${escapeHtml(url)}" class="photo-thumb" onclick="openImageLightbox('${escapeHtml(url)}')" alt="Foto del encuentro">`).join('')}</div></div>` : ''}
@@ -7875,6 +8009,7 @@
         async function deleteNote(id) {
             if (confirm('¿Eliminar este encuentro de forma permanente?')) {
                 await _supabase.from('follow_ups').delete().eq('encounter_id', String(id));
+                await _supabase.from('wellbeing_checks').delete().eq('encounter_id', String(id)).eq('status', 'scheduled');
                 await _supabase.from('clinical_history').delete().eq('id', id);
                 loadNotes();
             }
@@ -7949,6 +8084,8 @@
             // but doesn't undo it.
             const followUpSaveError = await saveEncounterFollowUp(savedId);
             if (followUpSaveError) alert('El encuentro se guardó, pero: ' + followUpSaveError);
+            const wellbeingSaveError = await saveEncounterWellbeing(savedId, noteData);
+            if (wellbeingSaveError) alert('El encuentro se guardó, pero: ' + wellbeingSaveError);
             if (keepOpen) {
                 // Stay in the form as "Modificar" on the saved row; uploaded photos
                 // are now saved URLs and the notes keep what was just written.
