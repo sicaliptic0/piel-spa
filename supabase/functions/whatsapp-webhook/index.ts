@@ -204,7 +204,7 @@ async function handleMessage(db: SupabaseClient, m: Json, contacts: Json[]) {
 
 // What each quick-reply button of the appointment templates does
 // (supabase/functions/_shared/templates.ts).
-type ButtonAction = "confirm" | "cancel" | "reschedule" | "later" | "accept" | "fine" | "question" | "book";
+type ButtonAction = "confirm" | "cancel" | "reschedule" | "later" | "accept" | "fine" | "pain" | "unwell" | "question" | "book";
 const TEMPLATE_BUTTONS: Record<string, Record<string, ButtonAction>> = {
   recordatorio_cita: { "confirmo asistencia": "confirm", "reprogramar": "reschedule", "cancelar cita": "cancel" },
   confirmacion_cita: { "necesito cambiarla": "reschedule" },
@@ -213,6 +213,7 @@ const TEMPLATE_BUTTONS: Record<string, Record<string, ButtonAction>> = {
   mensaje_tratamiento: { "sí, envíenmela": "accept" },
   recomendaciones_tratamiento: { "ver recomendaciones": "accept" },
   seguimiento_tratamiento: { "todo bien": "fine", "tengo una pregunta": "question" },
+  seguimiento_bienestar: { "estoy bien": "fine", "me siento mal": "unwell", "dolor, pero tolerable": "pain", "tengo una pregunta": "question" },
   recordatorio_retoque: { "coordinar mi cita": "book" },
 };
 
@@ -241,6 +242,10 @@ async function handleTemplateButton(db: SupabaseClient, conversationId: string, 
   } else if (action === "fine") {
     reply = "¡Qué bueno saberlo! 💕 Si tienes cualquier duda, escríbenos por aquí.";
     outcome = "done";
+  } else if (action === "pain") {
+    reply = "Gracias por contarnos. Nuestro equipo lo revisará y te escribirá por aquí. Si el dolor aumenta o notas algo diferente, avísanos enseguida. 💕";
+  } else if (action === "unwell") {
+    reply = "Lamentamos que te sientas mal. Ya avisamos a nuestro equipo. Cuéntanos por aquí qué sientes y, si puedes, envíanos una foto.\n\nSi tienes dificultad para respirar, cambios en la visión, dolor muy fuerte o crees que es una emergencia, llama al 911 ahora mismo.";
   } else if (action === "question") {
     reply = "Cuéntanos, te leemos. 😊";
   } else if (action === "book") {
@@ -283,6 +288,15 @@ async function handleTemplateButton(db: SupabaseClient, conversationId: string, 
       wa_message_id: waMessageId || null, status: sendError ? "failed" : "sent", error: sendError || null,
       appointment_id: appt?.id ? String(appt.id) : null,
     });
+  }
+  // How the patient feels is answered by a person, never by the bot: leave the
+  // chat waiting for staff, which also sends the push notification.
+  if (action === "unwell" || action === "pain" || action === "question") {
+    const now = new Date().toISOString();
+    await db.from("wa_conversations").update({
+      bot_active: false, needs_attention: true, human_since: now, bot_state: null,
+      handoff_reason: action === "unwell" ? "urgent" : "after_care", handoff_at: now,
+    }).eq("id", conversationId);
   }
   if (outcome === "done") {
     await db.from("wa_conversations").update({ needs_attention: false, unread_count: 0 }).eq("id", conversationId);
