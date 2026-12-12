@@ -59,6 +59,16 @@ export const TEMPLATES: TemplateDef[] = [
     buttons: ["Todo bien", "Tengo una pregunta"],
   },
   {
+    // Replaces seguimiento_tratamiento once Meta approves it. With more than 3
+    // buttons WhatsApp shows the first two and puts the rest under "Ver todas
+    // las opciones", in this order.
+    name: "seguimiento_bienestar",
+    params: ["nombre", "fecha"],
+    body: "Hola {{1}}, te escribimos de Piel Spa para saber cómo te has sentido después de tu tratamiento del {{2}}.\n\nToca una opción o responde a este mensaje.",
+    example: ["María", "23 de octubre"],
+    buttons: ["Estoy bien", "Dolor, pero tolerable", "Tengo una pregunta", "Me siento mal"],
+  },
+  {
     name: "mensaje_tratamiento",
     params: ["nombre", "tratamiento", "fecha"],
     body: "Hola {{1}}, el equipo de Piel Spa tiene información sobre tu {{2}} del {{3}}.\n\n¿Te la enviamos por aquí?",
