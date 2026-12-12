@@ -1,12 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { CORS_HEADERS, clinicDate, clinicHour, jsonResponse } from "../_shared/clinic.ts";
-import { whatsappConnected } from "../_shared/whatsapp.ts";
+import { templateApproved, whatsappConnected } from "../_shared/whatsapp.ts";
 import { sendTemplate } from "../_shared/sendTemplate.ts";
 
 // "Enviar WhatsApp preguntando cómo está" (encounter check, table
 // public.wellbeing_checks). Called every hour by pg_cron (migration
 // 20261222_wellbeing_checks.sql). Between 11:00 and 19:59 New York time it
-// sends the template seguimiento_tratamiento for every check due today or
+// sends the template seguimiento_bienestar (four quick replies; until Meta
+// approves it, seguimiento_tratamiento) for every check due today or
 // earlier that hasn't gone out. Each row is claimed first (scheduled →
 // sending), so overlapping calls never send twice. The text always says
 // "tu tratamiento" (not the procedure), so a quick encounter never misleads. Patients marked
@@ -43,6 +44,7 @@ Deno.serve(async (req) => {
   const { data: flags } = await db.from("patient_staff_flags").select("patient_id").eq("do_not_contact", true);
   const doNotContact = new Set((flags || []).map((f) => String(f.patient_id)));
   const result = { sent: 0, skipped: 0, failed: 0 };
+  const fourReplies = !!due?.length && await templateApproved("seguimiento_bienestar");
 
   for (const row of due || []) {
     const { data: claimed } = await db.from("wellbeing_checks")
@@ -57,8 +59,9 @@ Deno.serve(async (req) => {
     const { data: profile } = await db.from("profiles").select("first_name").eq("id", row.patient_id).maybeSingle();
     const firstName = String(profile?.first_name || "").trim().split(/\s+/)[0] || "";
     const sent = await sendTemplate(db, {
-      template: "seguimiento_tratamiento",
-      params: [firstName || "de nuevo", "tratamiento", dayMonthEs(row.visit_date)],
+      ...(fourReplies
+        ? { template: "seguimiento_bienestar", params: [firstName || "de nuevo", dayMonthEs(row.visit_date)] }
+        : { template: "seguimiento_tratamiento", params: [firstName || "de nuevo", "tratamiento", dayMonthEs(row.visit_date)] }),
       patientId: String(row.patient_id),
     });
     if (sent.ok) {

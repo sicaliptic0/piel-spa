@@ -207,6 +207,7 @@ async function handleMessage(db: SupabaseClient, m: Json, contacts: Json[]) {
 type ButtonAction = "confirm" | "cancel" | "reschedule" | "later" | "accept" | "fine" | "pain" | "unwell" | "question" | "book";
 const TEMPLATE_BUTTONS: Record<string, Record<string, ButtonAction>> = {
   recordatorio_cita: { "confirmo asistencia": "confirm", "reprogramar": "reschedule", "cancelar cita": "cancel" },
+  recordatorio_cita_semana: { "confirmo asistencia": "confirm", "reprogramar": "reschedule", "cancelar cita": "cancel" },
   confirmacion_cita: { "necesito cambiarla": "reschedule" },
   cita_reprogramada: { "confirmo": "confirm", "necesito otro horario": "reschedule" },
   cita_cancelada: { "sí, reprogramar": "reschedule", "más adelante": "later" },

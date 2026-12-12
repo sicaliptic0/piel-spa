@@ -4756,7 +4756,8 @@
             }
         }
 
-        // Reminder (sent the day before by send-appointment-reminders) and the
+        // Reminders (the day before, and one week before when booked more than a
+        // month ahead; both by send-appointment-reminders) and the
         // patient's answer from the reminder link (cita.html).
         function confirmedViaText(appt) {
             return { whatsapp: ' por WhatsApp', email: ' por correo' }[appt.patient_confirmed_via] || '';
@@ -4766,6 +4767,9 @@
             const lines = [];
             if (appt.patient_cancelled_at) lines.push('<span class="text-red-600">❌ Canceló el paciente</span>');
             else if (appt.patient_confirmed_at) lines.push(`<span class="text-green-700">✅ Paciente confirmó${confirmedViaText(appt)}</span>`);
+            const week = String(appt.week_reminder_channel || '').split('+');
+            if (week.includes('email') || week.includes('whatsapp')) lines.push(`<span class="opacity-60">🗓️ Aviso de 1 semana antes: ${[week.includes('whatsapp') && 'WhatsApp', week.includes('email') && 'correo'].filter(Boolean).join(' y ')}</span>`);
+            if (week.includes('whatsapp_failed')) lines.push('<span class="text-amber-700">⚠️ El WhatsApp de 1 semana antes no salió</span>');
             if (String(appt.reminder_channel || '').split('+').includes('email')) lines.push('<span class="opacity-50">📧 Recordatorio enviado</span>');
             if (appt.whatsapp_reminder_at) lines.push('<span class="text-[#128C7E]">💬 WhatsApp enviado</span>');
             else if (appt.reminder_channel === 'none') lines.push('<span class="text-amber-700">⚠️ Sin correo: recordar por teléfono</span>');
@@ -7957,7 +7961,7 @@
 
         // ---------- ENCOUNTER: WHATSAPP "¿CÓMO TE HAS SENTIDO?" ----------
         // One per encounter (public.wellbeing_checks), new or already saved.
-        // send-wellbeing-checks sends the template seguimiento_tratamiento on
+        // send-wellbeing-checks sends the follow-up template on
         // send_on from 11 AM New York time. A past date goes out on the next run.
         let encWellbeing = null; // saved row of the open encounter, if any
 

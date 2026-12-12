@@ -31,6 +31,15 @@ export const TEMPLATES: TemplateDef[] = [
     buttons: ["Confirmo asistencia", "Reprogramar", "Cancelar cita"],
   },
   {
+    // One week before, only for appointments booked more than a month ahead.
+    name: "recordatorio_cita_semana",
+    params: ["nombre", "fecha", "hora", "lugar"],
+    header: "Confirma tu cita",
+    body: "Hola {{1}}, te recordamos que tienes una cita el {{2}} a las {{3}} en {{4}}.\n\nPor favor confírmanos si asistirás. Si necesitas cambiarla o cancelarla, toca uno de los botones. Te enviaremos otro recordatorio un día antes.",
+    example: ["María", "martes 27 de octubre", "3:00 PM", "Piel Spa"],
+    buttons: ["Confirmo asistencia", "Reprogramar", "Cancelar cita"],
+  },
+  {
     name: "cita_cancelada",
     params: ["nombre", "fecha", "hora", "lugar"],
     body: "Hola {{1}}, lamentamos avisarte que tu cita del {{2}} a las {{3}} en {{4}} no podrá realizarse por un imprevisto de nuestra parte.\n\n¿Quieres reprogramarla? Toca un botón y te ayudamos.",

@@ -24,6 +24,23 @@ export function whatsappConnected(): boolean {
   return !!(c.token && c.phoneNumberId);
 }
 
+// Whether Meta has approved a template, so a new one is used as soon as it is
+// and never before. The account id isn't a secret. False if Meta doesn't answer.
+export async function templateApproved(name: string): Promise<boolean> {
+  const c = whatsappConfig();
+  const account = Deno.env.get("WHATSAPP_BUSINESS_ACCOUNT_ID") ?? "1409635890560809";
+  try {
+    const resp = await fetch(`${c.graph}/${account}/message_templates?name=${encodeURIComponent(name)}&fields=name,status&limit=50`, {
+      headers: { Authorization: `Bearer ${c.token}` },
+    });
+    const { data } = await resp.json();
+    return Array.isArray(data) && data.some((t) => t.name === name && t.status === "APPROVED");
+  } catch (e) {
+    console.error(`template status ${name}:`, (e as Error).message);
+    return false;
+  }
+}
+
 export function onlyDigits(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "");
 }

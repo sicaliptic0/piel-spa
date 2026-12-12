@@ -1,9 +1,9 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   CLINIC_WHATSAPP, CORS_HEADERS, appointmentDetailsTable, clinicDate, clinicHour, emailConfig, emailShell,
   escapeHtml, formatTime12h, jsonResponse, sendEmail, treatmentLabels,
 } from "../_shared/clinic.ts";
-import { whatsappConnected } from "../_shared/whatsapp.ts";
+import { templateApproved, whatsappConnected } from "../_shared/whatsapp.ts";
 import { sendTemplate } from "../_shared/sendTemplate.ts";
 import { clinicPlaces, dayEs, placeFor } from "../_shared/appointmentText.ts";
 
@@ -16,6 +16,9 @@ import { clinicPlaces, dayEs, placeFor } from "../_shared/appointmentText.ts";
 //     a phone and the patient isn't marked "No contactar".
 // Each appointment is reminded once, so extra calls do nothing. If only one
 // channel went out, the other is retried on the next run.
+// Appointments booked more than a month ahead get an earlier notice too, one
+// week before (template recordatorio_cita_semana, same buttons and links). If a
+// channel can't go out that day, it is tried again the next day.
 // An admin can also send one on the spot ("Enviar recordatorio ahora" in Citas):
 //   { appointment_id } with their session, ignoring hours and earlier sends.
 
@@ -24,7 +27,19 @@ const SEND_UNTIL_HOUR = 20;
 // Booked this recently = they just got the confirmation email; skip the reminder.
 const SKIP_IF_BOOKED_WITHIN_HOURS = 12;
 
-function renderReminderEmail(input: { firstName: string; date: string; time: string; treatmentsEs: string[]; token: string }) {
+// New York date → the same day of the next month (its last day if shorter).
+export function oneMonthLater(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d, lastDay))).toISOString().slice(0, 10);
+}
+export function bookedOverAMonthAhead(scheduledAt: string | null, appointmentDate: string): boolean {
+  if (!scheduledAt) return false;
+  const booked = new Date(scheduledAt).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return oneMonthLater(booked) < appointmentDate;
+}
+
+export function renderReminderEmail(input: { week?: boolean; firstName: string; date: string; time: string; treatmentsEs: string[]; token: string }) {
   const link = (action: string) => `https://piel-spa.com/cita.html#t=${input.token}${action ? `&a=${action}` : ""}`;
   const waText = encodeURIComponent(`Hola, quisiera reprogramar mi cita del ${input.date} a las ${input.time}.`);
   const button = (href: string, label: string, bg: string, color: string, border: string) =>
@@ -32,10 +47,14 @@ function renderReminderEmail(input: { firstName: string; date: string; time: str
   const body = `
     <p style="font-size:16px; margin-top:0;">Hola <strong>${escapeHtml(input.firstName)}</strong>,</p>
     <p style="margin:8px 0; color:#444; line-height:1.7;">
-      Te recordamos tu cita de <strong>mañana</strong> en Piel Spa. Por favor confírmanos si asistirás.
+      ${input.week
+      ? "Te recordamos tu próxima cita en Piel Spa. Por favor confírmanos si asistirás. Si necesitas cambiarla o cancelarla, avísanos con los botones de abajo."
+      : "Te recordamos tu cita de <strong>mañana</strong> en Piel Spa. Por favor confírmanos si asistirás."}
     </p>
     <p style="margin:8px 0; color:#666; font-style:italic; line-height:1.7;">
-      This is a reminder of your appointment <strong>tomorrow</strong> at Piel Spa. Please let us know if you'll attend.
+      ${input.week
+      ? "This is a reminder of your upcoming appointment at Piel Spa. Please let us know if you'll attend, or use the buttons below to change or cancel it."
+      : "This is a reminder of your appointment <strong>tomorrow</strong> at Piel Spa. Please let us know if you'll attend."}
     </p>
     ${appointmentDetailsTable(input.date, input.time, input.treatmentsEs)}
     <div style="text-align:center; margin:24px 0;">
@@ -48,7 +67,79 @@ function renderReminderEmail(input: { firstName: string; date: string; time: str
       <em style="color:#666;">Please arrive 15 minutes early, with a clean face and as little makeup as possible.</em>
     </p>
   `;
-  return emailShell("Recordatorio de cita &nbsp;·&nbsp; Appointment reminder", "#FBF0F3", "#B76E88", body);
+  return emailShell(input.week ? "Confirma tu cita &nbsp;·&nbsp; Confirm your appointment" : "Recordatorio de cita &nbsp;·&nbsp; Appointment reminder", "#FBF0F3", "#B76E88", body);
+}
+
+// One week before. week_reminder_channel keeps what already went out, so a retry
+// only sends what is missing; week_reminder_sent_at is set when all of it did.
+async function sendWeekReminders({ adminClient, resendApiKey, from, staffEmail, places, doNotContact, useWhatsApp }: {
+  adminClient: SupabaseClient; resendApiKey: string; from: string; staffEmail: string;
+  places: Record<string, string>; doNotContact: Set<string>; useWhatsApp: boolean;
+}) {
+  const result = { sent: 0, whatsapp: 0, no_contact: 0, failed: 0, errors: [] as string[] };
+  const { data, error } = await adminClient
+    .from("appointments")
+    .select("id, patient_id, appointment_date, appointment_time, service_type, service_type_ids, location, response_token, scheduled_at, week_reminder_channel, profiles(first_name, email, phone)")
+    .in("appointment_date", [clinicDate(7), clinicDate(6)])
+    .neq("status", "cancelled")
+    .is("week_reminder_sent_at", null);
+  if (error) { result.errors.push(error.message); return result; }
+  const due = (data || []).filter((a) => bookedOverAMonthAhead(a.scheduled_at, a.appointment_date));
+  const templateReady = useWhatsApp && due.length > 0 && await templateApproved("recordatorio_cita_semana");
+
+  for (const appt of due) {
+    // deno-lint-ignore no-explicit-any
+    const profile = (Array.isArray(appt.profiles) ? appt.profiles[0] : appt.profiles) as any;
+    const email = String(profile?.email || "").trim();
+    const firstName = String(profile?.first_name || "").trim();
+    const time = String(appt.appointment_time).substring(0, 5);
+    const done = new Set(String(appt.week_reminder_channel || "").split("+").filter(Boolean));
+    let missing = false;
+
+    if (email && !done.has("email")) {
+      try {
+        await sendEmail(resendApiKey, from, [email], `Confirma tu cita del ${dayEs(appt.appointment_date)} | Piel Spa`,
+          renderReminderEmail({
+            week: true, firstName, date: appt.appointment_date, time,
+            treatmentsEs: treatmentLabels(appt.service_type_ids, appt.service_type, "es"),
+            token: String(appt.response_token),
+          }),
+          staffEmail || undefined);
+        done.add("email");
+        result.sent++;
+      } catch (e) {
+        console.error(`week reminder email ${appt.id}:`, (e as Error).message);
+        result.errors.push(`correo: ${(e as Error).message}`);
+        missing = true;
+      }
+    }
+    if (useWhatsApp && profile?.phone && !done.has("whatsapp") && !done.has("whatsapp_failed") && !doNotContact.has(String(appt.patient_id))) {
+      if (!templateReady) missing = true;
+      else {
+        const sent = await sendTemplate(adminClient, {
+          template: "recordatorio_cita_semana",
+          params: [firstName || "paciente", dayEs(appt.appointment_date), formatTime12h(time), placeFor(places, appt.location)],
+          patientId: appt.patient_id,
+          appointmentId: String(appt.id),
+        });
+        if (sent.ok) { done.add("whatsapp"); result.whatsapp++; }
+        else {
+          const detail = "detail" in sent && sent.detail ? sent.detail : sent.error;
+          console.error(`week reminder whatsapp ${appt.id}:`, detail);
+          result.errors.push(`whatsapp: ${detail}`);
+          // Not retried: each try leaves a failed message in the chat.
+          done.add("whatsapp_failed");
+        }
+      }
+    }
+    if (missing) result.failed++;
+    else if (!done.size) { done.add("none"); result.no_contact++; }
+    const { error: saveError } = await adminClient.from("appointments")
+      .update({ week_reminder_channel: [...done].join("+") || null, ...(missing ? {} : { week_reminder_sent_at: new Date().toISOString() }) })
+      .eq("id", appt.id);
+    if (saveError) console.error(`week reminder save ${appt.id}:`, saveError.message);
+  }
+  return result;
 }
 
 Deno.serve(async (req) => {
@@ -166,5 +257,6 @@ Deno.serve(async (req) => {
       .eq("id", appt.id);
   }
 
-  return jsonResponse({ ok: true, date: tomorrow, ...result });
+  const week = forcedId ? null : await sendWeekReminders({ adminClient, resendApiKey, from, staffEmail, places, doNotContact, useWhatsApp });
+  return jsonResponse({ ok: true, date: tomorrow, ...result, ...(week ? { week } : {}) });
 });
