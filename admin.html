@@ -69,12 +69,10 @@
         .clinic-badge-viva { background-color: #E0F0EA; color: #065F46; font-size: 8px; padding: 2px 8px; border-radius: 99px; font-weight: bold; text-transform: uppercase; }
         .clinic-badge-divine { background-color: #EDE9FE; color: #5B21B6; font-size: 8px; padding: 2px 8px; border-radius: 99px; font-weight: bold; text-transform: uppercase; }
         /* History modal display toggle — avoids md:flex vs hidden conflict */
-        #history-modal { display: none; }
-        #history-modal.modal-open { display: block; }
-        @media (min-width: 768px) { #history-modal.modal-open { display: flex; } }
     </style>
     <link rel="stylesheet" href="admin-dark.css">
     <link rel="stylesheet" href="admin-encounter.css?v=20261212">
+    <link rel="stylesheet" href="admin-history.css?v=20261212">
 </head>
 <body class="flex h-screen overflow-hidden">
 
@@ -858,76 +856,88 @@
     </div>
 
     <!-- ===== HISTORY MODAL ===== -->
-    <div id="history-modal" class="fixed inset-0 z-50 overflow-y-auto bg-white md:bg-black/60 md:backdrop-blur-sm md:items-center md:justify-center md:p-4">
-        <div class="w-full max-w-5xl bg-white md:h-[90vh] p-4 md:p-8 md:rounded-2xl md:shadow-2xl flex flex-col relative md:overflow-y-auto">
+    <div id="history-modal" class="fixed inset-0 z-50 overflow-y-auto">
+            <div class="h-top"><div>
+                <button type="button" onclick="closeHistoryModal()" class="h-back">← Volver</button>
+                <p>Historia clínica</p>
+            </div></div>
+            <div class="h-head">
+                <div class="h-avatar" id="history-avatar" aria-hidden="true"></div>
+                <div class="h-who"><h3 id="history-patient-name"></h3><div id="history-patient-contact" class="h-meta"></div></div>
+                <div id="history-chips" class="h-chips"></div>
+            </div>
+            <div id="history-alerts" class="h-chips h-alerts" role="group" aria-label="Alertas clínicas"></div>
 
-            <!-- Mobile: sticky top bar with back button -->
-            <div class="flex items-center justify-between mb-3 md:hidden sticky top-0 bg-white z-20 pt-2 pb-3 border-b border-[#EDE1E7]">
-                <span class="text-[10px] uppercase tracking-widest text-[#B76E88] font-bold">Historia Clínica</span>
-                <button onclick="closeHistoryModal()" class="flex items-center gap-1 bg-[#2A2330] text-white text-xs px-4 py-2 rounded-full font-bold uppercase tracking-widest">
-                    ← Volver
-                </button>
+            <div class="h-layout">
+                <aside id="history-side" class="h-side" aria-label="Resumen del paciente">
+                    <button type="button" id="history-side-toggle" class="h-side-toggle" aria-expanded="false" onclick="toggleHistorySide()">Resumen del paciente <span aria-hidden="true">▾</span></button>
+                    <div class="h-side-body">
+                        <div class="h-card">
+                            <div id="history-appts" class="admin-only"></div>
+                            <div id="history-last" class="h-split"></div>
+                        </div>
+                        <div id="history-followups" class="h-card hidden"></div>
+                        <div id="patient-packages" class="admin-only h-card hidden"></div>
+                        <div class="h-card">
+                            <div class="h-row"><h4>Historia de ingreso</h4><span id="history-intake-chip" class="h-chip"></span></div>
+                            <div id="history-intake-body"></div>
+                            <div class="h-actions">
+                                <button type="button" class="h-btn" onclick="openIntakeDrawer()">Ver completa</button>
+                                <button type="button" class="h-btn" onclick="openIntakeDrawer('edit')">✏️ Editar</button>
+                            </div>
+                        </div>
+                        <div id="skincare-routines-list" class="admin-only space-y-3"></div>
+                        <details id="history-perms" class="h-card h-perms">
+                            <summary>Datos y permisos</summary>
+                            <p class="h-label">Clínica</p>
+                            <label><input type="checkbox" id="clinic-fs" onchange="saveClinicAffiliation()" class="accent-[#B76E88]"> Piel Spa</label>
+                            <label><input type="checkbox" id="clinic-viva" onchange="saveClinicAffiliation()" class="accent-[#065F46]"> Viva Skin</label>
+                            <label><input type="checkbox" id="clinic-divine" onchange="saveClinicAffiliation()" class="accent-[#7C3AED]"> Divine Bliss</label>
+                            <p class="h-label">Promociones por WhatsApp</p>
+                            <select id="marketing-consent-select" onchange="saveMarketingConsent()" aria-label="Promociones por WhatsApp">
+                                <option value="">Sin preguntar</option>
+                                <option value="yes">✅ Acepta</option>
+                                <option value="no">🚫 No acepta</option>
+                            </select>
+                            <span id="marketing-consent-meta" class="h-sub"></span>
+                            <!-- The clinic's own decision (patient_staff_flags, admins only) -->
+                            <p class="h-label">Contacto</p>
+                            <select id="dnc-select" onchange="saveContactFlag()" aria-label="Contacto">
+                                <option value="ok">✅ Se le puede escribir</option>
+                                <option value="block">⛔ No contactar</option>
+                            </select>
+                            <input id="dnc-note" onchange="saveContactFlag()" placeholder="Motivo (solo lo ve el equipo)" aria-label="Motivo de no contactar" class="hidden">
+                        </details>
+                    </div>
+                </aside>
+                <section aria-label="Encuentros">
+                    <div class="h-tl-head"><h4>Encuentros</h4><div id="history-filters" class="h-filters" role="group" aria-label="Filtrar encuentros"></div></div>
+                    <div id="notes-container"></div>
+                </section>
             </div>
 
-            <div class="mb-4 md:mb-6 z-20 flex items-start justify-between md:sticky md:top-0 md:bg-white md:pb-4 md:border-b md:border-[#EDE1E7] md:shadow-sm">
-                <div>
-                    <h3 class="text-2xl md:text-3xl italic">Historia Clínica: <span id="history-patient-name" class="font-bold"></span><span id="history-patient-age" class="text-lg font-normal opacity-50 ml-3"></span></h3>
-                    <p class="text-[10px] uppercase tracking-widest opacity-40">Registro clínico del paciente</p>
-                    <p id="history-patient-contact" class="text-xs opacity-70 mt-1"></p>
-                    <button type="button" id="history-whatsapp-btn" onclick="openWhatsAppForCurrentPatient()" class="hidden mt-2 text-[10px] uppercase tracking-widest font-bold text-[#128C7E] border border-[#25D366] px-3 py-1.5 rounded-full hover:bg-[#25D366] hover:text-white transition">💬 Enviar WhatsApp</button>
-                    <button type="button" onclick="openEditPatient(currentPatientId)" class="admin-only mt-2 text-[10px] uppercase tracking-widest font-bold text-[#2A2330] border border-[#2A2330] px-3 py-1.5 rounded-full hover:bg-[#2A2330] hover:text-white transition">✏️ Editar datos</button>
-                    <button type="button" onclick="openAppointmentModal({ patientId: currentPatientId })" class="admin-only mt-2 text-[10px] uppercase tracking-widest font-bold text-[#B76E88] border border-[#B76E88] px-3 py-1.5 rounded-full hover:bg-[#B76E88] hover:text-white transition">📅 Agregar cita</button>
-                    <div id="history-appts" class="admin-only hidden mt-2 text-xs space-y-1"></div>
-                </div>
-                <button onclick="closeHistoryModal()" class="hidden md:block text-2xl opacity-40 hover:opacity-100 ml-4 flex-shrink-0">&times;</button>
-            </div>
-
-            <!-- Clinic Affiliation Bar -->
-            <div class="bg-[#FDFBFC] border border-[#EDE1E7] rounded-lg px-4 py-3 mb-4 flex items-center gap-4 flex-wrap z-10">
-                <span class="text-[9px] uppercase tracking-widest text-[#B76E88] font-bold">Clinic:</span>
-                <label class="flex items-center gap-2 cursor-pointer text-sm">
-                    <input type="checkbox" id="clinic-fs" onchange="saveClinicAffiliation()" class="accent-[#B76E88]">
-                    Piel SPA
-                </label>
-                <label class="flex items-center gap-2 cursor-pointer text-sm">
-                    <input type="checkbox" id="clinic-viva" onchange="saveClinicAffiliation()" class="accent-[#065F46]">
-                    Viva Skin
-                </label>
-                <label class="flex items-center gap-2 cursor-pointer text-sm">
-                    <input type="checkbox" id="clinic-divine" onchange="saveClinicAffiliation()" class="accent-[#7C3AED]">
-                    Divine Bliss
-                </label>
-                <label class="flex items-center gap-2 text-sm md:ml-auto">
-                    <span class="text-[9px] uppercase tracking-widest text-[#128C7E] font-bold">Promociones WhatsApp:</span>
-                    <select id="marketing-consent-select" onchange="saveMarketingConsent()" class="text-sm border border-[#EDE1E7] rounded-md px-2 py-1 bg-white">
-                        <option value="">Sin preguntar</option>
-                        <option value="yes">✅ Acepta</option>
-                        <option value="no">🚫 No acepta</option>
-                    </select>
-                    <span id="marketing-consent-meta" class="text-[10px] opacity-50"></span>
-                </label>
-                <!-- The clinic's own decision (patient_staff_flags, admins only) -->
-                <label class="flex items-center gap-2 text-sm">
-                    <span class="text-[9px] uppercase tracking-widest text-red-700 font-bold">Contacto:</span>
-                    <select id="dnc-select" onchange="saveContactFlag()" class="text-sm border border-[#EDE1E7] rounded-md px-2 py-1 bg-white">
-                        <option value="ok">✅ Se le puede escribir</option>
-                        <option value="block">⛔ No contactar</option>
-                    </select>
-                </label>
-                <input id="dnc-note" onchange="saveContactFlag()" placeholder="Motivo (solo lo ve el equipo)" class="hidden text-sm border border-red-200 rounded-md px-2 py-1 bg-white w-full md:w-72">
+            <nav id="history-pill" class="h-pill" aria-label="Acciones del paciente">
+                <button type="button" id="add-note-btn" class="primary" onclick="toggleSoapForm(true)"><span aria-hidden="true">＋</span>Encuentro</button>
+                <button type="button" class="admin-only" onclick="openAppointmentModal({ patientId: currentPatientId })"><span aria-hidden="true">📅</span>Cita</button>
+                <button type="button" id="history-whatsapp-btn" onclick="openWhatsAppForCurrentPatient()"><span aria-hidden="true">💬</span>WhatsApp</button>
+                <button type="button" id="history-charge-btn" class="hidden" onclick="chargeFromHistory()"><span aria-hidden="true">💳</span>Cobrar</button>
+                <button type="button" id="history-more-btn" aria-expanded="false" aria-controls="history-menu" onclick="toggleHistoryMenu()"><span aria-hidden="true">⋯</span>Más</button>
+            </nav>
+            <div id="history-menu" class="h-menu">
+                <button type="button" id="history-photos-btn" onclick="openHistoryPhotos()">🖼️ Ver y comparar fotos</button>
+                <button type="button" class="admin-only" onclick="openEditPatient(currentPatientId)">✏️ Editar datos del paciente</button>
+                <button type="button" id="add-skincare-btn" class="admin-only" onclick="openSkincareModal()">🧴 Agregar rutina de skincare</button>
+                <button type="button" onclick="openHistoryPermissions()">⚙️ Clínica, promociones y contacto</button>
             </div>
 
             <!-- ===== HISTORIA DE INGRESO ===== -->
-            <div class="border border-[#EDE1E7] rounded-xl mb-4 z-10 bg-white overflow-hidden flex-shrink-0">
-                <button type="button" onclick="toggleAdmissionSection()" class="w-full flex items-center justify-between px-4 py-3 hover:bg-[#FDFBFC] transition">
-                    <div class="flex items-center gap-3">
-                        <span class="text-[9px] uppercase tracking-widest text-[#B76E88] font-bold">Historia de Ingreso</span>
-                        <span id="adm-incomplete-badge" class="hidden text-[8px] uppercase tracking-widest font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">⚠️ Incompleta</span>
-                        <span id="adm-save-indicator" class="hidden text-[8px] uppercase tracking-widest text-green-600 font-bold">✓ Guardado</span>
-                    </div>
-                    <svg id="adm-chevron" class="w-4 h-4 text-[#B76E88] transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                </button>
-                <div id="admission-section" class="hidden border-t border-[#EDE1E7] p-4 space-y-4">
+            <div id="history-intake" class="h-drawer hidden" role="dialog" aria-label="Historia de ingreso" onclick="if (event.target === this) closeIntakeDrawer()">
+              <div class="h-drawer-panel">
+                <div class="h-drawer-top"><h4>Historia de ingreso</h4>
+                    <span id="adm-incomplete-badge" class="h-chip warn hidden">Incompleta</span>
+                    <span id="adm-save-indicator" class="h-chip ok hidden">✓ Guardado</span>
+                    <button type="button" id="history-intake-close" class="h-link" onclick="closeIntakeDrawer()">Cerrar ✕</button></div>
+                <div id="admission-section" class="p-4 md:p-6 space-y-4">
 
                     <!-- ===== RESUMEN (vista por defecto, solo lectura) ===== -->
                     <div id="admission-summary-view" class="space-y-3">
@@ -1191,18 +1201,8 @@
                     <button type="button" onclick="saveAdmissionHistory()" class="w-full bg-[#2A2330] text-white py-3 uppercase text-[10px] tracking-widest font-bold hover:bg-[#B76E88] transition shadow-md rounded-lg">Guardar Historia de Ingreso</button>
                     </div>
                 </div>
+              </div>
             </div>
-
-            <div class="flex flex-col relative z-10 flex-shrink-0">
-                <div class="flex justify-between items-center mb-6 gap-2 flex-wrap">
-                    <button id="add-note-btn" onclick="toggleSoapForm(true)" class="bg-[#B76E88] text-white px-6 py-2 text-[10px] uppercase tracking-widest font-bold rounded-full shadow-sm hover:bg-[#9C5570] transition">+ Nuevo encuentro</button>
-                    <button id="add-skincare-btn" onclick="openSkincareModal()" class="admin-only border border-[#B76E88] text-[#B76E88] px-6 py-2 text-[10px] uppercase tracking-widest font-bold rounded-full hover:bg-[#FBF0F3] transition">🧴 Agregar rutina de skincare</button>
-                </div>
-
-                <div id="skincare-routines-list" class="admin-only space-y-3 mb-6"></div>
-                <div id="patient-packages" class="admin-only hidden mb-4"></div>
-
-                <div id="notes-container" class="pr-2 md:pr-4 space-y-6 pb-10"></div>
 
                 <!-- Full-screen encounter form in 4 steps (styles: admin-encounter.css). -->
                 <div id="soap-form-container" class="hidden fixed inset-0 z-[60] overflow-y-auto">
@@ -1348,8 +1348,6 @@
                     </form>
                     <aside id="enc-drawer" class="e-drawer hidden" aria-label="Visita anterior"></aside>
                 </div>
-            </div>
-        </div>
     </div>
 
     <!-- ===== NEW PATIENT MODAL: the full patient intake (intake.html) in admin mode ===== -->
@@ -4394,11 +4392,12 @@
                 ${legacySoapHtml(prev)}`;
         }
 
-        // Safety notes from the intake, always in sight.
-        function renderEncounterAlerts() {
+        // Safety notes from the intake, always in sight in the history and in the
+        // encounter: [kind, text] pairs.
+        function intakeAlerts() {
             const d = currentAdmissionData;
             const chips = [];
-            const add = (kind, text) => chips.push(`<span class="e-chip ${kind}">${escapeHtml(text)}</span>`);
+            const add = (kind, text) => chips.push([kind, text]);
             if (!d) add('warn', '⚠️ Sin historia de ingreso');
             else {
                 const list = (options, ids, other) => [...admLabelsExcludingNone(options, ids), ...(Array.isArray(other) ? other : [])];
@@ -4416,7 +4415,11 @@
                 else if (!allergies.length) add('ok', 'Sin alergias conocidas');
                 if (d.fitzpatrick) add('', `Fitzpatrick ${d.fitzpatrick}`);
             }
-            document.getElementById('enc-alerts').innerHTML = chips.join('');
+            return chips;
+        }
+
+        function renderEncounterAlerts() {
+            document.getElementById('enc-alerts').innerHTML = intakeAlerts().map(([kind, text]) => `<span class="e-chip ${kind}">${escapeHtml(text)}</span>`).join('');
         }
 
         function refreshEncounterView() {
@@ -7754,14 +7757,13 @@
             if (currentPatientId !== patientId) return;
             panel.classList.toggle('hidden', !error && !data?.length);
             panel.innerHTML = error ? '<p class="text-sm">No se pudo consultar el saldo de sesiones.</p>'
-                : data?.length ? `<section class="rounded-lg border border-[#EDE1E7] bg-white p-4">
-                    <h3 class="font-semibold mb-2">Paquetes de sesiones</h3>
+                : data?.length ? `<p class="h-label">Paquetes de sesiones</p>
                     <ul class="space-y-2">${[...data].reverse().map(p => {
                         const balance = p.purchased - p.used;
                         return `<li class="text-sm"><strong>${escapeHtml(p.service?.name || p.service_catalog_code)}</strong>
                             · ${balance ? `${balance} disponibles` : 'Agotado'}<br>
                             ${p.purchased} compradas · ${p.used} realizadas</li>`;
-                    }).join('')}</ul></section>` : '';
+                    }).join('')}</ul>` : '';
         }
 
         async function openHistory(patientId, name, dob) {
@@ -7772,9 +7774,8 @@
             currentPatientName = name || '';
             admissionDirty = false;
             soapDirty = false;
-            document.getElementById('history-patient-name').innerText = name;
-            const ageSpan = document.getElementById('history-patient-age');
-            if (ageSpan) ageSpan.innerText = dob ? '· ' + calcAge(dob) : '';
+            resetHistoryView();
+            document.getElementById('history-modal').classList.add('modal-open');
 
             // Load clinic affiliation + contact info for this patient
             const { data: profileData } = await _supabase
@@ -7782,40 +7783,23 @@
                 .select('clinic_affiliation, sex, email, phone')
                 .eq('id', patientId)
                 .single();
+            if (patientId !== currentPatientId) return;
 
             currentPatientClinic = Array.isArray(profileData?.clinic_affiliation) ? profileData.clinic_affiliation : [];
             currentPatientSex = profileData?.sex || null;
             currentPatientEmail = profileData?.email || null;
             currentPatientPhone = profileData?.phone || null;
 
-            const contactEl = document.getElementById('history-patient-contact');
-            if (contactEl) {
-                const sexLabel = currentPatientSex === 'female' ? 'Femenino' : currentPatientSex === 'male' ? 'Masculino' : currentPatientSex;
-                const parts = [
-                    profileData?.email ? `✉️ ${profileData.email}` : null,
-                    profileData?.phone ? `📱 ${profileData.phone}` : null,
-                    sexLabel ? `Sexo: ${sexLabel}` : null,
-                ].filter(Boolean);
-                contactEl.innerText = parts.join('   ·   ') || 'Sin correo/teléfono registrado.';
-            }
-            document.getElementById('history-whatsapp-btn').classList.toggle('hidden', !whatsappNumber(currentPatientPhone));
+            renderHistoryHead({ email: currentPatientEmail, phone: currentPatientPhone, sex: currentPatientSex });
             const cbFs = document.getElementById('clinic-fs');
             const cbViva = document.getElementById('clinic-viva');
             const cbDivine = document.getElementById('clinic-divine');
             if (cbFs) cbFs.checked = currentPatientClinic.includes('fs');
             if (cbViva) cbViva.checked = currentPatientClinic.includes('viva');
             if (cbDivine) cbDivine.checked = currentPatientClinic.includes('divine');
-            loadMarketingConsent(patientId);
-            loadContactFlag(patientId);
+            Promise.all([loadMarketingConsent(patientId), loadContactFlag(patientId)]).then(() => { if (patientId === currentPatientId) renderHistoryChips(); });
             loadPatientAppointments(patientId);
 
-            // Collapse admission section on open (collapsed by default)
-            const admSection = document.getElementById('admission-section');
-            const chevron = document.getElementById('adm-chevron');
-            if (admSection) admSection.classList.add('hidden');
-            if (chevron) chevron.style.transform = '';
-
-            document.getElementById('history-modal').classList.add('modal-open');
             loadAdmissionHistory(patientId);
             loadNotes();
             loadSkincareRoutines();
@@ -8178,12 +8162,6 @@
             }
             const container = document.getElementById('soap-form-container');
             container.classList.toggle('hidden', !show);
-            // The form's wrapper is its own z-10 layer, which left the history
-            // header (z-20) drawn over the full-screen form on phones; lift the
-            // wrapper while the form is open.
-            container.parentElement.style.zIndex = show ? '70' : '';
-            document.getElementById('notes-container').classList.toggle('hidden', show);
-            document.getElementById('add-note-btn').parentElement.classList.toggle('hidden', show);
             if (!show) { resetEncounterPhotos([]); return; }
             document.getElementById('enc-drawer').classList.add('hidden');
             document.getElementById('enc-prev-card').dataset.id = '';
@@ -8260,120 +8238,7 @@
             container.scrollTop = 0;
         }
 
-        async function loadNotes() {
-            const container = document.getElementById('notes-container');
-            container.innerHTML = '<p class="text-center opacity-30 text-sm mt-10">Cargando historia clínica…</p>';
-
-            const { data, error } = await _supabase
-                .from('clinical_history')
-                .select('*')
-                .eq('patient_id', currentPatientId)
-                .order('visit_date', { ascending: false })
-                .order('visit_time', { ascending: false });
-
-            if (error) console.error('Load encounters error:', error.message);
-            if (!data || data.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                        <p class="opacity-40 italic text-sm mb-4">Este paciente todavía no tiene encuentros.</p>
-                        <p class="text-[10px] uppercase tracking-widest opacity-30">Crea el primero con "+ Nuevo encuentro".</p>
-                    </div>`;
-                return;
-            }
-
-            notesById = {};
-            data.forEach(n => {
-                if (n && n.id) notesById[n.id] = n;
-            });
-
-            // Sent-recommendations log, grouped by the encounter they were sent
-            // from — shown inline on each encounter card so it's obvious at a
-            // glance what's already been sent, and when.
-            const { data: sentMessages, error: messagesError } = await _supabase
-                .from('patient_messages')
-                .select('id, subject, created_at, encounter_id')
-                .eq('patient_id', currentPatientId)
-                .order('created_at', { ascending: false });
-            if (messagesError) console.error('Load sent messages error:', messagesError.message);
-            const messagesByEncounter = {};
-            (sentMessages || []).forEach(m => {
-                if (!m.encounter_id) return;
-                if (!messagesByEncounter[m.encounter_id]) messagesByEncounter[m.encounter_id] = [];
-                messagesByEncounter[m.encounter_id].push(m);
-            });
-
-            // Follow-up reminders, shown on the encounter they were set from.
-            const { data: followUps, error: followUpsError } = await _supabase
-                .from('follow_ups')
-                .select('encounter_id, contact_date, reason, reminder_sent_at')
-                .eq('patient_id', currentPatientId);
-            if (followUpsError) console.error('Load follow-ups error:', followUpsError.message);
-            const followUpByEncounter = {};
-            (followUps || []).forEach(f => { if (f.encounter_id) followUpByEncounter[f.encounter_id] = f; });
-            const { data: wellbeingRows, error: wellbeingError } = await _supabase
-                .from('wellbeing_checks')
-                .select('encounter_id, send_on, status, sent_at, error')
-                .eq('patient_id', currentPatientId);
-            if (wellbeingError) console.warn('Load wellbeing checks:', wellbeingError.message);
-            const wellbeingByEncounter = {};
-            (wellbeingRows || []).forEach(w => { wellbeingByEncounter[w.encounter_id] = w; });
-
-            const paidByEncounter = await fetchEncounterPayments(data.map(n => n.id)) || new Map();
-            const sectionLabel = 'font-bold text-[#B76E88] uppercase tracking-widest text-[8px] mb-1';
-            container.innerHTML = data.map(n => {
-                const summary = encounterSummaryText(n);
-                const photos = [...normalizePhotoArray(n.photos), ...legacyPhotoUrls(n)];
-                const legacy = legacySoapHtml(n);
-                const sent = messagesByEncounter[n.id] || [];
-                const followUp = followUpByEncounter[String(n.id)];
-                const wb = wellbeingByEncounter[String(n.id)];
-                const wbText = !wb ? '' : wb.status === 'sent'
-                    ? `✓ enviado el ${new Date(wb.sent_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
-                    : ['failed', 'skipped'].includes(wb.status) ? `✗ no se envió (${wb.error || 'error'})`
-                    : `programado para ${formatVisitDate(wb.send_on)}, 11 AM`;
-                const weightLoss = n.procedures_detail?.weight_loss;
-                const weightLossText = weightLoss ? [
-                    weightLoss.dilution ? `Dilución: ${weightLoss.dilution}` : '',
-                    weightLossMeasurementsText(weightLoss),
-                ].filter(Boolean).join(' · ') : '';
-                return `
-                <div class="p-5 md:p-6 bg-white border border-[#EDE1E7] rounded-xl shadow-sm hover:border-[#B76E88] transition-colors">
-                    <div class="flex justify-between items-start gap-3 mb-3 border-b border-gray-50 pb-3">
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-[#B76E88]">Encuentro · ${escapeHtml(formatVisitDate(n.visit_date))}${n.visit_time ? ' · ' + escapeHtml(formatVisitTime(n.visit_time)) : ''}</span>
-                        <div class="flex items-center gap-4 flex-shrink-0">
-                            <button onclick='editNoteById("${n.id}")' class="text-[9px] uppercase font-bold text-blue-500 hover:text-blue-700 underline transition">Modificar</button>
-                            <button onclick='deleteNote("${n.id}")' class="text-[9px] uppercase font-bold text-red-400 hover:text-red-600 underline transition">Eliminar</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-x-8 gap-y-3 text-xs leading-relaxed">
-                        <div><p class="${sectionLabel}">Procedimientos</p><p class="text-gray-700">${escapeHtml(summary || '—')}</p></div>
-                        <div><p class="${sectionLabel}">Monto a cobrar</p><p class="text-gray-800 font-semibold text-sm">${escapeHtml(formatAmount(n.amount) || '—')}</p>${payStateHtml(n, paidByEncounter.get(n.id), n.patient_id)}</div>
-                    </div>
-                    ${weightLossText ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">⚖️ Pérdida de peso · medidas</p><p class="text-gray-700">${escapeHtml(weightLossText)}</p></div>` : ''}
-                    ${(n.pending_recommendations || []).length ? `<div class="mt-4 text-xs border border-dashed border-[#B76E88] rounded-lg px-3 py-2">✎ <b>${n.pending_recommendations.length} recomendaci${n.pending_recommendations.length === 1 ? 'ón' : 'ones'} en borrador</b> sin enviar: ${n.pending_recommendations.map(r => escapeHtml(r.title || 'Sin título')).join(', ')} <button onclick='editNoteById("${n.id}")' class="ml-1 font-bold text-[#B76E88] underline">Revisar y enviar</button></div>` : ''}
-                    ${followUp ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">📅 Contactar el ${escapeHtml(formatVisitDate(followUp.contact_date))}</span>${followUp.reason ? ` — ${escapeHtml(followUp.reason)}` : ''}<span class="opacity-60"> · ${followUp.reminder_sent_at ? '✉️ recordatorio enviado' : 'recordatorio pendiente'}</span></div>` : ''}
-                    ${wb ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">💬 WhatsApp «¿cómo te has sentido?»</span><span class="opacity-70"> · ${escapeHtml(wbText)}</span></div>` : ''}
-                    ${n.notes ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">Notas y seguimiento</p><p class="text-gray-700 whitespace-pre-wrap">${escapeHtml(n.notes)}</p></div>` : ''}
-                    ${legacy ? `<details class="mt-4 text-xs"><summary class="cursor-pointer ${sectionLabel}">Notas anteriores (SOAP)</summary><div class="mt-2 space-y-2">${legacy}</div></details>` : ''}
-                    ${photos.length ? `<div class="mt-4"><p class="${sectionLabel}">Fotos (${photos.length})</p><div class="flex flex-wrap gap-2 mt-1">${photos.map(url => `<span class="relative inline-block ${photoHasDrawing(url) ? 'has-drawing' : ''}"><img src="${escapeHtml(url)}" class="photo-thumb" onclick="openImageLightbox('${escapeHtml(url)}')" alt="Foto del encuentro"></span>`).join('')}</div></div>` : ''}
-                    ${sent.length ? `
-                        <div class="mt-4 pt-3 border-t border-gray-50 text-[10px]">
-                            <p class="${sectionLabel}">✉️ Recomendaciones enviadas</p>
-                            <div class="space-y-1">
-                                ${sent.map(m => `
-                                    <div class="flex items-center justify-between gap-3 text-gray-500">
-                                        <span class="italic">${escapeHtml(m.subject || 'Recomendación')}</span>
-                                        <span class="flex items-center gap-3">
-                                            <span class="opacity-60 whitespace-nowrap">${new Date(m.created_at).toLocaleString('es-ES')}</span>
-                                            <button onclick="deleteSentMessage('${escapeHtml(m.id)}')" class="text-[9px] uppercase font-bold text-red-400 hover:text-red-600 underline">Borrar</button>
-                                        </span>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>` : ''}
-                </div>`;
-            }).join('');
-        }
+        // loadNotes and the rest of the history screen: admin-history.js.
 
         window.editNoteById = (noteId) => {
             const note = notesById[noteId];
@@ -9078,16 +8943,16 @@
             if (String(patientId) !== String(currentPatientId)) return;
             if (error) { el.innerHTML = `<span class="text-red-600">${escapeHtml(error.message)}</span>`; el.classList.remove('hidden'); return; }
             historyAppointments = Object.fromEntries((data || []).map(a => [a.id, a]));
-            el.innerHTML = (data || []).length
-                ? data.map((a, i) => `
-                    <div class="flex items-center gap-2 flex-wrap ${i ? 'opacity-80' : ''}">
-                        <span>${i === 0 ? '<b>Próxima cita:</b> ' : ''}📅 ${escapeHtml(formatDayTitle(a.appointment_date))} · ${escapeHtml(formatTime12h(a.appointment_time))} · ${escapeHtml(clinicById(a.location).name)}${Number(a.duration_minutes) && Number(a.duration_minutes) !== 60 ? ` · ${escapeHtml(durationLabel(a.duration_minutes))}` : ''}</span>
-                        ${apptStatusBadge(a)}
-                        <button type="button" onclick="openAppointmentModal({ appointment: historyAppointments['${a.id}'] })" class="text-[9px] uppercase tracking-widest font-bold text-[#B76E88] hover:underline">Modificar</button>
-                        ${a.status !== 'confirmed' ? `<button type="button" onclick="openAppointmentDecision(historyAppointments['${a.id}'], 'confirmed')" class="text-[9px] uppercase tracking-widest font-bold text-green-700 hover:underline">Confirmar</button>` : ''}
-                        <button type="button" onclick="openAppointmentDecision(historyAppointments['${a.id}'], 'cancelled')" class="text-[9px] uppercase tracking-widest font-bold text-red-500 hover:underline">Cancelar</button>
-                    </div>`).join('')
-                : '<span class="opacity-50">Sin citas próximas.</span>';
+            el.innerHTML = '<p class="h-label">Próxima cita</p>' + ((data || []).map((a, i) => `
+                    <div class="${i ? 'h-split' : ''}">
+                        <div class="h-when">${escapeHtml(formatDayTitle(a.appointment_date))}</div>
+                        <div class="h-row" style="flex-wrap:wrap"><span class="h-sub">${escapeHtml(formatTime12h(a.appointment_time))} · ${escapeHtml(clinicById(a.location).name)}${Number(a.duration_minutes) && Number(a.duration_minutes) !== 60 ? ` · ${escapeHtml(durationLabel(a.duration_minutes))}` : ''}</span>${apptStatusBadge(a)}</div>
+                        <div class="flex gap-4 flex-wrap mt-1">
+                            <button type="button" onclick="openAppointmentModal({ appointment: historyAppointments['${a.id}'] })" class="h-link">Modificar</button>
+                            ${a.status !== 'confirmed' ? `<button type="button" onclick="openAppointmentDecision(historyAppointments['${a.id}'], 'confirmed')" class="h-link ok">Confirmar</button>` : ''}
+                            <button type="button" onclick="openAppointmentDecision(historyAppointments['${a.id}'], 'cancelled')" class="h-link bad">Cancelar</button>
+                        </div>
+                    </div>`).join('') || '<p class="h-sub">Sin citas próximas.</p>');
             el.classList.remove('hidden');
         }
 
@@ -9886,6 +9751,7 @@
         }
 
         function renderAdmissionSummary(data) {
+            renderHistoryIntake(data);
             const contentEl = document.getElementById('adm-summary-content');
             const ageBox = document.getElementById('adm-age-estimate');
             const sourceNote = document.getElementById('adm-source-note');
@@ -10072,13 +9938,6 @@
             editView.classList.toggle('hidden', mode !== 'edit');
         }
 
-        function toggleAdmissionSection() {
-            const section = document.getElementById('admission-section');
-            const chevron = document.getElementById('adm-chevron');
-            section.classList.toggle('hidden');
-            if (chevron) chevron.style.transform = section.classList.contains('hidden') ? '' : 'rotate(180deg)';
-        }
-
         function addAestheticRow(data = {}) {
             const container = document.getElementById('aesthetic-history-rows');
             const empty = container.querySelector('.aesthetic-empty');
@@ -10186,6 +10045,7 @@
                 .select('*')
                 .eq('patient_id', patientId)
                 .maybeSingle();
+            if (patientId !== currentPatientId) return;
 
             if (!data) { renderAdmissionSummary(null); refreshEncounterIntakeNotices(); return; }
             currentAdmissionId = data.id;
@@ -10452,16 +10312,11 @@
             // The history on screen shows the new name and contact right away.
             if (id === currentPatientId && document.getElementById('history-modal').classList.contains('modal-open')) {
                 currentPatientName = `${firstName} ${lastName}`;
-                document.getElementById('history-patient-name').innerText = currentPatientName;
-                document.getElementById('history-patient-age').innerText = dob ? '· ' + calcAge(dob) : '';
                 currentPatientDob = dob;
                 currentPatientPhone = phone;
                 currentPatientEmail = email;
                 currentPatientSex = sex;
-                const sexLabel = sex === 'female' ? 'Femenino' : sex === 'male' ? 'Masculino' : sex;
-                const parts = [email ? `✉️ ${email}` : null, phone ? `📱 ${phone}` : null, sexLabel ? `Sexo: ${sexLabel}` : null].filter(Boolean);
-                document.getElementById('history-patient-contact').innerText = parts.join('   ·   ') || 'Sin correo/teléfono registrado.';
-                document.getElementById('history-whatsapp-btn').classList.toggle('hidden', !whatsappNumber(phone));
+                renderHistoryHead({ email, phone, sex });
             }
         });
 
@@ -11976,6 +11831,7 @@
         }
     </script>
     <script src="admin-photos.js?v=20261212"></script>
+    <script src="admin-history.js?v=20261212"></script>
     <script src="admin-contabilidad.js?v=20261215-account-methods-ready"></script>
     <script src="admin-productos.js?v=product-quick-edit"></script>
 </body>
