@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { whatsappConfig } from "../_shared/whatsapp.ts";
+import { templateApproved, whatsappConfig } from "../_shared/whatsapp.ts";
 import { TEMPLATES, TEMPLATE_LANGUAGE, templateComponents } from "../_shared/templates.ts";
 
 // Setup check for the WhatsApp connection. Needs the x-diag-key header
@@ -93,6 +93,8 @@ Deno.serve(async (req) => {
   // that the account doesn't have yet; &templates=list → name/status/category.
   const templatesAction = url.searchParams.get("templates");
   if (waba && (templatesAction === "create" || templatesAction === "list")) {
+    // What the senders see for the templates they wait for.
+    out.approved_check = { bienestar: await templateApproved("seguimiento_bienestar"), semana: await templateApproved("recordatorio_cita_semana") };
     const existing = await graph(`${waba}/message_templates?fields=name,status,category,language,rejected_reason&limit=200`);
     const have = new Set((existing?.data ?? []).map((t: { name: string; language: string }) => `${t.name}|${t.language}`));
     if (templatesAction === "create") {
