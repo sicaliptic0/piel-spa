@@ -55,6 +55,11 @@
         /* Front desk sees only the "Atendidos" sheet: everything else is admin-only. */
         body.frontdesk-mode .admin-only { display: none !important; }
         .enc-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; color: #B76E88; }
+        .enc-switch { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: #CFC3CA; transition: background .2s; }
+        .enc-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+        input:checked + .enc-switch { background: #B76E88; }
+        input:checked + .enc-switch::after { transform: translateX(18px); }
+        input:disabled + .enc-switch { opacity: .5; }
         input.enc-compact { width: auto !important; padding: 4px 8px !important; font-size: 13px !important; }
         .enc-qty { width: 7rem !important; padding: 6px 8px !important; font-size: 12px !important; }
         .enc-photo-add { width: 82px; height: 82px; border: 1px dashed #D9C4CE; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #B76E88; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; cursor: pointer; background: #fff; }
@@ -69,6 +74,7 @@
         @media (min-width: 768px) { #history-modal.modal-open { display: flex; } }
     </style>
     <link rel="stylesheet" href="admin-dark.css">
+    <link rel="stylesheet" href="admin-encounter.css?v=20261212">
 </head>
 <body class="flex h-screen overflow-hidden">
 
@@ -766,6 +772,10 @@
                         </div>
                     </div>
                 </div>
+                <div id="rec-editor-services-box" class="hidden">
+                    <p class="text-[10px] uppercase font-bold opacity-50 mb-1">Sale sola con estos tratamientos</p>
+                    <div id="rec-editor-services" class="border border-[#EDE1E7] rounded-lg p-3 max-h-48 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1.5"></div>
+                </div>
                 <div class="flex items-center justify-between gap-3 pt-2">
                     <button id="rec-editor-delete-btn" onclick="deleteRecommendationTemplate()" class="hidden text-[10px] uppercase tracking-widest font-bold text-red-500 hover:text-red-700">Eliminar</button>
                     <button onclick="saveRecommendationTemplate()" class="ml-auto bg-[#2A2330] text-white px-6 py-3 uppercase text-[10px] tracking-widest font-bold hover:bg-[#B76E88] transition rounded-lg">Guardar</button>
@@ -1194,135 +1204,149 @@
 
                 <div id="notes-container" class="pr-2 md:pr-4 space-y-6 pb-10"></div>
 
-                <div id="soap-form-container" class="hidden fixed md:static inset-0 bg-white flex flex-col z-[60] md:z-auto overflow-y-auto md:overflow-visible p-4 md:p-0">
-                    <div class="flex justify-between items-center gap-3 mb-4 pt-2 sticky md:static top-0 bg-white pb-3 border-b border-[#EDE1E7] z-10">
-                        <div class="flex items-center gap-x-3 gap-y-2 flex-wrap min-w-0">
-                            <h4 class="text-lg md:text-xl italic" id="form-title">Nuevo encuentro</h4>
-                            <div class="flex items-center gap-2">
-                                <input type="date" id="soap-date" required class="enc-compact" aria-label="Fecha de la visita">
-                                <input type="time" id="soap-time" required class="enc-compact" aria-label="Hora de la visita">
-                                <select id="enc-clinic" class="enc-compact" aria-label="Lugar de la visita" title="Los pacientes de Divine Bliss los cobra Divine Bliss">
-                                    <option value="piel_spa">📍 Piel Spa</option>
-                                    <option value="divine_bliss">📍 Divine Bliss</option>
-                                </select>
-                            </div>
+                <!-- Full-screen encounter form in 4 steps (styles: admin-encounter.css). -->
+                <div id="soap-form-container" class="hidden fixed inset-0 z-[60] overflow-y-auto">
+                    <div class="e-top">
+                        <div class="e-top-row">
+                            <button type="button" onclick="toggleSoapForm(false)" class="e-back">← Historia</button>
+                            <div class="e-title"><h4 id="form-title">Nuevo encuentro</h4><span class="e-dot" aria-hidden="true">·</span><em id="enc-patient-name"></em><span id="enc-patient-age" class="e-age"></span></div>
                         </div>
-                        <button onclick="toggleSoapForm(false)" class="flex-shrink-0 bg-[#2A2330] text-white text-[10px] px-4 py-2 rounded-full uppercase tracking-widest font-bold md:bg-transparent md:text-[#2A2330] md:underline md:opacity-40 md:hover:opacity-100 md:rounded-none md:px-0 md:py-0">← Volver</button>
                     </div>
-                    <form id="soap-form" class="space-y-4 pb-10">
+                    <div id="enc-alerts" class="e-alerts"></div>
+                    <form id="soap-form">
                         <input type="hidden" id="edit-note-id">
+                        <div class="e-layout">
+                            <div class="e-steps">
 
-                        <div class="bg-[#FDFBFC] border border-[#EDE1E7] p-4 rounded-lg">
-                            <p class="enc-label mb-3">Procedimientos realizados</p>
-                            <div id="enc-service-catalog" class="space-y-2"></div>
-                            <details id="enc-legacy-procedures" class="mt-3">
-                                <summary class="cursor-pointer text-sm font-semibold">Procedimientos clínicos especiales e historial anterior</summary>
-                                <div id="enc-procedures" class="space-y-2 mt-2"></div>
-                            </details>
-                        </div>
-
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-1">
-                                <label for="enc-summary" class="enc-label">Procedimientos</label>
-                                <button type="button" id="enc-summary-regen" onclick="regenerateEncounterSummary()" class="hidden text-[9px] uppercase tracking-widest font-bold text-[#B76E88] hover:text-[#9C5570]">↻ Regenerar resumen</button>
-                            </div>
-                            <textarea id="enc-summary" rows="2" class="resize-y" placeholder="Se llena solo con los procedimientos que marques arriba"></textarea>
-                        </div>
-
-                        <div>
-                            <label for="enc-amount" class="enc-label mb-1 block">Total a cobrar</label>
-                            <div class="relative max-w-[14rem]">
-                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm opacity-50 pointer-events-none">$</span>
-                                <input type="text" id="enc-amount" inputmode="decimal" placeholder="0.00" style="padding-left: 1.6rem; font-weight: 600; font-size: 16px;">
-                            </div>
-                            <p class="text-[10px] opacity-50 mt-1">Suma los montos de los tratamientos de arriba. Puedes ajustarlo a mano.</p>
-                        </div>
-
-                        <div>
-                            <label for="enc-notes" class="enc-label mb-1 block">Notas y seguimiento</label>
-                            <textarea id="enc-notes" rows="7" class="resize-y"></textarea>
-                        </div>
-
-                        <details id="enc-legacy" class="hidden border border-[#EDE1E7] rounded-lg">
-                            <summary class="px-3 py-2 text-[9px] uppercase font-bold text-[#B76E88] cursor-pointer">Notas anteriores (formato SOAP, solo lectura)</summary>
-                            <div id="enc-legacy-body" class="p-3 pt-1 space-y-2 text-xs"></div>
-                        </details>
-
-                        <div class="bg-[#FDFBFC] border border-[#EDE1E7] p-4 rounded-lg">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="enc-label">Fotos (opcional)</p>
-                                <span id="enc-photos-count" class="text-[10px] uppercase tracking-widest opacity-50 font-semibold">0 / 10</span>
-                            </div>
-                            <div id="enc-photos" class="flex flex-wrap gap-2 mt-3"></div>
-                            <input type="file" id="enc-photos-input" accept="image/*" multiple class="hidden">
-                        </div>
-
-                        <div class="bg-[#FDFBFC] border border-[#EDE1E7] p-4 rounded-lg space-y-3">
-                            <label class="flex items-center gap-2 cursor-pointer select-none">
-                                <input type="checkbox" id="enc-fu-check" class="accent-[#B76E88]">
-                                <span class="text-sm font-semibold">📅 Recordarme contactar a este paciente</span>
-                            </label>
-                            <div id="enc-fu-fields" class="hidden space-y-3">
-                                <div class="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-3 items-start">
-                                    <div>
-                                        <label for="enc-fu-date" class="enc-label mb-1 block">Fecha para contactar</label>
-                                        <input type="date" id="enc-fu-date" class="enc-compact">
+                                <section class="e-card" aria-labelledby="enc-h1">
+                                    <div class="e-step-h"><span class="e-num">1</span><h5 id="enc-h1">Visita</h5></div>
+                                    <div class="e-grid3">
+                                        <div><label class="e-label" for="soap-date">Fecha</label><input type="date" id="soap-date" required></div>
+                                        <div><label class="e-label" for="soap-time">Hora</label><input type="time" id="soap-time" required></div>
+                                        <div class="wide"><span class="e-label">Lugar</span>
+                                            <select id="enc-clinic" data-seg="full" aria-label="Lugar de la visita">
+                                                <option value="piel_spa">Piel Spa</option>
+                                                <option value="divine_bliss">Divine Bliss</option>
+                                            </select></div>
                                     </div>
-                                    <div>
-                                        <label for="enc-fu-reason" class="enc-label mb-1 block">Motivo</label>
-                                        <input type="text" id="enc-fu-reason" placeholder="Ej: avisarle cuando haya citas disponibles">
+                                </section>
+
+                                <section class="e-card" aria-labelledby="enc-h2">
+                                    <div class="e-step-h"><span class="e-num">2</span><h5 id="enc-h2">Tratamientos</h5><span class="e-hint">Busca o elige por categoría</span></div>
+                                    <input type="search" id="enc-search" placeholder="Buscar tratamiento…" autocomplete="off" aria-label="Buscar tratamiento">
+                                    <div id="enc-cats" class="e-cats" role="group" aria-label="Categorías"></div>
+                                    <div id="enc-results" class="e-results"></div>
+                                    <div id="enc-service-catalog" class="e-lines"></div>
+                                    <p id="enc-lines-empty" class="e-empty">Toca un tratamiento para agregarlo. Aquí ajustas la cantidad y el precio.</p>
+                                    <div class="e-auto">
+                                        <span aria-hidden="true">📝</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div id="enc-summary-view">Resumen para el historial: <b id="enc-summary-text"></b> <button type="button" id="enc-summary-edit" class="e-link">Editar</button></div>
+                                            <div id="enc-summary-box" class="hidden">
+                                                <div class="flex items-center justify-between gap-2"><label for="enc-summary" class="e-label">Resumen para el historial</label>
+                                                    <button type="button" id="enc-summary-regen" onclick="regenerateEncounterSummary()" class="hidden e-link">↻ Volver al automático</button></div>
+                                                <textarea id="enc-summary" rows="2" class="resize-y" placeholder="Se llena solo con los tratamientos que elijas"></textarea>
+                                            </div>
+                                        </div>
                                     </div>
+                                    <div class="e-total-row">
+                                        <label for="enc-amount" id="enc-amount-label" class="font-medium">Total a cobrar</label>
+                                        <div class="e-money"><span>$</span><input type="text" id="enc-amount" inputmode="decimal" placeholder="0.00"></div>
+                                        <span class="e-sub">Se suma solo; puedes ajustarlo a mano.</span>
+                                    </div>
+                                    <details id="enc-legacy-procedures" class="e-more">
+                                        <summary>Pérdida de peso, Botox por zonas y otros registros clínicos</summary>
+                                        <div id="enc-procedures" class="space-y-2 mt-3"></div>
+                                    </details>
+                                </section>
+
+                                <section class="e-card" aria-labelledby="enc-h3">
+                                    <div class="e-step-h"><span class="e-num">3</span><h5 id="enc-h3">Notas y fotos</h5></div>
+                                    <label for="enc-notes" class="e-label">Notas y seguimiento</label>
+                                    <textarea id="enc-notes" rows="6" class="resize-y"></textarea>
+                                    <details id="enc-legacy" class="hidden e-more">
+                                        <summary>Notas anteriores (formato SOAP, solo lectura)</summary>
+                                        <div id="enc-legacy-body" class="pt-2 space-y-2 text-xs"></div>
+                                    </details>
+                                    <p class="e-label" style="margin-top:14px">Fotos · <span id="enc-photos-count">0 / 10</span></p>
+                                    <div id="enc-photos" class="flex flex-wrap gap-2.5"></div>
+                                    <input type="file" id="enc-photos-input" accept="image/*" multiple class="hidden">
+                                    <p class="e-sub" style="margin-top:8px">Toca una foto para verla en grande, dibujar encima o compararla.</p>
+                                    <button type="button" id="enc-prev-open" class="hidden e-link" style="margin-top:10px">🖼️ Ver la visita anterior al lado</button>
+                                </section>
+
+                                <section class="e-card" aria-labelledby="enc-h4">
+                                    <div class="e-step-h"><span class="e-num">4</span><h5 id="enc-h4">Después de la visita</h5><span class="e-hint">Lo que sale hacia el paciente</span></div>
+                                    <div id="enc-rec">
+                                        <p class="e-label">Cuidados y recomendaciones · los del tratamiento se eligen solos; los demás son opcionales</p>
+                                        <div id="enc-rec-sent" class="hidden rounded-xl border border-green-200 bg-green-50 px-3 py-2 mb-3 text-xs text-green-900" aria-live="polite"></div>
+                                        <div id="enc-rec-options" class="e-rec-options"></div>
+                                        <p id="enc-care-missing" class="hidden e-sub" style="margin-top:8px"></p>
+                                        <button type="button" onclick="addEncounterRecommendationCard(null)" class="e-link" style="margin-top:8px">✍️ Escribir una nueva</button>
+                                        <div id="enc-rec-cards" class="space-y-2.5 mt-2"></div>
+                                        <div id="enc-rec-editor" class="hidden e-send">
+                                            <div id="enc-send-recs-row" class="hidden flex items-center gap-3">
+                                                <label class="e-switch"><input type="checkbox" id="enc-send-recs" role="switch" aria-label="Enviar recomendaciones al guardar" class="sr-only" onchange="updateSaveAndSendButton()"><span aria-hidden="true" class="enc-switch"></span></label>
+                                                <span class="font-medium">Enviar al guardar</span></div>
+                                            <div class="flex items-center gap-2">
+                                                <label class="e-rec-chip"><input type="checkbox" id="enc-rec-whatsapp" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>WhatsApp</span></label>
+                                                <label class="e-rec-chip"><input type="checkbox" id="enc-rec-email" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>Correo</span></label>
+                                            </div>
+                                            <p id="enc-save-summary" class="e-sub w-full" aria-live="polite"></p>
+                                        </div>
+                                    </div>
+                                    <div style="margin-top:18px">
+                                        <div class="e-toggle">
+                                            <span class="e-ico" aria-hidden="true">💬</span>
+                                            <div><strong>WhatsApp «¿cómo te has sentido?»</strong><p id="enc-wb-note"></p></div>
+                                            <label class="e-switch"><input type="checkbox" id="enc-wb-check" role="switch" aria-label="Enviar WhatsApp preguntando cómo se ha sentido" class="sr-only"><span aria-hidden="true" class="enc-switch"></span></label>
+                                            <div class="e-extra">
+                                                <select id="enc-wb-days" data-seg class="hidden" aria-label="Días después del encuentro">
+                                                    <option value="1" selected>1 día</option>
+                                                    <option value="2">2 días</option>
+                                                    <option value="3">3 días</option>
+                                                    <option value="7">7 días</option>
+                                                </select></div>
+                                        </div>
+                                        <div class="e-toggle">
+                                            <span class="e-ico" aria-hidden="true">📅</span>
+                                            <div><strong>Recordarme contactar a este paciente</strong><p id="enc-fu-note"></p></div>
+                                            <label class="e-switch"><input type="checkbox" id="enc-fu-check" role="switch" aria-label="Recordarme contactar a este paciente" class="sr-only"><span aria-hidden="true" class="enc-switch"></span></label>
+                                            <div id="enc-fu-fields" class="hidden e-extra flex flex-wrap gap-2.5">
+                                                <div><label for="enc-fu-date" class="e-label">Fecha para contactar</label><input type="date" id="enc-fu-date"></div>
+                                                <div class="flex-1 min-w-[12rem]"><label for="enc-fu-reason" class="e-label">Motivo</label><input type="text" id="enc-fu-reason" placeholder="Ej: avisarle cuando haya citas disponibles"></div>
+                                            </div>
+                                        </div>
+                                        <div id="enc-charge-row" class="admin-only e-toggle">
+                                            <span class="e-ico" aria-hidden="true">💳</span>
+                                            <div><strong>Cobrar al guardar</strong><p id="enc-charge-note"></p></div>
+                                            <label class="e-switch"><input type="checkbox" id="enc-charge-after" role="switch" aria-label="Cobrar al guardar" class="sr-only" checked onchange="updateSaveAndSendButton()"><span aria-hidden="true" class="enc-switch"></span></label>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+
+                            <aside class="e-aside">
+                                <div class="e-card e-summary-card">
+                                    <h5>Resumen del encuentro</h5>
+                                    <div id="enc-sum-lines" style="margin-top:8px"></div>
+                                    <div class="e-sum-total"><span id="enc-sum-label">Total</span><b id="enc-sum-total">$0</b></div>
+                                    <p class="e-label" style="margin:16px 0 0">Al guardar</p>
+                                    <ul id="enc-will" class="e-will"></ul>
                                 </div>
-                                <p id="enc-fu-note" class="text-[10px] opacity-60">Te llegará un correo a pielspanyc@gmail.com 3 días antes de esa fecha.</p>
-                            </div>
+                                <div id="enc-prev-card" class="e-card hidden"></div>
+                            </aside>
                         </div>
 
-                        <div class="bg-[#FDFBFC] border border-[#EDE1E7] p-4 rounded-lg space-y-2">
-                            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                <label class="flex items-center gap-2 cursor-pointer select-none">
-                                    <input type="checkbox" id="enc-wb-check" class="accent-[#B76E88]">
-                                    <span class="text-sm font-semibold">💬 Enviar WhatsApp preguntando cómo está</span>
-                                </label>
-                                <select id="enc-wb-days" class="enc-compact hidden" aria-label="Días después del encuentro">
-                                    <option value="1">1 día después</option>
-                                    <option value="2" selected>2 días después</option>
-                                    <option value="3">3 días después</option>
-                                    <option value="7">7 días después</option>
-                                </select>
-                            </div>
-                            <p id="enc-wb-note" class="text-[10px] opacity-60">Sale solo a las 11 AM con la plantilla «¿Cómo te has sentido?». La respuesta llega a Mensajes.</p>
-                        </div>
-
-                        <div id="enc-rec" class="bg-[#FBF0F3] border border-[#EDE1E7] p-4 rounded-lg space-y-3">
-                            <p class="enc-label">Recomendaciones para el paciente (opcional)</p>
-                            <div id="enc-rec-sent" class="hidden rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900" aria-live="polite"></div>
-                            <p class="text-[10px] opacity-60">Marca una o varias. Cada una se agrega abajo en el orden en que la marques, y puedes editar su texto solo para este paciente.</p>
-                            <div id="enc-rec-options" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
-                            <button type="button" onclick="addEncounterRecommendationCard(null)" class="text-[10px] uppercase tracking-widest font-bold text-[#B76E88] border border-[#B76E88] px-3 py-1.5 rounded-full hover:bg-[#B76E88] hover:text-white transition">✍️ + Escribir una nueva</button>
-                            <div id="enc-rec-cards" class="space-y-3"></div>
-                            <div id="enc-rec-editor" class="hidden space-y-2">
-                                <div class="flex items-center gap-5 text-sm">
-                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="enc-rec-email" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> Correo</label>
-                                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="enc-rec-whatsapp" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> WhatsApp</label>
-                                </div>
-                                <p class="text-[10px] opacity-50">Siempre queda también en el portal del paciente.</p>
-                            </div>
-                        </div>
-
-                        <!-- One save button: sends the recommendations marked above and, if ticked, opens the checkout. -->
-                        <div class="sticky bottom-0 z-10 -mx-4 md:mx-0 border-t border-[#EDE1E7] bg-white/95 backdrop-blur px-4 py-3 md:rounded-b-lg flex items-center gap-3 flex-wrap">
-                            <div class="flex-1 min-w-[12rem] space-y-1">
-                                <p id="enc-save-summary" class="text-xs text-[#665861]" aria-live="polite"></p>
-                                <label id="enc-send-recs-row" class="hidden flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
-                                    <input type="checkbox" id="enc-send-recs" class="accent-[#B76E88]" onchange="updateSaveAndSendButton()"> Enviar recomendaciones al guardar
-                                </label>
-                                <label id="enc-charge-row" class="admin-only flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
-                                    <input type="checkbox" id="enc-charge-after" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> Cobrar al guardar
-                                </label>
-                            </div>
-                            <button type="submit" id="enc-save-only" class="bg-[#2A2330] text-white px-6 py-3 text-[11px] uppercase tracking-widest font-bold hover:bg-[#1D1822] transition shadow-md rounded-full disabled:opacity-40 disabled:cursor-not-allowed">Guardar</button>
-                        </div>
+                        <!-- The main button does what is switched on above; "Solo guardar" skips sending and charging.
+                             The main one goes first so Enter uses it (CSS puts it last). -->
+                        <div class="e-bar-wrap"><div class="e-bar">
+                            <div class="e-bar-info" aria-live="polite"><b id="enc-bar-total">$0</b><span id="enc-bar-sub"></span></div>
+                            <button type="submit" id="enc-save-only" class="e-btn primary">Guardar</button>
+                            <button type="submit" id="enc-save-plain" class="e-btn ghost hidden">Solo guardar</button>
+                        </div></div>
                     </form>
+                    <aside id="enc-drawer" class="e-drawer hidden" aria-label="Visita anterior"></aside>
                 </div>
             </div>
         </div>
@@ -1860,23 +1884,15 @@
 
         function renderEncounterCatalog(saved = {}) {
             const root = document.getElementById('enc-service-catalog');
-            const groups = new Map();
             const list = [...encounterCatalog];
             for (const [code, value] of Object.entries(saved)) {
                 if (!list.some(service => service.code === code)) {
-                    list.push({ code, name: value.name, unit: value.unit, category: 'Servicios guardados o archivados',
-                        unit_price: value.unit_price, historical: true });
+                    list.push({ code, name: value.name, unit: value.unit, unit_price: value.unit_price, historical: true });
                 }
             }
-            for (const service of list) {
-                const category = service.category || 'Otros';
-                if (!groups.has(category)) groups.set(category, []);
-                groups.get(category).push(service);
-            }
+            // One row per service with all its inputs; only the picked ones are visible.
             root.innerHTML = (encounterCatalogError ? '<p class="text-sm text-amber-800">No se pudo cargar el catálogo. Las selecciones de este encuentro se conservan.</p>' : '')
-                + [...groups].map(([category, rows]) => `<details class="border border-[#EDE1E7] rounded-lg bg-white p-3" ${rows.some(s => saved[s.code]) ? 'open' : ''}>
-                  <summary class="cursor-pointer text-sm font-semibold">${escapeHtml(category)}</summary>
-                  <div class="space-y-2 mt-2">${rows.map(s => {
+                + list.map(s => {
                     const value = saved[s.code];
                     const active = encounterPackages.find(p => p.service_catalog_code === s.code && p.purchased > p.used);
                     const packageId = value?.package_id || active?.id;
@@ -1888,42 +1904,56 @@
                     const pricing = value?.pricing;
                     const mode = pricing?.mode || (value && !byUnit && value.amount != null ? 'manual' : regular != null ? 'regular' : 'manual');
                     const manual = pricing?.mode === 'manual' ? pricing.unit_price : value && !byUnit ? value.amount : null;
-                    return `<div class="flex items-center gap-2 flex-wrap" data-enc-service="${escapeHtml(s.code)}">
-                      <label class="flex flex-1 gap-2 items-center text-sm"><input type="checkbox" data-enc-pick ${value ? 'checked' : ''}>
-                        <span>${escapeHtml(s.name)}</span></label>
-                      <div data-enc-input class="w-full rounded-lg bg-[#FDF7FA] p-3 ${value ? '' : 'hidden'}">
-                        ${s.historical ? `<p class="text-xs">Guardado: ${escapeHtml(value?.qty ?? 1)} × ${escapeHtml(s.unit || 'servicio')} · ${escapeHtml(formatAmount(value?.amount))}</p>` : `
-                        ${packageId ? `<label class="flex gap-2 items-center mb-2 text-sm"><input type="checkbox" data-enc-package value="${escapeHtml(packageId)}" ${!value || value.package_id ? 'checked' : ''}> Usar una sesión del paquete</label>
-                          <p data-enc-package-label class="hidden">${escapeHtml(packageLabel)}</p>` : ''}
-                        <div data-enc-rate-controls class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <div><label for="enc-qty-${escapeHtml(s.code)}" class="text-xs font-semibold">Cantidad · ${escapeHtml(s.unit || 'servicio')}</label>
-                            <div class="flex items-center gap-2">
-                              <button type="button" data-enc-step="-1" class="w-9 h-9 shrink-0 border rounded-md" aria-label="Reducir cantidad">−</button>
-                              <input id="enc-qty-${escapeHtml(s.code)}" type="number" data-enc-service-qty min="1" max="100000" step="1" value="${escapeHtml(value?.qty ?? (byUnit ? '' : 1))}">
-                              <button type="button" data-enc-step="1" class="w-9 h-9 shrink-0 border rounded-md" aria-label="Aumentar cantidad">+</button>
-                            </div></div>
-                          <label class="text-xs font-semibold">Tarifa por unidad
-                            <select data-enc-service-price-mode>
-                              ${regular != null || pricing?.mode === 'regular' ? `<option value="regular" ${mode === 'regular' ? 'selected' : ''}>Precio regular · ${escapeHtml(formatAmount(pricing?.mode === 'regular' ? pricing.unit_price : regular))}</option>` : ''}
-                              ${promo != null || pricing?.mode === 'promo' ? `<option value="promo" ${mode === 'promo' ? 'selected' : ''}>Promoción · ${escapeHtml(formatAmount(pricing?.mode === 'promo' ? pricing.unit_price : promo))}</option>` : ''}
-                              <option value="manual" ${mode === 'manual' ? 'selected' : ''}>Precio manual</option>
-                            </select></label>
-                          <label data-enc-manual-wrap class="text-xs font-semibold ${mode === 'manual' ? '' : 'hidden'}">Precio manual por unidad (USD)
-                            <input type="text" data-enc-service-amount inputmode="decimal" value="${escapeHtml(manual ?? '')}"></label>
-                        </div>
-                        <p data-enc-service-total class="mt-2 text-sm font-semibold" aria-live="polite"></p>`}
+                    const category = s.historical ? 'Guardado antes' : s.category || 'Otros';
+                    return `<div class="e-line ${value ? '' : 'hidden'}" style="--h:${encCategoryHue(category)}" data-enc-service="${escapeHtml(s.code)}" data-cat="${escapeHtml(category)}">
+                      <input type="checkbox" class="hidden" data-enc-pick ${value ? 'checked' : ''}>
+                      <div class="e-line-h"><div class="flex-1 min-w-0">
+                        ${s.historical ? `<span class="e-tag">${escapeHtml(category)}</span>` : `<button type="button" class="e-tag" data-enc-goto title="Ver esta categoría">${escapeHtml(category)}</button>`}
+                        <b class="block">${escapeHtml(s.name)}</b>
+                        <small ${s.historical ? '' : 'data-enc-service-total'} aria-live="polite">${s.historical ? `Guardado: ${escapeHtml(value?.qty ?? 1)} × ${escapeHtml(s.unit || 'servicio')}` : ''}</small></div>
+                        <span class="e-line-total" data-enc-line-total>${s.historical ? escapeHtml(formatAmount(value?.amount)) : ''}</span>
+                        <button type="button" data-enc-remove class="e-remove" aria-label="Quitar ${escapeHtml(s.name)}" title="Quitar">✕</button></div>
+                      ${packageId && !s.historical ? `<label class="e-pkg"><input type="checkbox" data-enc-package class="sr-only" value="${escapeHtml(packageId)}" ${!value || value.package_id ? 'checked' : ''}><span aria-hidden="true" class="enc-switch"></span> Usar una sesión del paquete</label>
+                        <p data-enc-package-label class="hidden">${escapeHtml(packageLabel)}</p>` : ''}
+                      <div class="e-line-controls">
+                        ${s.historical ? '' : `<div data-enc-rate-controls class="flex flex-wrap items-center gap-2.5">
+                          <div class="e-stepper">
+                            <button type="button" data-enc-step="-1" aria-label="Reducir cantidad">−</button>
+                            <input id="enc-qty-${escapeHtml(s.code)}" type="number" data-enc-service-qty min="1" max="100000" step="1" aria-label="Cantidad de ${escapeHtml(s.name)}" value="${escapeHtml(value?.qty ?? (byUnit ? '' : 1))}">
+                            <button type="button" data-enc-step="1" aria-label="Aumentar cantidad">+</button>
+                            <span>${escapeHtml(s.unit || 'servicio')}</span></div>
+                          <select data-enc-service-price-mode data-seg aria-label="Precio de ${escapeHtml(s.name)}">
+                            ${regular != null || pricing?.mode === 'regular' ? `<option value="regular" ${mode === 'regular' ? 'selected' : ''}>Regular ${escapeHtml(formatAmount(pricing?.mode === 'regular' ? pricing.unit_price : regular).replace('.00', ''))}</option>` : ''}
+                            ${promo != null || pricing?.mode === 'promo' ? `<option value="promo" ${mode === 'promo' ? 'selected' : ''}>Promo ${escapeHtml(formatAmount(pricing?.mode === 'promo' ? pricing.unit_price : promo).replace('.00', ''))}</option>` : ''}
+                            <option value="manual" ${mode === 'manual' ? 'selected' : ''}>Otro precio</option>
+                          </select>
+                          <label data-enc-manual-wrap class="e-manual ${mode === 'manual' ? '' : 'hidden'}"><input type="text" data-enc-service-amount inputmode="decimal" aria-label="Precio por unidad de ${escapeHtml(s.name)}" placeholder="$ por unidad" value="${escapeHtml(manual ?? '')}"></label>
+                        </div>`}
                       </div></div>`;
-                  }).join('')}</div></details>`).join('');
+                }).join('');
             root.querySelectorAll('[data-enc-service]').forEach(row => {
                 const service = list.find(item => item.code === row.dataset.encService);
                 row.catalogService = service;
                 row.savedService = saved[service.code];
                 row.querySelector('[data-enc-pick]').onchange = event => {
-                    row.querySelector('[data-enc-input]').classList.toggle('hidden', !event.target.checked);
-                    if (event.target.checked) row.querySelector('[data-enc-service-qty]')?.focus();
+                    row.classList.toggle('hidden', !event.target.checked);
+                    // Next to the ones of its category; a new category goes at the end.
+                    if (event.target.checked) {
+                        const siblings = [...root.querySelectorAll('[data-enc-service]:not(.hidden)')].filter(other => other !== row && other.dataset.cat === row.dataset.cat);
+                        if (siblings.length) siblings.at(-1).after(row); else root.append(row);
+                    }
+                    // Services by unit (toxin) start without a quantity: ask for it.
+                    const qty = row.querySelector('[data-enc-service-qty]');
+                    if (event.target.checked && qty && !qty.value) qty.focus();
                     refreshEncounterServicePrice(row);
                     refreshEncounterSummary();
                     refreshEncounterTotal();
+                };
+                row.querySelector('[data-enc-remove]').onclick = () => toggleEncounterService(service.code);
+                const tag = row.querySelector('[data-enc-goto]');
+                if (tag) tag.onclick = () => {
+                    showEncounterCategory(row.dataset.cat);
+                    document.querySelector('#enc-cats [aria-pressed="true"]')?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
                 };
                 const refreshPricing = event => {
                     if (event.target.matches('[data-enc-service-qty], [data-enc-service-amount], [data-enc-service-price-mode], [data-enc-package]')) {
@@ -1944,7 +1974,73 @@
                 };
                 refreshEncounterServicePrice(row);
             });
+            renderEncounterPicker();
+            setTimeout(refreshEncounterView, 0);
         }
+
+        // ---- The picker: search + category chips + cards that switch rows on/off ----
+        let encPickerCategory = '';
+        const encSearchText = text => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const encounterServiceRow = code => document.querySelector(`#enc-service-catalog [data-enc-service="${CSS.escape(code)}"]`);
+
+        // One soft colour per category: its chip, its cards and its picked treatments share it.
+        function encCategoryHue(category) {
+            const index = [...new Set(encounterCatalog.map(s => s.category || 'Otros'))].indexOf(category);
+            return index < 0 ? 330 : Math.round(330 + index * 137.5) % 360;
+        }
+
+        function showEncounterCategory(category) {
+            encPickerCategory = category;
+            document.getElementById('enc-search').value = '';
+            renderEncounterPicker();
+        }
+
+        function toggleEncounterService(code) {
+            const pick = encounterServiceRow(code)?.querySelector('[data-enc-pick]');
+            if (!pick) return;
+            pick.checked = !pick.checked;
+            encTotalAuto = true;
+            pick.dispatchEvent(new Event('change', { bubbles: true }));
+            syncEncounterDefaultCare(code, pick.checked);
+            renderEncounterPicker();
+        }
+
+        function renderEncounterPicker() {
+            const query = encSearchText(document.getElementById('enc-search').value.trim());
+            const categories = [...new Set(encounterCatalog.map(s => s.category || 'Otros'))];
+            if (!categories.includes(encPickerCategory)) encPickerCategory = '';
+            const pickedIn = {};
+            document.querySelectorAll('#enc-service-catalog [data-enc-service]:not(.hidden)').forEach(row => { pickedIn[row.dataset.cat] = (pickedIn[row.dataset.cat] || 0) + 1; });
+            document.getElementById('enc-cats').innerHTML = ['', ...categories].map(c =>
+                `<button type="button" class="e-cat ${pickedIn[c] ? 'has' : ''}" style="--h:${encCategoryHue(c)}" data-cat="${escapeHtml(c)}" aria-pressed="${!query && c === encPickerCategory}">${escapeHtml(c || 'Todos')}${pickedIn[c] ? `<span class="e-count" aria-label="${pickedIn[c]} elegidos">${pickedIn[c]}</span>` : ''}</button>`).join('');
+            const rows = encounterCatalog.filter(s => query
+                ? encSearchText([s.name, s.short_name, s.billing_code, s.category].join(' ')).includes(query)
+                : !encPickerCategory || (s.category || 'Otros') === encPickerCategory);
+            document.getElementById('enc-results').innerHTML = rows.map(s => {
+                const picked = !!encounterServiceRow(s.code)?.querySelector('[data-enc-pick]').checked;
+                const price = s.unit_price ?? s.sale_price;
+                const active = encounterPackages.find(p => p.service_catalog_code === s.code && p.purchased > p.used);
+                return `<button type="button" class="e-svc" style="--h:${encCategoryHue(s.category || 'Otros')}" data-code="${escapeHtml(s.code)}" aria-pressed="${picked}"><span><b>${escapeHtml(s.name)}</b>
+                    <small>${escapeHtml(`${Number(price) > 0 ? formatAmount(price) : 'Precio a definir'} / ${s.unit || 'servicio'}`)}</small>
+                    ${active ? `<small class="pkg">Paquete: ${active.purchased - active.used} disponibles</small>` : ''}</span><i aria-hidden="true">${picked ? '✓' : '+'}</i></button>`;
+            }).join('') || `<p class="e-empty" style="grid-column:1/-1">${encounterCatalogError ? 'No se pudo cargar el catálogo.' : 'No hay tratamientos con ese nombre.'}</p>`;
+        }
+
+        document.getElementById('enc-cats').addEventListener('click', e => {
+            const button = e.target.closest('[data-cat]');
+            if (!button) return;
+            const scroll = document.getElementById('enc-cats').scrollLeft;
+            showEncounterCategory(button.dataset.cat);
+            document.getElementById('enc-cats').scrollLeft = scroll;
+        });
+        document.getElementById('enc-results').addEventListener('click', e => {
+            const card = e.target.closest('[data-code]');
+            if (card) toggleEncounterService(card.dataset.code);
+        });
+        // The search isn't part of the record: it never marks the encounter as changed.
+        document.getElementById('enc-search').addEventListener('input', e => { e.stopPropagation(); renderEncounterPicker(); });
+        document.getElementById('enc-search').addEventListener('change', e => e.stopPropagation());
+        document.getElementById('enc-search').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 
         function readEncounterServicePrice(row) {
             const service = row.catalogService;
@@ -1978,14 +2074,17 @@
             if (!display) return;
             const usePackage = !!row.querySelector('[data-enc-package]')?.checked;
             row.querySelector('[data-enc-rate-controls]').classList.toggle('hidden', usePackage);
+            const lineTotal = row.querySelector('[data-enc-line-total]');
             if (usePackage) {
+                lineTotal.textContent = 'Prepagada';
                 display.textContent = row.querySelector('[data-enc-package-label]').textContent;
                 return;
             }
             row.querySelector('[data-enc-manual-wrap]').classList.toggle('hidden', row.querySelector('[data-enc-service-price-mode]').value !== 'manual');
             const pricing = readEncounterServicePrice(row);
             const figures = encounterPricedFigures(row.catalogService, Number(row.querySelector('[data-enc-service-qty]').value), pricing);
-            display.textContent = figures ? `${figures.quantity} × ${formatAmount(pricing.unit_price)} = ${formatAmount(figures.amount - figures.discount)}`
+            lineTotal.textContent = figures ? formatAmount(figures.amount - figures.discount) : '—';
+            display.textContent = figures ? `${figures.quantity} × ${formatAmount(pricing.unit_price)}`
                 + (figures.volume ? ` · Descuento por volumen ${formatAmount(figures.volume)}` : '') : 'Indica la cantidad y el precio para calcular el monto.';
         }
 
@@ -2547,10 +2646,16 @@
             return option ? option.es.replace(/\s*\([^)]*\)\s*$/, '') : id;
         }
 
+        // Only the first word: "jeringa de 1 mL" → "jeringas de 1 mL", "sesión" → "sesiones".
+        function pluralUnit(unit) {
+            return unit.replace(/^[a-záéíóúñ]+/i, word => /s$/i.test(word) ? word : /i[oó]n$/i.test(word) ? word.slice(0, -2) + 'ones'
+                : /[aeiou]$/i.test(word) ? word + 's' : word + 'es');
+        }
+
         // e.g. "Consulta · Botox 40 unidades (Perfilado Nasal, Cuello) · Sculptra 2 ampollas"
         function buildProceduresSummary(detail) {
             const parts = Object.values(detail.catalog_services || {}).map(item =>
-                [item.name, item.package_id ? 'Sesión prepagada' : item.qty ? `${item.qty} ${item.unit || 'unidad'}${item.qty === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · '));
+                [item.name, item.package_id ? 'Sesión prepagada' : item.qty ? `${item.qty} ${item.qty === 1 ? item.unit || 'unidad' : pluralUnit(item.unit || 'unidad')}` : ''].filter(Boolean).join(' · '));
             ENCOUNTER_CATEGORIES.forEach(cat => {
                 const entry = detail[cat.id];
                 if (!entry) return;
@@ -2647,6 +2752,7 @@
         function resetEncounterPhotos(savedUrls) {
             encPhotos.pending.forEach(p => URL.revokeObjectURL(p.previewUrl));
             encPhotos = { saved: [...savedUrls], pending: [] };
+            clearPendingDrawings();
             renderEncounterPhotos();
         }
 
@@ -2678,6 +2784,7 @@
                 container.appendChild(add);
             }
             document.getElementById('enc-photos-count').innerText = `${total} / ${MAX_ENCOUNTER_PHOTOS}`;
+            refreshPhotoBadges();
         }
 
         document.getElementById('enc-photos-input').addEventListener('change', (e) => {
@@ -3939,8 +4046,21 @@
             document.getElementById('rec-editor-input-body').value = rec?.body || '';
             document.getElementById('rec-editor-delete-btn').classList.toggle('hidden', !rec);
             updateRecommendationPreview();
+            loadRecommendationServices(rec);
             document.getElementById('recommendation-editor-modal').classList.add('flex');
             document.getElementById('recommendation-editor-modal').classList.remove('hidden');
+        }
+
+        // Hidden until the service_codes column exists (20261224_recommendation_service_codes.sql).
+        async function loadRecommendationServices(rec) {
+            const box = document.getElementById('rec-editor-services-box');
+            box.classList.add('hidden');
+            if (!recommendationTemplates.some(r => 'service_codes' in r)) return;
+            const { data, error } = await fetchSelectableServices();
+            if (error || editingRecommendationId !== (rec?.id || null)) return;
+            document.getElementById('rec-editor-services').innerHTML = (data || []).map(s => `<label class="flex items-start gap-2 text-sm cursor-pointer">
+                <input type="checkbox" class="mt-1 accent-[#B76E88]" value="${escapeHtml(s.code)}" ${(rec?.service_codes || []).includes(s.code) ? 'checked' : ''}><span>${escapeHtml(s.name)}</span></label>`).join('');
+            box.classList.remove('hidden');
         }
 
         function closeRecommendationEditor() {
@@ -3954,6 +4074,13 @@
             if (!title || !body) { alert('El título y el texto son obligatorios.'); return; }
 
             const payload = { title, body, updated_at: new Date().toISOString() };
+            if (!document.getElementById('rec-editor-services-box').classList.contains('hidden')) {
+                const boxes = [...document.querySelectorAll('#rec-editor-services input')];
+                const shown = new Set(boxes.map(box => box.value));
+                const saved = recommendationTemplates.find(r => r.id === editingRecommendationId)?.service_codes || [];
+                // Services not listed now (paused) keep their assignment.
+                payload.service_codes = [...saved.filter(code => !shown.has(code)), ...boxes.filter(box => box.checked).map(box => box.value)];
+            }
             let error;
             if (editingRecommendationId) {
                 ({ error } = await _supabase.from('recommendation_templates').update(payload).eq('id', editingRecommendationId));
@@ -3987,10 +4114,7 @@
         function populateEncounterRecommendationOptions() {
             document.getElementById('enc-rec-options').innerHTML = recommendationTemplates.length
                 ? recommendationTemplates.map(rec => `
-                    <label class="flex items-start gap-2 bg-white border border-[#EDE1E7] rounded-lg px-3 py-2 cursor-pointer select-none hover:border-[#B76E88] transition">
-                        <input type="checkbox" class="enc-rec-option mt-0.5 accent-[#B76E88]" value="${escapeHtml(rec.id)}">
-                        <span class="text-sm">${escapeHtml(rec.title)}</span>
-                    </label>`).join('')
+                    <label class="e-rec-chip"><input type="checkbox" class="enc-rec-option sr-only" value="${escapeHtml(rec.id)}"><span>${escapeHtml(rec.title)}</span></label>`).join('')
                 : '<p class="text-xs opacity-50 italic">No hay recomendaciones guardadas. Créalas en "Recomendaciones" o escribe una nueva aquí.</p>';
             document.getElementById('enc-rec-cards').innerHTML = '';
             updateSaveAndSendButton();
@@ -4002,20 +4126,31 @@
             const rec = templateId ? recommendationTemplates.find(r => r.id === templateId) : null;
             const key = templateId || `custom-${++encRecCustomSeq}`;
             const card = document.createElement('div');
-            card.className = 'enc-rec-card bg-white border border-[#EDE1E7] rounded-lg p-3 space-y-2';
+            card.className = `enc-rec-card ${rec ? '' : 'editing'}`; // saved texts start folded, new ones open
             card.dataset.key = key;
             card.innerHTML = `
-                <div class="flex items-center justify-between gap-2">
-                    <span class="enc-rec-card-num text-[10px] uppercase tracking-widest font-bold text-[#B76E88]"></span>
-                    <button type="button" class="enc-rec-card-remove text-red-400 hover:text-red-600 text-xl leading-none px-1" aria-label="Quitar">&times;</button>
+                <div class="flex items-center gap-3">
+                    <span class="enc-rec-card-num e-sub"></span>
+                    <button type="button" class="enc-rec-card-edit e-link ml-auto"></button>
+                    <button type="button" class="enc-rec-card-remove e-sub hover:underline">Quitar</button>
                 </div>
-                <input type="text" class="enc-rec-card-title" placeholder="Título">
-                <textarea class="enc-rec-card-body resize-y" rows="6" placeholder="Escribe la recomendación.&#10;&#10;- Usa guion al inicio para viñetas&#10;1. Usa números para una lista numerada"></textarea>
-                ${rec ? '' : `<label class="flex items-center gap-2 text-xs opacity-70 cursor-pointer select-none"><input type="checkbox" class="enc-rec-card-keep accent-[#B76E88]" checked> Guardar también en mi lista de recomendaciones</label>`}`;
+                <div class="e-rec-view"><b class="font-medium"></b><p class="e-rec-text"></p></div>
+                <div class="e-rec-fields">
+                    <input type="text" class="enc-rec-card-title" placeholder="Título" aria-label="Título de la recomendación">
+                    <textarea class="enc-rec-card-body resize-y" rows="6" aria-label="Texto de la recomendación" placeholder="Escribe la recomendación.&#10;&#10;- Usa guion al inicio para viñetas&#10;1. Usa números para una lista numerada"></textarea>
+                    ${rec ? '' : `<label class="flex items-center gap-2 text-xs cursor-pointer select-none"><input type="checkbox" class="enc-rec-card-keep accent-[#B76E88]" checked> Guardar también en mi lista de recomendaciones</label>`}
+                </div>`;
+            const showCard = () => {
+                card.querySelector('.e-rec-view b').innerText = card.querySelector('.enc-rec-card-title').value.trim() || 'Sin título';
+                card.querySelector('.e-rec-text').innerText = card.querySelector('.enc-rec-card-body').value.trim() || 'Sin texto';
+                card.querySelector('.enc-rec-card-edit').innerText = card.classList.contains('editing') ? 'Listo' : 'Editar';
+            };
+            card.querySelector('.enc-rec-card-edit').addEventListener('click', () => { card.classList.toggle('editing'); showCard(); });
             card.querySelector('.enc-rec-card-title').value = draft?.title ?? rec?.title ?? '';
             card.querySelector('.enc-rec-card-body').value = draft?.body ?? rec?.body ?? '';
             const keep = card.querySelector('.enc-rec-card-keep');
             if (keep && draft) keep.checked = draft.keep !== false;
+            showCard();
             card.querySelector('.enc-rec-card-remove').addEventListener('click', () => removeEncounterRecommendationCard(key));
             document.getElementById('enc-rec-cards').appendChild(card);
             updateSaveAndSendButton();
@@ -4070,6 +4205,45 @@
             return getEncounterRecommendations().length > 0 && document.getElementById('enc-send-recs').checked;
         }
 
+        // Picking a treatment adds the care texts assigned to it in "Recomendaciones";
+        // removing it takes them away, unless another treatment needs them or the
+        // text was edited. Nothing is sent by this: "Enviar al guardar" decides.
+        const careFor = code => recommendationTemplates.filter(rec => (rec.service_codes || []).includes(code));
+        const pickedServiceRows = () => [...document.querySelectorAll('#enc-service-catalog [data-enc-service]:not(.hidden)')];
+
+        function syncEncounterDefaultCare(code, picked) {
+            const cardOf = id => document.querySelector(`#enc-rec-cards .enc-rec-card[data-key="${CSS.escape(id)}"]`);
+            const sent = new Set(encSentRecs.map(m => String(m.subject || '').trim().toLowerCase()));
+            careFor(code).forEach(rec => {
+                const card = cardOf(rec.id);
+                if (picked) {
+                    if (card || sent.has(rec.title.trim().toLowerCase())) return;
+                    addEncounterRecommendationCard(rec.id);
+                    cardOf(rec.id).dataset.auto = '1';
+                    updateSaveAndSendButton();
+                    const option = document.querySelector(`#enc-rec-options .enc-rec-option[value="${CSS.escape(rec.id)}"]`);
+                    if (option) option.checked = true;
+                } else if (card?.dataset.auto && !pickedServiceRows().some(row => (rec.service_codes || []).includes(row.dataset.encService))) {
+                    removeEncounterRecommendationCard(rec.id);
+                }
+            });
+        }
+
+        // Which texts belong to the picked treatments, and which treatments have none yet.
+        function renderEncounterCare() {
+            const rows = pickedServiceRows();
+            const codes = new Set(rows.map(row => row.dataset.encService));
+            document.querySelectorAll('#enc-rec-options .e-rec-chip').forEach(chip => {
+                const rec = recommendationTemplates.find(r => r.id === chip.querySelector('input').value);
+                chip.classList.toggle('match', (rec?.service_codes || []).some(code => codes.has(code)));
+            });
+            const missing = rows.filter(row => row.dataset.encService !== 'CONSULTA' && !row.catalogService.historical && !careFor(row.dataset.encService).length)
+                .map(row => row.catalogService.name);
+            const note = document.getElementById('enc-care-missing');
+            note.classList.toggle('hidden', !missing.length);
+            note.innerText = missing.length ? `Sin cuidados asignados todavía: ${missing.join(', ')}.` : '';
+        }
+
         function removeEncounterRecommendationCard(key) {
             document.querySelector(`#enc-rec-cards .enc-rec-card[data-key="${CSS.escape(key)}"]`)?.remove();
             const option = document.querySelector(`#enc-rec-options .enc-rec-option[value="${CSS.escape(key)}"]`);
@@ -4082,7 +4256,11 @@
             if (e.target.checked) addEncounterRecommendationCard(e.target.value);
             else removeEncounterRecommendationCard(e.target.value);
         });
-        document.getElementById('enc-rec-cards').addEventListener('input', updateSaveAndSendButton);
+        document.getElementById('enc-rec-cards').addEventListener('input', e => {
+            const card = e.target.closest('.enc-rec-card');
+            if (card) delete card.dataset.auto; // edited by hand: it stays whatever happens to the treatment
+            updateSaveAndSendButton();
+        });
 
         function getEncounterRecommendations() {
             return Array.from(document.querySelectorAll('#enc-rec-cards .enc-rec-card')).map(card => ({
@@ -4141,8 +4319,8 @@
 
         function renderEncounterClinic() {
             const divine = encounterIsDivine();
-            document.getElementById('enc-charge-row').classList.toggle('opacity-40', divine);
-            document.getElementById('enc-charge-row').title = divine ? 'Los pacientes de Divine Bliss los cobra Divine Bliss' : '';
+            document.getElementById('enc-charge-row').classList.toggle('opacity-60', divine);
+            document.getElementById('enc-charge-note').innerText = divine ? 'A los pacientes de Divine Bliss los cobra Divine Bliss.' : 'Abre Cobros con este encuentro ya cargado.';
             document.getElementById('enc-charge-after').disabled = divine;
             updateSaveAndSendButton();
         }
@@ -4152,9 +4330,160 @@
             return send && charge ? 'Guardar, enviar y cobrar' : send ? 'Guardar y enviar' : charge ? 'Guardar y cobrar' : 'Guardar';
         }
 
+        // ---------- ENCOUNTER: LIVE VIEW ----------
+        // Everything below only shows what the fields already hold. It runs after
+        // any change in the form, so no other code has to call it.
+
+        // <select data-seg> keeps the value; these buttons are how it's shown.
+        function syncEncounterSegments() {
+            document.querySelectorAll('#soap-form select[data-seg]').forEach(select => {
+                let seg = select.nextElementSibling;
+                if (!seg?.classList.contains('e-seg')) {
+                    seg = document.createElement('div');
+                    seg.className = `e-seg ${select.dataset.seg}`;
+                    seg.setAttribute('role', 'group');
+                    seg.setAttribute('aria-label', select.getAttribute('aria-label') || '');
+                    seg.innerHTML = [...select.options].map(o => `<button type="button" data-v="${escapeHtml(o.value)}">${escapeHtml(o.text)}</button>`).join('');
+                    seg.addEventListener('click', e => {
+                        const button = e.target.closest('[data-v]');
+                        if (!button || select.value === button.dataset.v) return;
+                        select.value = button.dataset.v;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (button.dataset.v === 'manual') select.parentElement.querySelector('[data-enc-service-amount]')?.focus();
+                    });
+                    select.after(seg);
+                }
+                seg.classList.toggle('hidden', select.classList.contains('hidden'));
+                seg.querySelectorAll('button').forEach(button => {
+                    button.setAttribute('aria-pressed', button.dataset.v === select.value);
+                    button.disabled = select.disabled;
+                });
+            });
+        }
+
+        // The visit before the open encounter, from the list already loaded.
+        function previousEncounter() {
+            const id = document.getElementById('edit-note-id').value;
+            const key = n => `${n.visit_date || ''} ${String(n.visit_time || '').slice(0, 5)}`;
+            const before = `${document.getElementById('soap-date').value} ${document.getElementById('soap-time').value}`;
+            return Object.values(notesById).filter(n => n.patient_id === currentPatientId && String(n.id) !== id && key(n) < before)
+                .sort((a, b) => key(b).localeCompare(key(a)))[0] || null;
+        }
+
+        function renderEncounterPrevious() {
+            const prev = previousEncounter();
+            const card = document.getElementById('enc-prev-card');
+            const drawer = document.getElementById('enc-drawer');
+            card.classList.toggle('hidden', !prev);
+            document.getElementById('enc-prev-open').classList.toggle('hidden', !prev);
+            if (!prev) { drawer.classList.add('hidden'); card.dataset.id = ''; return; }
+            if (card.dataset.id === String(prev.id)) return;
+            card.dataset.id = prev.id;
+            const photos = [...normalizePhotoArray(prev.photos), ...legacyPhotoUrls(prev)];
+            const place = `${formatDayShortEs(prev.visit_date)} · ${prev.clinic === 'divine_bliss' ? 'Divine Bliss' : 'Piel Spa'}`;
+            const treatments = `<p class="font-medium">${escapeHtml(encounterSummaryText(prev) || 'Sin tratamientos anotados')}</p>`;
+            const image = url => `<img src="${escapeHtml(url)}" alt="Foto de la visita anterior" loading="lazy">`;
+            card.innerHTML = `<p class="e-label">Visita anterior · ${escapeHtml(place)}</p>${treatments}
+                ${photos.length ? `<div class="e-prev-photos">${photos.slice(0, 4).map(image).join('')}</div>` : ''}
+                ${prev.notes ? `<p class="e-sub e-clamp">${escapeHtml(prev.notes)}</p>` : ''}
+                <button type="button" class="e-link" data-prev-open>Ver completa</button>`;
+            drawer.innerHTML = `<div class="flex items-center justify-between gap-3"><p class="e-title">Visita anterior</p><button type="button" data-prev-close class="e-link">Cerrar ✕</button></div>
+                <p class="e-sub mb-3">${escapeHtml(place)}</p>${treatments}
+                ${photos.length ? `<div class="e-drawer-photos">${photos.map(image).join('')}</div>` : '<p class="e-sub mt-3">Esa visita no tiene fotos.</p>'}
+                <p class="e-label mt-4">Notas</p><p class="whitespace-pre-line">${escapeHtml(prev.notes || 'Sin notas.')}</p>
+                ${legacySoapHtml(prev)}`;
+        }
+
+        // Safety notes from the intake, always in sight.
+        function renderEncounterAlerts() {
+            const d = currentAdmissionData;
+            const chips = [];
+            const add = (kind, text) => chips.push(`<span class="e-chip ${kind}">${escapeHtml(text)}</span>`);
+            if (!d) add('warn', '⚠️ Sin historia de ingreso');
+            else {
+                const list = (options, ids, other) => [...admLabelsExcludingNone(options, ids), ...(Array.isArray(other) ? other : [])];
+                const allergies = list(ADM_ALLERGY_OPTIONS, d.allergies, d.allergies_other);
+                if (allergies.length) add('bad', `⚠️ Alergia: ${allergies.join(', ')}`);
+                if (d.pregnancy_or_nursing === 'yes') add('bad', '🤰 Embarazo o lactancia');
+                const thinners = list(ADM_BLOOD_THINNERS, d.blood_thinners);
+                if (thinners.length) add('warn', `💊 ${thinners.join(', ')}`);
+                if (d.retinoid_isotretinoin_recent) add('warn', '💊 Isotretinoína reciente');
+                if (d.retinoid_topical_recent) add('warn', 'Retinoides tópicos recientes');
+                if (d.photosensitizing_antibiotics) add('warn', 'Antibióticos fotosensibilizantes');
+                const conditions = list(ADM_MEDICAL_CONDITIONS, d.medical_conditions, d.medical_conditions_other);
+                if (conditions.length) add('warn', conditions.join(', '));
+                if (!d.intake_completed_at) add('warn', 'Historia de ingreso incompleta');
+                else if (!allergies.length) add('ok', 'Sin alergias conocidas');
+                if (d.fitzpatrick) add('', `Fitzpatrick ${d.fitzpatrick}`);
+            }
+            document.getElementById('enc-alerts').innerHTML = chips.join('');
+        }
+
+        function refreshEncounterView() {
+            if (document.getElementById('soap-form-container').classList.contains('hidden')) return;
+            syncEncounterSegments();
+            document.getElementById('enc-patient-name').innerText = currentPatientName || '';
+            document.getElementById('enc-patient-age').innerText = currentPatientDob ? calcAge(currentPatientDob) : '';
+            renderEncounterAlerts();
+            renderEncounterPrevious();
+            renderEncounterCare();
+
+            const picked = [...document.querySelectorAll('#enc-service-catalog [data-enc-service]:not(.hidden)')];
+            const summary = document.getElementById('enc-summary').value.trim();
+            document.getElementById('enc-lines-empty').classList.toggle('hidden', picked.length > 0 || !!summary);
+            document.getElementById('enc-summary-text').innerText = summary || 'se llena solo con los tratamientos.';
+
+            const divine = encounterIsDivine();
+            const amount = parseAmount(document.getElementById('enc-amount').value);
+            const total = amount === undefined ? 'Monto no válido' : formatAmount(amount || 0);
+            document.getElementById('enc-amount-label').innerText = divine ? 'Total (lo cobra Divine Bliss)' : 'Total a cobrar';
+            document.getElementById('enc-sum-label').innerText = divine ? 'Total · Divine Bliss' : 'Total';
+            document.getElementById('enc-sum-total').innerText = total;
+            const line = (name, value) => `<div class="e-sum-line"><span>${escapeHtml(name)}</span><span>${escapeHtml(value)}</span></div>`;
+            const others = Object.keys(getEncounterProcedures()).some(key => key !== 'catalog_services');
+            document.getElementById('enc-sum-lines').innerHTML = picked.map(row => line(row.catalogService.name, row.querySelector('[data-enc-line-total]').textContent)).join('')
+                + (others ? line('Otros registros clínicos', '') : '')
+                || '<p class="e-sub">Sin tratamientos todavía.</p>';
+
+            const recs = getEncounterRecommendations().length;
+            const send = encounterSendRecommendations(), charge = encounterChargeAfterSave();
+            const wellbeing = document.getElementById('enc-wb-check');
+            const reminder = document.getElementById('enc-fu-check').checked;
+            const will = [
+                [true, 'Guarda el encuentro'],
+                [send, send ? `Envía ${recs === 1 ? '1 recomendación' : `${recs} recomendaciones`}` : recs ? 'Recomendaciones en borrador, sin enviar' : 'Sin recomendaciones'],
+                [wellbeing.checked, wellbeing.disabled ? 'WhatsApp de seguimiento ya enviado' : wellbeing.checked ? `WhatsApp de seguimiento ${wellbeingWhenText(wellbeingSendOn())}` : 'Sin WhatsApp de seguimiento'],
+                [reminder, reminder ? 'Programa tu recordatorio' : 'Sin recordatorio'],
+            ];
+            if (staffRole === 'admin') will.push([charge, divine ? 'No se cobra aquí: Divine Bliss' : charge ? 'Abre el cobro' : 'Sin abrir el cobro']);
+            document.getElementById('enc-will').innerHTML = will.map(([on, text]) => `<li class="${on ? '' : 'off'}"><span aria-hidden="true">${on ? '✓' : '–'}</span>${escapeHtml(text)}</li>`).join('');
+
+            document.getElementById('enc-bar-total').innerText = total + (divine ? ' · cobra Divine Bliss' : '');
+            const extras = [send && 'envía recomendaciones', wellbeing.checked && !wellbeing.disabled && 'WhatsApp de seguimiento', reminder && 'recordatorio', charge && 'abre el cobro'].filter(Boolean);
+            document.getElementById('enc-bar-sub').innerText = extras.length ? `Al guardar: ${extras.join(' · ')}` : 'Al guardar: solo queda en la historia';
+            document.getElementById('enc-save-plain').classList.toggle('hidden', !send && !charge);
+        }
+
+        function showEncounterSummaryBox(open) {
+            document.getElementById('enc-summary-box').classList.toggle('hidden', !open);
+            document.getElementById('enc-summary-view').classList.toggle('hidden', open);
+            if (open) document.getElementById('enc-summary').focus();
+        }
+
+        // After the fields' own handlers have run.
+        ['input', 'change', 'click'].forEach(type =>
+            document.getElementById('soap-form').addEventListener(type, () => setTimeout(refreshEncounterView, 0)));
+        document.getElementById('enc-summary-edit').addEventListener('click', () => showEncounterSummaryBox(true));
+        document.getElementById('soap-form-container').addEventListener('click', e => {
+            const drawer = document.getElementById('enc-drawer');
+            if (e.target.closest('#enc-prev-open, [data-prev-open]')) drawer.classList.remove('hidden');
+            else if (e.target.closest('[data-prev-close]')) drawer.classList.add('hidden');
+            else if (e.target.matches('#enc-drawer img, .e-prev-photos img')) openImageLightbox(e.target.src);
+        });
+
         function updateSaveAndSendButton() {
             const recs = getEncounterRecommendations();
-            document.querySelectorAll('#enc-rec-cards .enc-rec-card-num').forEach((el, i) => { el.innerText = `Recomendación ${i + 1}`; });
+            document.querySelectorAll('#enc-rec-cards .enc-rec-card-num').forEach((el, i) => { el.innerText = `Recomendación ${i + 1}${el.closest('.enc-rec-card').dataset.auto ? ' · según el tratamiento' : ''}`; });
             document.getElementById('enc-rec-editor').classList.toggle('hidden', !recs.length);
             const channels = [document.getElementById('enc-rec-whatsapp').checked && 'WhatsApp', document.getElementById('enc-rec-email').checked && 'correo']
                 .filter(Boolean).join(' y ');
@@ -4162,7 +4491,7 @@
             document.getElementById('enc-send-recs-row').classList.toggle('hidden', !recs.length);
             const count = recs.length > 1 ? `${recs.length} recomendaciones` : '1 recomendación';
             document.getElementById('enc-save-summary').innerText = !recs.length ? ''
-                : !send ? `${count} en borrador: quedan guardadas en el encuentro sin enviarse.`
+                : !send ? `${count} en borrador: se ${recs.length > 1 ? 'guardan' : 'guarda'} en el encuentro sin enviarse.`
                 : !encounterRecommendationReady() ? 'Completa el título y el texto de cada recomendación.'
                 : `Se ${recs.length > 1 ? 'enviarán' : 'enviará'} ${count} al portal${channels ? ' y por ' + channels : ''}.`;
             document.getElementById('enc-save-only').innerText = saveButtonLabel();
@@ -4171,7 +4500,7 @@
         // Disabled while saving so a double click can't save twice.
         function setEncounterButtonsBusy(busyWith) {
             const saveBtn = document.getElementById('enc-save-only');
-            saveBtn.disabled = !!busyWith;
+            saveBtn.disabled = document.getElementById('enc-save-plain').disabled = !!busyWith;
             saveBtn.innerText = busyWith === 'send' ? 'Guardando y enviando…' : busyWith ? 'Guardando…' : saveButtonLabel();
         }
 
@@ -7651,7 +7980,7 @@
         function wellbeingSendOn() {
             const visit = document.getElementById('soap-date').value || localIsoDate();
             const d = new Date(visit + 'T12:00:00Z');
-            d.setUTCDate(d.getUTCDate() + Number(document.getElementById('enc-wb-days').value || 2));
+            d.setUTCDate(d.getUTCDate() + Number(document.getElementById('enc-wb-days').value || 1));
             const iso = d.toISOString().slice(0, 10);
             const today = localIsoDate();
             return iso < today ? today : iso;
@@ -7687,12 +8016,14 @@
                 note.innerText = '⚠️ Este paciente no tiene teléfono registrado; el WhatsApp no podrá salir.';
                 note.classList.add('text-red-600');
             } else if (check.checked) {
-                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}: «¿Cómo te has sentido después de tu tratamiento…?». La respuesta llega a Mensajes. Puedes desmarcarlo hasta entonces.`;
+                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}. La respuesta llega a Mensajes.`;
             } else if (encWellbeing && ['failed', 'skipped'].includes(encWellbeing.status)) {
-                note.innerText = `✗ No se envió (${encWellbeing.error || 'error'}). Márcalo de nuevo para reintentar.`;
+                note.innerText = `✗ No se envió (${encWellbeing.error || 'error'}). Enciéndelo de nuevo para reintentar.`;
                 note.classList.add('text-red-600');
             } else {
-                note.innerText = 'Sale solo a las 11 AM con la plantilla «¿Cómo te has sentido?». La respuesta llega a Mensajes.';
+                note.innerText = encWellbeing?.status === 'scheduled'
+                    ? 'Apagado: al guardar el encuentro se cancela el mensaje que estaba programado.'
+                    : 'Apagado: no se le enviará mensaje de seguimiento.';
             }
         }
 
@@ -7715,7 +8046,7 @@
             }
             const active = !!encWellbeing && ['scheduled', 'sending', 'sent'].includes(encWellbeing.status);
             document.getElementById('enc-wb-check').checked = active;
-            document.getElementById('enc-wb-days').value = String(encWellbeing?.days_after || 2);
+            document.getElementById('enc-wb-days').value = String(encWellbeing?.days_after || 1);
             renderEncounterWellbeing();
         }
 
@@ -7734,7 +8065,7 @@
             const payload = {
                 patient_id: noteData.patient_id,
                 encounter_id: String(encounterId),
-                days_after: Number(document.getElementById('enc-wb-days').value || 2),
+                days_after: Number(document.getElementById('enc-wb-days').value || 1),
                 send_on: wellbeingSendOn(),
                 treatment: 'tratamiento', // the message never names the procedure
                 visit_date: noteData.visit_date,
@@ -7851,10 +8182,13 @@
             // header (z-20) drawn over the full-screen form on phones; lift the
             // wrapper while the form is open.
             container.parentElement.style.zIndex = show ? '70' : '';
-            // On desktop the form sits in the page flow, in place of the list.
             document.getElementById('notes-container').classList.toggle('hidden', show);
             document.getElementById('add-note-btn').parentElement.classList.toggle('hidden', show);
             if (!show) { resetEncounterPhotos([]); return; }
+            document.getElementById('enc-drawer').classList.add('hidden');
+            document.getElementById('enc-prev-card').dataset.id = '';
+            encPickerCategory = '';
+            showEncounterSummaryBox(false);
 
             document.getElementById('soap-form').reset();
             document.getElementById('enc-charge-after').checked = !note;
@@ -7919,9 +8253,11 @@
             populateEncounterRecommendationOptions();
             if (note) restoreEncounterRecommendationDrafts(note.pending_recommendations);
             await loadEncounterSentRecommendations(note?.id || null, request);
+            // Treatments picked while the texts were still loading.
+            if (!note) pickedServiceRows().forEach(row => syncEncounterDefaultCare(row.dataset.encService, true));
             soapDirty = false;
+            refreshEncounterView();
             container.scrollTop = 0;
-            container.scrollIntoView({ block: 'start' });
         }
 
         async function loadNotes() {
@@ -8019,7 +8355,7 @@
                     ${wb ? `<div class="mt-4 text-xs bg-[#FBF0F3] border border-[#EDE1E7] rounded-lg px-3 py-2"><span class="font-semibold">💬 WhatsApp «¿cómo te has sentido?»</span><span class="opacity-70"> · ${escapeHtml(wbText)}</span></div>` : ''}
                     ${n.notes ? `<div class="mt-4 text-xs leading-relaxed"><p class="${sectionLabel}">Notas y seguimiento</p><p class="text-gray-700 whitespace-pre-wrap">${escapeHtml(n.notes)}</p></div>` : ''}
                     ${legacy ? `<details class="mt-4 text-xs"><summary class="cursor-pointer ${sectionLabel}">Notas anteriores (SOAP)</summary><div class="mt-2 space-y-2">${legacy}</div></details>` : ''}
-                    ${photos.length ? `<div class="mt-4"><p class="${sectionLabel}">Fotos (${photos.length})</p><div class="flex flex-wrap gap-2 mt-1">${photos.map(url => `<img src="${escapeHtml(url)}" class="photo-thumb" onclick="openImageLightbox('${escapeHtml(url)}')" alt="Foto del encuentro">`).join('')}</div></div>` : ''}
+                    ${photos.length ? `<div class="mt-4"><p class="${sectionLabel}">Fotos (${photos.length})</p><div class="flex flex-wrap gap-2 mt-1">${photos.map(url => `<span class="relative inline-block ${photoHasDrawing(url) ? 'has-drawing' : ''}"><img src="${escapeHtml(url)}" class="photo-thumb" onclick="openImageLightbox('${escapeHtml(url)}')" alt="Foto del encuentro"></span>`).join('')}</div></div>` : ''}
                     ${sent.length ? `
                         <div class="mt-4 pt-3 border-t border-gray-50 text-[10px]">
                             <p class="${sectionLabel}">✉️ Recomendaciones enviadas</p>
@@ -8078,11 +8414,12 @@
                 return false;
             }
 
-            let uploaded;
+            let uploaded, previews;
             try {
                 // Use existing note id for updates, and a temporary id for inserts.
                 const noteStorageId = id || `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
                 uploaded = await uploadEncounterPhotos(noteStorageId);
+                previews = encPhotos.pending.map(photo => photo.previewUrl);
             } catch (uploadErr) {
                 alert('Error subiendo las fotos: ' + uploadErr.message);
                 return false;
@@ -8126,6 +8463,8 @@
             if (followUpSaveError) alert('El encuentro se guardó, pero: ' + followUpSaveError);
             const wellbeingSaveError = await saveEncounterWellbeing(savedId, noteData);
             if (wellbeingSaveError) alert('El encuentro se guardó, pero: ' + wellbeingSaveError);
+            const drawingsSaveError = await savePendingDrawings(savedId, previews, uploaded);
+            if (drawingsSaveError) alert('El encuentro se guardó, pero no los dibujos sobre las fotos: ' + drawingsSaveError);
             if (keepOpen) {
                 // Stay in the form as "Modificar" on the saved row; uploaded photos
                 // are now saved URLs and the notes keep what was just written.
@@ -8150,13 +8489,16 @@
         document.getElementById('soap-form').onsubmit = async (e) => {
             e.preventDefault();
             const patientId = currentPatientId;
-            const charge = encounterChargeAfterSave();
+            // "Solo guardar" skips sending and charging, whatever is switched on.
+            const plain = e.submitter?.id === 'enc-save-plain';
+            const charge = !plain && encounterChargeAfterSave();
+            const send = !plain && encounterSendRecommendations();
             let encounterId = null;
-            const repeated = encounterSendRecommendations() ? alreadySentRecommendations() : [];
+            const repeated = send ? alreadySentRecommendations() : [];
             if (repeated.length && !confirm((repeated.length > 1 ? 'Estas recomendaciones ya se enviaron' : 'Esta recomendación ya se envió') + ' desde este encuentro:' + String.fromCharCode(10, 10)
                 + repeated.map(r => '• ' + r.title).join(String.fromCharCode(10)) + String.fromCharCode(10, 10)
                 + '¿Enviar' + (repeated.length > 1 ? 'las' : 'la') + ' de nuevo al paciente?')) return;
-            if (encounterSendRecommendations()) {
+            if (send) {
                 encounterId = await saveEncounterAndSendRecommendation();
             } else {
                 setEncounterButtonsBusy('save');
@@ -9849,6 +10191,7 @@
             currentAdmissionId = data.id;
             currentAdmissionData = data;
             refreshEncounterIntakeNotices();
+            refreshEncounterView();
 
             // val === 0 is a real, valid Merz score ("No Alteration") — must not be
             // coerced away by `val || ''` like a truly empty value would be.
@@ -11632,6 +11975,7 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
+    <script src="admin-photos.js?v=20261212"></script>
     <script src="admin-contabilidad.js?v=20261215-account-methods-ready"></script>
     <script src="admin-productos.js?v=product-quick-edit"></script>
 </body>
