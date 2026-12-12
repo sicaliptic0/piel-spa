@@ -760,7 +760,7 @@
                     <div>
                         <label class="text-[10px] uppercase font-bold opacity-50 mb-1 block">Texto</label>
                         <textarea id="rec-editor-input-body" rows="12" oninput="updateRecommendationPreview()" placeholder="Escribe párrafos normales.&#10;&#10;Usa &quot;- &quot; al inicio de cada línea para una lista con viñetas:&#10;- Punto uno&#10;- Punto dos&#10;&#10;Usa &quot;1. &quot; para una lista numerada:&#10;1. Paso uno&#10;2. Paso dos" style="padding:10px;font-size:13px;width:100%;border:1px solid #EDE1E7;border-radius:8px;background:#fff;outline-color:#B76E88;resize:vertical;font-family:monospace;"></textarea>
-                        <p class="text-[10px] opacity-40 mt-1">Líneas en blanco separan párrafos. "- " = viñetas, "1. " = lista numerada.</p>
+                        <p class="text-[10px] opacity-60 mt-1">Líneas en blanco separan párrafos. "- " = viñetas, "1. " = lista numerada. Una línea EN MAYÚSCULAS es un título: en el PDF abre un recuadro.</p>
                     </div>
                     <div>
                         <label class="text-[10px] uppercase font-bold opacity-50 mb-1 block">Vista Previa</label>
@@ -1290,6 +1290,7 @@
                                                 <span class="font-medium">Enviar al guardar</span></div>
                                             <div class="flex items-center gap-2">
                                                 <label class="e-rec-chip"><input type="checkbox" id="enc-rec-whatsapp" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>WhatsApp</span></label>
+                                                <label id="enc-rec-pdf-chip" class="e-rec-chip" title="El PDF va adjunto en el WhatsApp"><input type="checkbox" id="enc-rec-pdf" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>+ PDF</span></label>
                                                 <label class="e-rec-chip"><input type="checkbox" id="enc-rec-email" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>Correo</span></label>
                                             </div>
                                             <p id="enc-save-summary" class="e-sub w-full" aria-live="polite"></p>
@@ -1689,6 +1690,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="care-guide.js?v=20261212"></script>
     <script>
         /* SUPABASE SCHEMA REQUIRED:
            ALTER TABLE profiles ADD COLUMN IF NOT EXISTS clinic_affiliation text[] DEFAULT '{}';
@@ -3964,47 +3966,13 @@
         let recommendationTemplates = [];
         let editingRecommendationId = null;
 
-        // Lightweight "Markdown-lite" convention, shared (independently, since
-        // these are static files with no module system) with dashboard.html and
-        // the send-patient-recommendations edge function: a line starting with
-        // "- "/"* " joins a bullet list, a line starting with "1. " joins a
-        // numbered list, a blank line breaks whatever's open, and any other
-        // line is plain paragraph text (line breaks preserved). Lists don't
-        // need a blank line before them — "Recommendations:" immediately
-        // followed by "- item" lines still renders as heading + real list.
-        function renderRecommendationBody(raw) {
-            const lines = String(raw || '').split('\n');
-            const html = [];
-            let list = null; // { type: 'ul' | 'ol', items: [] }
-            let para = [];
-            const flushPara = () => {
-                if (para.length) { html.push('<p style="margin:6px 0;">' + para.map(escapeHtml).join('<br>') + '</p>'); para = []; }
-            };
-            const flushList = () => {
-                if (list) { html.push(`<${list.type} style="margin:6px 0; padding-left:20px; list-style:${list.type === 'ol' ? 'decimal' : 'disc'};">` + list.items.map(i => `<li>${escapeHtml(i)}</li>`).join('') + `</${list.type}>`); list = null; }
-            };
-            lines.forEach(rawLine => {
-                const line = rawLine.trim();
-                if (!line) { flushPara(); flushList(); return; }
-                const bullet = line.match(/^[-*]\s+(.*)$/);
-                const numbered = line.match(/^\d+\.\s+(.*)$/);
-                if (bullet) {
-                    flushPara();
-                    if (!list || list.type !== 'ul') { flushList(); list = { type: 'ul', items: [] }; }
-                    list.items.push(bullet[1]);
-                } else if (numbered) {
-                    flushPara();
-                    if (!list || list.type !== 'ol') { flushList(); list = { type: 'ol', items: [] }; }
-                    list.items.push(numbered[1]);
-                } else {
-                    flushList();
-                    para.push(line);
-                }
-            });
-            flushPara();
-            flushList();
-            return html.join('');
+        // The text format (bullets, numbers, headings) and its PDF live in care-guide.js,
+        // shared with dashboard.html; the send-patient-recommendations edge function has its own copy.
+        const renderRecommendationBody = raw => CareGuide.html(raw);
+        function downloadCarePdf(items, withPatient) {
+            CareGuide.download({ items, ...(withPatient ? { patientName: currentPatientName, date: formatDayMonthEs(document.getElementById('soap-date').value) } : {}) });
         }
+        const downloadRecommendationPdf = id => downloadCarePdf([recommendationTemplates.find(r => r.id === id)]);
 
         async function fetchRecommendationTemplates() {
             const { data, error } = await _supabase.from('recommendation_templates').select('*').order('created_at', { ascending: false });
@@ -4022,7 +3990,10 @@
                 <div class="bg-white border border-[#EDE1E7] rounded-xl p-4 shadow-sm">
                     <div class="flex items-start justify-between gap-2 mb-2">
                         <h4 class="italic text-[#B76E88] font-bold">${escapeHtml(rec.title)}</h4>
-                        <button onclick="openRecommendationEditor('${rec.id}')" class="text-[10px] uppercase tracking-widest font-bold text-[#2A2330] opacity-60 hover:opacity-100 flex-shrink-0">Editar</button>
+                        <span class="flex gap-3 flex-shrink-0">
+                            <button onclick="downloadRecommendationPdf('${rec.id}')" class="text-[10px] uppercase tracking-widest font-bold text-[#B76E88] hover:underline">PDF</button>
+                            <button onclick="openRecommendationEditor('${rec.id}')" class="text-[10px] uppercase tracking-widest font-bold text-[#2A2330] opacity-60 hover:opacity-100">Editar</button>
+                        </span>
                     </div>
                     <div class="text-xs opacity-70 leading-relaxed line-clamp-4" style="max-height:5.5em; overflow:hidden;">${renderRecommendationBody(rec.body)}</div>
                 </div>
@@ -4129,7 +4100,8 @@
             card.innerHTML = `
                 <div class="flex items-center gap-3">
                     <span class="enc-rec-card-num e-sub"></span>
-                    <button type="button" class="enc-rec-card-edit e-link ml-auto"></button>
+                    <button type="button" class="enc-rec-card-pdf e-link ml-auto">PDF</button>
+                    <button type="button" class="enc-rec-card-edit e-link"></button>
                     <button type="button" class="enc-rec-card-remove e-sub hover:underline">Quitar</button>
                 </div>
                 <div class="e-rec-view"><b class="font-medium"></b><p class="e-rec-text"></p></div>
@@ -4144,6 +4116,11 @@
                 card.querySelector('.enc-rec-card-edit').innerText = card.classList.contains('editing') ? 'Listo' : 'Editar';
             };
             card.querySelector('.enc-rec-card-edit').addEventListener('click', () => { card.classList.toggle('editing'); showCard(); });
+            card.querySelector('.enc-rec-card-pdf').addEventListener('click', () => {
+                const item = { title: card.querySelector('.enc-rec-card-title').value.trim(), body: card.querySelector('.enc-rec-card-body').value.trim() };
+                if (!item.title || !item.body) { alert('Completa el título y el texto para crear el PDF.'); return; }
+                downloadCarePdf([item], true);
+            });
             card.querySelector('.enc-rec-card-title').value = draft?.title ?? rec?.title ?? '';
             card.querySelector('.enc-rec-card-body').value = draft?.body ?? rec?.body ?? '';
             const keep = card.querySelector('.enc-rec-card-keep');
@@ -4488,7 +4465,9 @@
             const recs = getEncounterRecommendations();
             document.querySelectorAll('#enc-rec-cards .enc-rec-card-num').forEach((el, i) => { el.innerText = `Recomendación ${i + 1}${el.closest('.enc-rec-card').dataset.auto ? ' · según el tratamiento' : ''}`; });
             document.getElementById('enc-rec-editor').classList.toggle('hidden', !recs.length);
-            const channels = [document.getElementById('enc-rec-whatsapp').checked && 'WhatsApp', document.getElementById('enc-rec-email').checked && 'correo']
+            const byWhatsApp = document.getElementById('enc-rec-whatsapp').checked;
+            document.getElementById('enc-rec-pdf-chip').classList.toggle('hidden', !byWhatsApp);
+            const channels = [byWhatsApp && (document.getElementById('enc-rec-pdf').checked ? 'WhatsApp con PDF' : 'WhatsApp'), document.getElementById('enc-rec-email').checked && 'correo']
                 .filter(Boolean).join(' y ');
             const send = document.getElementById('enc-send-recs').checked;
             document.getElementById('enc-send-recs-row').classList.toggle('hidden', !recs.length);
@@ -4546,11 +4525,7 @@
         function buildWhatsAppRecommendations(recs) {
             const firstName = String(currentPatientName || '').trim().split(/\s+/)[0] || '';
             const sections = recs.map(({ title, body }) => {
-                const formattedBody = String(body || '').split('\n').map(line => {
-                    const bullet = line.trim().match(/^[-*]\s+(.*)$/);
-                    return bullet ? `• ${bullet[1]}` : line.trimEnd();
-                }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-                return `*${title.trim()}*\n${formattedBody}`;
+                return `*${title.trim()}*\n${CareGuide.whatsapp(body)}`;
             });
             return `Hola${firstName ? ' ' + firstName : ''} 👋\n\n${sections.join('\n\n')}\n\n_Piel Spa_`;
         }
@@ -4718,6 +4693,18 @@
                     }
                     if (wantWhatsApp) {
                         // From the clinic number, without opening anything. The modal stays as the fallback.
+                        let pdfDocument = null;
+                        if (document.getElementById('enc-rec-pdf').checked) {
+                            try {
+                                const blob = await CareGuide.blob({ items: recs, patientName: currentPatientName, date: formatDayMonthEs(encounter.visit_date) });
+                                const path = `cuidados/${currentPatientId}/${encounterId}-${Date.now()}.pdf`;
+                                const { error: uploadError } = await _supabase.storage.from('wa-media').upload(path, blob, { contentType: 'application/pdf' });
+                                if (uploadError) throw new Error(uploadError.message);
+                                pdfDocument = { path, filename: CareGuide.fileName(recs), caption: 'Tus cuidados en PDF 💕' };
+                            } catch (pdfError) {
+                                results.push('✗ No se pudo preparar el PDF (' + pdfError.message + '). Se envía solo el mensaje.');
+                            }
+                        }
                         const { data: waData, error: waError } = await _supabase.functions.invoke('whatsapp-send', {
                             body: {
                                 recommendation: {
@@ -4725,6 +4712,7 @@
                                     texts: splitWhatsAppText(buildWhatsAppRecommendations(recs)),
                                     tratamiento: encounterTreatmentName(getEncounterProcedures()),
                                     fecha: formatDayMonthEs(encounter.visit_date),
+                                    ...(pdfDocument ? { document: pdfDocument } : {}),
                                 },
                             },
                         });
@@ -4735,7 +4723,7 @@
                             results.push('✗ WhatsApp automático falló (' + problem + '). Ahora elige cómo abrir WhatsApp para enviarlo a mano.');
                         } else {
                             results.push(waData.delivered
-                                ? '✓ WhatsApp enviado.'
+                                ? `✓ WhatsApp enviado${pdfDocument ? ' con el PDF' : ''}.`
                                 : '✓ WhatsApp: le llegó un aviso. Al tocar "Ver recomendaciones" recibe el texto completo; mientras tanto queda pendiente en su chat de Mensajes.');
                         }
                     }

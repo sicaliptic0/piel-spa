@@ -27,6 +27,7 @@ function escapeHtml(value: string): string {
 // else is plain paragraph text. Lists don't need a blank line before them —
 // "Recommendations:" immediately followed by "- item" lines still renders as
 // a heading paragraph plus a real list.
+const isHeading = (line: string) => (line.match(/\p{L}/gu) || []).length >= 4 && line === line.toUpperCase();
 function renderRecommendationBodyHtml(raw: string): string {
   const lines = String(raw || "").split("\n");
   const html: string[] = [];
@@ -35,7 +36,7 @@ function renderRecommendationBodyHtml(raw: string): string {
 
   const flushPara = () => {
     if (para.length) {
-      html.push(`<p style="margin:8px 0;">${para.map(escapeHtml).join("<br>")}</p>`);
+      html.push(`<p style="margin:8px 0;">${para.map((l) => isHeading(l) ? `<strong>${escapeHtml(l)}</strong>` : escapeHtml(l)).join("<br>")}</p>`);
       para = [];
     }
   };
@@ -54,7 +55,7 @@ function renderRecommendationBodyHtml(raw: string): string {
   lines.forEach((rawLine) => {
     const line = rawLine.trim();
     if (!line) { flushPara(); flushList(); return; }
-    const bullet = line.match(/^[-*]\s+(.*)$/);
+    const bullet = line.match(/^(?:[-*]\s+|-(?=[\p{L}¿¡]))(.*)$/u);
     const numbered = line.match(/^\d+\.\s+(.*)$/);
     if (bullet) {
       flushPara();

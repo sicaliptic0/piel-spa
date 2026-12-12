@@ -311,6 +311,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="care-guide.js?v=20261212"></script>
     <!-- Mi rutina de skincare: guía completa -->
     <div id="skincare-guide-modal" class="fixed inset-0 z-[80] hidden bg-black/40 backdrop-blur-sm items-center justify-center p-0 md:p-4" onclick="if (event.target === this) closeSkincareGuideModal()">
         <div class="bg-white w-full max-w-2xl h-full md:h-auto md:max-h-[90vh] overflow-y-auto md:rounded-2xl shadow-2xl p-6 md:p-8">
@@ -613,44 +614,15 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // Same lightweight "Markdown-lite" convention used in admin.html's
-        // recommendation editor and the send-patient-recommendations edge
-        // function: a line starting with "- "/"* " joins a bullet list, a line
-        // starting with "1. " joins a numbered list, a blank line breaks
-        // whatever's open, anything else is plain paragraph text. Lists don't
-        // need a blank line before them.
-        function renderRecommendationBody(raw) {
-            const lines = String(raw || '').split('\n');
-            const html = [];
-            let list = null; // { type: 'ul' | 'ol', items: [] }
-            let para = [];
-            const flushPara = () => {
-                if (para.length) { html.push('<p style="margin:6px 0;">' + para.map(escapeHtmlMsg).join('<br>') + '</p>'); para = []; }
-            };
-            const flushList = () => {
-                if (list) { html.push(`<${list.type} style="margin:6px 0; padding-left:20px; list-style:${list.type === 'ol' ? 'decimal' : 'disc'};">` + list.items.map(i => `<li>${escapeHtmlMsg(i)}</li>`).join('') + `</${list.type}>`); list = null; }
-            };
-            lines.forEach(rawLine => {
-                const line = rawLine.trim();
-                if (!line) { flushPara(); flushList(); return; }
-                const bullet = line.match(/^[-*]\s+(.*)$/);
-                const numbered = line.match(/^\d+\.\s+(.*)$/);
-                if (bullet) {
-                    flushPara();
-                    if (!list || list.type !== 'ul') { flushList(); list = { type: 'ul', items: [] }; }
-                    list.items.push(bullet[1]);
-                } else if (numbered) {
-                    flushPara();
-                    if (!list || list.type !== 'ol') { flushList(); list = { type: 'ol', items: [] }; }
-                    list.items.push(numbered[1]);
-                } else {
-                    flushList();
-                    para.push(line);
-                }
-            });
-            flushPara();
-            flushList();
-            return html.join('');
+        // Text format and PDF: care-guide.js, shared with admin.html.
+        const renderRecommendationBody = raw => CareGuide.html(raw);
+
+        async function downloadMessagePdf(id, button) {
+            const msg = currentMessages.find(m => String(m.id) === id);
+            if (!msg) return;
+            button.disabled = true;
+            await CareGuide.download({ items: [{ title: msg.subject || 'Recomendación', body: msg.body }], date: messageDisplayDate(msg) });
+            button.disabled = false;
         }
 
         // ---------- Mi rutina de skincare (la más reciente que publicó la clínica) ----------
@@ -916,6 +888,7 @@
                         <span class="text-[10px] uppercase tracking-widest opacity-50 whitespace-nowrap">${messageDisplayDate(msg)}</span>
                     </div>
                     <div class="text-sm font-light opacity-80 leading-relaxed">${renderRecommendationBody(msg.body)}</div>
+                    <button onclick="downloadMessagePdf('${escapeHtmlMsg(msg.id)}', this)" class="mt-4 px-4 py-2.5 rounded-lg border border-[#EDE1E7] text-[#9C5570] text-xs font-medium hover:border-[#B76E88] transition disabled:opacity-50">${currentLang === 'en' ? 'Download PDF' : 'Descargar PDF'}</button>
                 </div>
             `).join('');
         }
