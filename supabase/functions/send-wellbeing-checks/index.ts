@@ -8,7 +8,8 @@ import { sendTemplate } from "../_shared/sendTemplate.ts";
 // 20261222_wellbeing_checks.sql). Between 11:00 and 19:59 New York time it
 // sends the template seguimiento_tratamiento for every check due today or
 // earlier that hasn't gone out. Each row is claimed first (scheduled →
-// sending), so overlapping calls never send twice. Patients marked
+// sending), so overlapping calls never send twice. The text always says
+// "tu tratamiento" (not the procedure), so a quick encounter never misleads. Patients marked
 // "No contactar" are skipped.
 
 const SEND_FROM_HOUR = 11;
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
   if (!whatsappConnected()) return jsonResponse({ error: "whatsapp_not_connected" }, 503);
 
   const { data: due, error } = await db.from("wellbeing_checks")
-    .select("id, patient_id, treatment, visit_date")
+    .select("id, patient_id, visit_date")
     .eq("status", "scheduled")
     .lte("send_on", clinicDate(0))
     .order("send_on")
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
     const firstName = String(profile?.first_name || "").trim().split(/\s+/)[0] || "";
     const sent = await sendTemplate(db, {
       template: "seguimiento_tratamiento",
-      params: [firstName || "de nuevo", row.treatment || "tratamiento", dayMonthEs(row.visit_date)],
+      params: [firstName || "de nuevo", "tratamiento", dayMonthEs(row.visit_date)],
       patientId: String(row.patient_id),
     });
     if (sent.ok) {

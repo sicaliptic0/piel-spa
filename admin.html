@@ -1201,6 +1201,10 @@
                             <div class="flex items-center gap-2">
                                 <input type="date" id="soap-date" required class="enc-compact" aria-label="Fecha de la visita">
                                 <input type="time" id="soap-time" required class="enc-compact" aria-label="Hora de la visita">
+                                <select id="enc-clinic" class="enc-compact" aria-label="Lugar de la visita" title="Los pacientes de Divine Bliss los cobra Divine Bliss">
+                                    <option value="piel_spa">📍 Piel Spa</option>
+                                    <option value="divine_bliss">📍 Divine Bliss</option>
+                                </select>
                             </div>
                         </div>
                         <button onclick="toggleSoapForm(false)" class="flex-shrink-0 bg-[#2A2330] text-white text-[10px] px-4 py-2 rounded-full uppercase tracking-widest font-bold md:bg-transparent md:text-[#2A2330] md:underline md:opacity-40 md:hover:opacity-100 md:rounded-none md:px-0 md:py-0">← Volver</button>
@@ -1312,7 +1316,7 @@
                                 <label id="enc-send-recs-row" class="hidden flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
                                     <input type="checkbox" id="enc-send-recs" class="accent-[#B76E88]" onchange="updateSaveAndSendButton()"> Enviar recomendaciones al guardar
                                 </label>
-                                <label class="admin-only flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
+                                <label id="enc-charge-row" class="admin-only flex items-center gap-2 text-sm cursor-pointer select-none w-fit">
                                     <input type="checkbox" id="enc-charge-after" class="accent-[#B76E88]" checked onchange="updateSaveAndSendButton()"> Cobrar al guardar
                                 </label>
                             </div>
@@ -3487,10 +3491,15 @@
                 return { ...r, procedures_realized_ids: procedureIds };
             });
 
-            const total = (visits || []).reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
-            const withoutAmount = (visits || []).filter(v => v.amount === null || v.amount === undefined).length;
+            // Divine Bliss Studio charges its own patients: not part of "a cobrar".
+            const ours = (visits || []).filter(v => v.clinic !== 'divine_bliss');
+            const divineVisits = (visits || []).filter(v => v.clinic === 'divine_bliss');
+            const total = ours.reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
+            const withoutAmount = ours.filter(v => v.amount === null || v.amount === undefined).length;
             summaryEl.innerHTML = visits.length
-                ? `<span class="font-semibold">${visits.length} paciente${visits.length === 1 ? '' : 's'}</span> · Total a cobrar <span class="font-semibold">${escapeHtml(formatAmount(total))}</span>${withoutAmount ? ` <span class="text-amber-700">· ${withoutAmount} sin monto</span>` : ''}`
+                ? `<span class="font-semibold">${visits.length} paciente${visits.length === 1 ? '' : 's'}</span>`
+                    + (ours.length ? ` · Total a cobrar <span class="font-semibold">${escapeHtml(formatAmount(total))}</span>${withoutAmount ? ` <span class="text-amber-700">· ${withoutAmount} sin monto</span>` : ''}` : '')
+                    + (divineVisits.length ? ` · <span class="text-violet-800">${divineVisits.length} en Divine Bliss (los cobra Divine Bliss)</span>` : '')
                 : '';
 
             // Fixed total row at the bottom of the sheet, under the Monto column.
@@ -3519,7 +3528,7 @@
                     <td class="px-4 py-3 text-xs">${escapeHtml(locations[v.patient_id] || '—')}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(formatVisitTime(v.visit_time) || '—')}</td>
                     <td class="px-4 py-3 text-xs min-w-[14rem]">${escapeHtml(encounterSummaryText(v) || '—')}</td>
-                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${v.amount !== null && v.amount !== undefined ? escapeHtml(formatAmount(v.amount)) : '<span class="text-[9px] uppercase tracking-widest font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Pendiente</span>'}<div data-pay-state="${escapeHtml(v.id)}"></div></td>
+                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${v.clinic === 'divine_bliss' ? '<span class="clinic-badge-divine">Divine Bliss</span> ' : ''}${v.amount !== null && v.amount !== undefined ? escapeHtml(formatAmount(v.amount)) : v.clinic === 'divine_bliss' ? '—' : '<span class="text-[9px] uppercase tracking-widest font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Pendiente</span>'}<div data-pay-state="${escapeHtml(v.id)}"></div></td>
                     <td class="px-4 py-3 min-w-[15rem]">
                         <textarea class="today-notes resize-y" rows="2" data-id="${v.id}" style="padding:6px 8px;font-size:12px;" placeholder="Observaciones">${escapeHtml(v.frontdesk_notes || '')}</textarea>
                         <p class="today-notes-status text-[9px] uppercase tracking-widest font-bold mt-0.5 h-3"></p>
@@ -3649,7 +3658,7 @@
                 today, end, week, pending, followUps, followNames,
                 intakeMissing: new Set(ids.filter(id => !intakeDone.has(String(id)))),
                 attendedToday: visits.length,
-                attendedTotal: visits.reduce((sum, v) => sum + (Number(v.amount) || 0), 0),
+                attendedTotal: visits.filter(v => v.clinic !== 'divine_bliss').reduce((sum, v) => sum + (Number(v.amount) || 0), 0),
             };
             renderHome();
         }
@@ -3727,7 +3736,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     ${a.patient_id ? patientNameCell(a.patient_id, apptName(a), appointmentMenuItems(a)) : `<span class="font-medium">${escapeHtml(apptName(a))}</span>`}
-                                    <span class="status-badge status-${a.status}">${escapeHtml(STATUS_ES[a.status] || a.status)}</span>
+                                    ${apptStatusBadge(a)}
                                 </div>
                                 <div class="flex items-center gap-2 flex-wrap mt-1">
                                     ${clinicBadgeHtml(a.location)}
@@ -4114,7 +4123,28 @@
         }
 
         function encounterChargeAfterSave() {
-            return staffRole === 'admin' && document.getElementById('enc-charge-after').checked;
+            return staffRole === 'admin' && !encounterIsDivine() && document.getElementById('enc-charge-after').checked;
+        }
+
+        // Divine Bliss Studio charges its own patients: no "Cobrar" for those encounters.
+        function encounterIsDivine() { return document.getElementById('enc-clinic').value === 'divine_bliss'; }
+
+        // New encounter: Divine Bliss on Fridays (Manhattan is closed) or when the
+        // patient has a Divine Bliss appointment that day.
+        async function defaultEncounterClinic(date) {
+            if (!date) return 'piel_spa';
+            if (new Date(date + 'T12:00:00Z').getUTCDay() === 5) return 'divine_bliss';
+            const { data } = await _supabase.from('appointments').select('location')
+                .eq('patient_id', currentPatientId).eq('appointment_date', date).eq('location', 'divine_bliss').limit(1);
+            return data?.length ? 'divine_bliss' : 'piel_spa';
+        }
+
+        function renderEncounterClinic() {
+            const divine = encounterIsDivine();
+            document.getElementById('enc-charge-row').classList.toggle('opacity-40', divine);
+            document.getElementById('enc-charge-row').title = divine ? 'Los pacientes de Divine Bliss los cobra Divine Bliss' : '';
+            document.getElementById('enc-charge-after').disabled = divine;
+            updateSaveAndSendButton();
         }
 
         function saveButtonLabel() {
@@ -5777,6 +5807,7 @@
             const paid = info?.paid || 0;
             if (paid > 0 && info.balance > 0) return { key: 'partial', label: `Abonado ${formatAmount(paid)} · Saldo ${formatAmount(info.balance)}`, cls: 'bg-amber-50 text-amber-800' };
             if (paid > 0) return { key: 'paid', label: 'Pagado · ' + formatAmount(paid), cls: 'bg-green-50 text-green-800' };
+            if (encounter?.clinic === 'divine_bliss') return { key: 'divine', label: 'Cobra Divine Bliss', cls: 'bg-violet-50 text-violet-800' };
             const lines = Object.values(encounter?.procedures_detail?.catalog_services || {});
             if (lines.length && lines.every(line => line.package_id)) return { key: 'package', label: 'Cubierto por paquete', cls: 'bg-sky-50 text-sky-800' };
             if (Number(encounter?.amount) > 0 && encounter.visit_date >= PAY_TRACKING_SINCE) return { key: 'due', label: 'Por cobrar', cls: 'bg-amber-50 text-amber-800' };
@@ -5896,7 +5927,7 @@
         // Encounters with an amount and no active payment, between two dates.
         async function loadUnpaidEncounters(from, to) {
             const { data, error } = await _supabase.from('clinical_history')
-                .select('id, patient_id, visit_date, visit_time, amount, procedures_summary, procedures_detail, procedures_realized_ids')
+                .select('id, patient_id, visit_date, visit_time, amount, procedures_summary, procedures_detail, procedures_realized_ids, clinic')
                 .gte('visit_date', from < PAY_TRACKING_SINCE ? PAY_TRACKING_SINCE : from).lte('visit_date', to).gt('amount', 0)
                 .order('visit_date', { ascending: false }).order('visit_time', { ascending: false });
             if (error || !data?.length) return [];
@@ -7363,7 +7394,7 @@
                     <td class="p-6 uppercase text-[9px] tracking-widest">${Array.isArray(appt.service_type_ids) && appt.service_type_ids.length ? formatTreatmentIds(appt.service_type_ids) : (appt.service_type || '')}</td>
                     <td class="p-6 text-xs whitespace-nowrap">${escapeHtml(formatDayShortEs(appt.appointment_date))} · ${escapeHtml(formatTime12h(appt.appointment_time))}${Number(appt.duration_minutes) && Number(appt.duration_minutes) !== 60 ? ` <span class="opacity-60">· ${escapeHtml(durationLabel(appt.duration_minutes))}</span>` : ''}</td>
                     <td class="p-6">
-                        <span class="status-badge status-${appt.status}">${escapeHtml(STATUS_ES[appt.status] || appt.status)}</span>
+                        ${apptStatusBadge(appt)}
                         ${appointmentReminderNote(appt)}
                     </td>
                 </tr>
@@ -7666,6 +7697,12 @@
         }
 
         document.getElementById('enc-wb-check').addEventListener('change', renderEncounterWellbeing);
+        document.getElementById('enc-clinic').addEventListener('change', renderEncounterClinic);
+        document.getElementById('soap-date').addEventListener('change', async () => {
+            if (document.getElementById('edit-note-id').value) return;
+            document.getElementById('enc-clinic').value = await defaultEncounterClinic(document.getElementById('soap-date').value);
+            renderEncounterClinic();
+        });
         document.getElementById('enc-wb-days').addEventListener('change', renderEncounterWellbeing);
         document.getElementById('soap-date').addEventListener('change', renderEncounterWellbeing);
 
@@ -7699,7 +7736,7 @@
                 encounter_id: String(encounterId),
                 days_after: Number(document.getElementById('enc-wb-days').value || 2),
                 send_on: wellbeingSendOn(),
-                treatment: encounterTreatmentName(noteData.procedures_detail || {}),
+                treatment: 'tratamiento', // the message never names the procedure
                 visit_date: noteData.visit_date,
                 status: 'scheduled',
                 error: null,
@@ -7874,6 +7911,8 @@
                 resetEncounterPhotos([]);
             }
 
+            document.getElementById('enc-clinic').value = note?.clinic || await defaultEncounterClinic(document.getElementById('soap-date').value);
+            renderEncounterClinic();
             await loadEncounterFollowUp(note?.id || null);
             await loadEncounterWellbeing(note?.id || null);
             if (!recommendationTemplates.length) await fetchRecommendationTemplates();
@@ -8061,6 +8100,7 @@
                 notes: notes || null,
                 photos: [...encPhotos.saved, ...uploaded],
                 pending_recommendations: getEncounterRecommendationDrafts(),
+                clinic: document.getElementById('enc-clinic').value || 'piel_spa',
             };
             // Old categorized photos were merged into `photos` when the form opened.
             if (id) Object.assign(noteData, { patient_photos: [], marking_photos: [], post_photos: [] });
@@ -8199,6 +8239,17 @@
         function clinicPlace(id) { const c = clinicById(id); return c.address ? `${c.name} (${c.address})` : c.name; }
 
         const STATUS_ES = { pending: 'Pendiente', confirmed: 'Confirmada', modified: 'Modificada', cancelled: 'Cancelada' };
+        // What staff reads in Estado. "confirmed" in the database only means the
+        // appointment is booked; it shows "Confirmada" once the patient confirms
+        // (reminder the day before, by WhatsApp or email, or marked by hand).
+        function apptStatusBadge(a) {
+            const badge = (cls, text) => `<span class="status-badge ${cls}">${escapeHtml(text)}</span>`;
+            if (a.status === 'cancelled' || a.patient_cancelled_at) return badge('status-cancelled', 'Cancelada');
+            if (a.status === 'pending') return badge('status-pending', 'Solicitud por aprobar');
+            if (a.patient_confirmed_at) return badge('status-confirmed', 'Confirmada' + confirmedViaText(a));
+            if (a.appointment_date && a.appointment_date < clinicDateIso(0)) return badge('status-modified', 'Sin confirmar');
+            return badge('status-pending', a.status === 'modified' ? 'Reprogramada · pendiente por confirmar' : 'Pendiente por confirmar');
+        }
 
         function formatDayEs(iso) {
             return new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
@@ -8689,7 +8740,7 @@
                 ? data.map((a, i) => `
                     <div class="flex items-center gap-2 flex-wrap ${i ? 'opacity-80' : ''}">
                         <span>${i === 0 ? '<b>Próxima cita:</b> ' : ''}📅 ${escapeHtml(formatDayTitle(a.appointment_date))} · ${escapeHtml(formatTime12h(a.appointment_time))} · ${escapeHtml(clinicById(a.location).name)}${Number(a.duration_minutes) && Number(a.duration_minutes) !== 60 ? ` · ${escapeHtml(durationLabel(a.duration_minutes))}` : ''}</span>
-                        <span class="status-badge status-${escapeHtml(a.status || '')}">${escapeHtml(STATUS_ES[a.status] || a.status || '')}</span>
+                        ${apptStatusBadge(a)}
                         <button type="button" onclick="openAppointmentModal({ appointment: historyAppointments['${a.id}'] })" class="text-[9px] uppercase tracking-widest font-bold text-[#B76E88] hover:underline">Modificar</button>
                         ${a.status !== 'confirmed' ? `<button type="button" onclick="openAppointmentDecision(historyAppointments['${a.id}'], 'confirmed')" class="text-[9px] uppercase tracking-widest font-bold text-green-700 hover:underline">Confirmar</button>` : ''}
                         <button type="button" onclick="openAppointmentDecision(historyAppointments['${a.id}'], 'cancelled')" class="text-[9px] uppercase tracking-widest font-bold text-red-500 hover:underline">Cancelar</button>
