@@ -527,7 +527,7 @@
                         </div>
                         <div>
                             <label for="pay-ledger" class="enc-label mb-1 block">Dónde</label>
-                            <select id="pay-ledger" style="font-size: 13px; padding: 7px 8px; max-width: 18rem;">
+                            <select id="pay-ledger" onchange="onPayLedgerChange()" style="font-size: 13px; padding: 7px 8px; max-width: 18rem;">
                                 <option value="LLC">Piel Spa (LLC)</option>
                                 <option value="NJ (fuera de la LLC)">Jornada NJ (fuera de la LLC)</option>
                             </select>
@@ -559,6 +559,10 @@
                                 <option value="check">Cheque</option>
                                 <option value="other">Otro</option>
                             </select>
+                            <div id="pay-account-field" class="mt-2">
+                                <label for="pay-account" class="enc-label mb-1 block">Cuenta donde entró</label>
+                                <select id="pay-account" style="max-width: 16rem; font-size: 13px; padding: 7px 8px;"></select>
+                            </div>
                             <div id="pay-processor-channel-field" class="hidden mt-2">
                                 <label for="pay-processor-channel" class="text-sm">Cómo se procesó en Chase</label>
                                 <select id="pay-processor-channel" onchange="renderPayTotals()">
@@ -4785,6 +4789,44 @@
         let payGroupId = null;
         const PAY_METHODS = { cash: 'Efectivo', zelle: 'Zelle', transfer: 'Transferencia', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', cherry: 'Cherry', check: 'Cheque', other: 'Otro' };
         const payPct = r => `${Math.round(Number(r) * 100000) / 1000}%`;
+
+        // Where the money of a cobro landed: the same list as "Cuenta / tarjeta" in Gastos
+        // (acct_accounts), without the cards that only pay. QuickAccept and Cherry deposit into the
+        // bank account, so card payments suggest the account that takes transfers.
+        let payAccounts = [];
+        const INCOME_ACCOUNT_METHOD = { credit: 'transfer', debit: 'transfer', cherry: 'transfer' };
+        async function loadPayAccounts() {
+            const { data, error } = await _supabase.from('acct_accounts').select('name, sort, methods, default_payer, active').order('sort').order('name');
+            if (!error) payAccounts = data || [];
+            return payAccounts;
+        }
+        function incomeAccountChoices(accounts, method, ledger = 'LLC') {
+            const deposit = (accounts || []).filter(account => account.active && (account.methods || []).some(key => key !== 'credit' && key !== 'debit'));
+            const key = INCOME_ACCOUNT_METHOD[method] || method;
+            const matching = key ? deposit.filter(account => account.methods.includes(key)) : [];
+            const company = account => account.default_payer === 'LLC';
+            const preferred = matching.find(account => ledger === 'LLC' ? company(account) : !company(account)) || matching[0];
+            return { matching, others: deposit.filter(account => !matching.includes(account)), preferred: preferred?.name || '' };
+        }
+        // Fills a <select> with the accounts for a method. With pick, selects it (or the suggestion if
+        // pick is undefined); a saved name that is no longer in the list stays as "(guardada)".
+        function fillIncomeAccountSelect(select, method, { pick, ledger = 'LLC', accounts = payAccounts, empty = 'Elige la cuenta' } = {}) {
+            const { matching, others, preferred } = incomeAccountChoices(accounts, method, ledger);
+            const value = pick === undefined ? preferred : pick || '';
+            const option = name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+            const listed = [...matching, ...others].some(account => account.name === value);
+            select.innerHTML = `<option value="">${escapeHtml(empty)}</option>`
+                + (value && !listed ? `<option value="${escapeHtml(value)}">${escapeHtml(value)} (guardada)</option>` : '')
+                + (matching.length && others.length
+                    ? `<optgroup label="Para ${escapeHtml(PAY_METHODS[method] || 'este método')}">${matching.map(account => option(account.name)).join('')}</optgroup><optgroup label="Otras cuentas">${others.map(account => option(account.name)).join('')}</optgroup>`
+                    : [...matching, ...others].map(account => option(account.name)).join(''));
+            select.value = value;
+        }
+        function refillPayAccount() {
+            fillIncomeAccountSelect(document.getElementById('pay-account'), document.getElementById('pay-method').value,
+                { ledger: document.getElementById('pay-ledger').value });
+        }
+
         async function loadPayRates() {
             const { data } = await _supabase.from('acct_settings').select('*').eq('id', 1).maybeSingle();
             if (data) payRates = { ...payRates, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, typeof v === 'string' && /^[\d.]+$/.test(v) ? Number(v) : v])) };
@@ -4856,7 +4898,13 @@
             if (!month.value) month.value = clinicDateIso(0).slice(0, 7);
             if (!allPatients.length) fetchPatients();
             renderPayTotals();
-            await Promise.all([loadPaymentsList(), loadFriendCoupons(), loadPayRates(), loadPayProducts(), loadPayServices(), loadPayTodayUnpaid()]);
+            await Promise.all([loadPaymentsList(), loadFriendCoupons(), loadPayRates(), loadPayProducts(), loadPayServices(), loadPayTodayUnpaid(),
+                loadPayAccounts().then(() => {
+                    if (!document.getElementById('pay-account').value) refillPayAccount();
+                    document.querySelectorAll('#pay-split-rows [data-split-account]').forEach(select => {
+                        if (!select.value) fillIncomeAccountSelect(select, select.closest('div').querySelector('[data-split-method]').value, { ledger: document.getElementById('pay-ledger').value });
+                    });
+                })]);
         }
 
         let payServices = [], payServicesUnavailable = false, payServiceRequest = 0;
@@ -5289,12 +5337,18 @@
             const rows = document.getElementById('pay-split-rows');
             if (rows.children.length >= 4) return;
             const row = document.createElement('div');
-            row.className = 'flex items-center gap-2';
+            row.className = 'flex flex-wrap items-center gap-2';
             row.innerHTML = `<select data-split-method aria-label="Método" style="max-width: 13rem; font-size: 13px; padding: 7px 8px;">${Object.entries(PAY_METHODS)
                 .map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select>
                 <span class="opacity-50">$</span><input data-split-amount type="text" inputmode="decimal" placeholder="0.00" aria-label="Monto con este método" class="w-28">
+                <select data-split-account aria-label="Cuenta donde entró" style="max-width: 13rem; font-size: 13px; padding: 7px 8px;"></select>
                 <button type="button" data-split-remove class="text-red-700 px-1" aria-label="Quitar método">×</button>`;
             row.querySelector('[data-split-method]').value = method;
+            const accountSelect = row.querySelector('[data-split-account]');
+            fillIncomeAccountSelect(accountSelect, method, { ledger: document.getElementById('pay-ledger').value });
+            row.querySelector('[data-split-method]').addEventListener('change', event => {
+                fillIncomeAccountSelect(accountSelect, event.target.value, { ledger: document.getElementById('pay-ledger').value });
+            });
             row.querySelector('[data-split-amount]').value = amount;
             row.querySelector('[data-split-remove]').onclick = () => {
                 row.remove();
@@ -5315,6 +5369,7 @@
             box.classList.toggle('hidden', !on);
             document.getElementById('pay-split-toggle').textContent = on ? 'Cobrar todo con un solo método' : 'Dividir el pago o pagar solo una parte';
             document.getElementById('pay-method').closest('div').querySelector('select#pay-method').disabled = on;
+            document.getElementById('pay-account-field').classList.toggle('hidden', on);
             const rows = document.getElementById('pay-split-rows');
             rows.replaceChildren();
             if (on) {
@@ -5329,13 +5384,22 @@
             return [...document.querySelectorAll('#pay-split-rows > div')].map(row => ({
                 method: row.querySelector('[data-split-method]').value,
                 base: parseAmount(row.querySelector('[data-split-amount]').value),
+                account: row.querySelector('[data-split-account]').value,
             }));
         }
 
         function onPayMethodChange() {
             const m = document.getElementById('pay-method').value;
             document.getElementById('pay-surcharge-on').checked = m === 'credit';
+            refillPayAccount();
             renderPayTotals();
+        }
+
+        function onPayLedgerChange() {
+            const ledger = document.getElementById('pay-ledger').value;
+            refillPayAccount();
+            document.querySelectorAll('#pay-split-rows > div').forEach(row => fillIncomeAccountSelect(row.querySelector('[data-split-account]'),
+                row.querySelector('[data-split-method]').value, { ledger }));
         }
 
         function payPatientLabel(p) {
@@ -5866,6 +5930,7 @@
             document.getElementById('pay-surcharge-on').checked = false;
             document.getElementById('pay-servtax-on').checked = true;
             document.getElementById('pay-ledger').value = 'LLC';
+            refillPayAccount();
             if (paySplitOn()) togglePaySplit(false);
             document.getElementById('pay-guest').checked = false;
             for (const id of ['pay-buyer-first', 'pay-buyer-last', 'pay-buyer-phone']) document.getElementById(id).value = '';
@@ -6046,6 +6111,11 @@
                     if (!confirm(`Se cobran ${formatAmount(split.paying)} y queda un saldo pendiente de ${formatAmount(split.pending)} en el encuentro. ¿Continuar?`)) return;
                 }
             }
+            const account = document.getElementById('pay-account').value;
+            if (split ? split.tenders.some(t => !t.account) : !account) {
+                alert(split ? 'Elige en cada método la cuenta a la que entró el dinero.' : 'Elige la cuenta a la que entró el dinero.');
+                return;
+            }
             btn.disabled = true;
             const groupId = payGroupId ||= crypto.randomUUID();
             let card = null;
@@ -6061,10 +6131,10 @@
                                 return;
                             }
                         }
-                        tenders.push({ method: t.method, base: t.base, surcharge: t.surcharge, tip: t.tip, fee: t.fee,
+                        tenders.push({ method: t.method, base: t.base, surcharge: t.surcharge, tip: t.tip, fee: t.fee, account: t.account,
                             ...(t.card ? { channel: t.channel, rate: t.rate.percent, fixed: t.rate.fixed, last4: approved.last4 || null, receipt: approved.receipt || null } : {}) });
                     }
-                    const lines = rows.map(row => ({ ...row, surcharge: 0, tip_amount: 0,
+                    const lines = rows.map(row => ({ ...row, surcharge: 0, tip_amount: 0, receiving_account: null,
                         total: roundTo(row.amount - row.discount + row.product_amount + row.tax, 2),
                         processor_channel: null, processor_rate: null, processor_fixed_charge: null }));
                     const { error } = await _supabase.rpc('register_checkout_split', {
@@ -6083,7 +6153,7 @@
                     const subtotal = roundTo(row.amount - row.discount + row.product_amount + row.tax, 2);
                     const surcharge = roundTo(subtotal * figures.surchargeRate, 2);
                     const tip_amount = index === 0 ? figures.tip : 0;
-                    return { ...row, surcharge, tip_amount, total: roundTo(subtotal + surcharge + tip_amount, 2),
+                    return { ...row, surcharge, tip_amount, total: roundTo(subtotal + surcharge + tip_amount, 2), receiving_account: account,
                         processor_channel: figures.channel, processor_rate: figures.feeRate?.percent ?? null,
                         processor_fixed_charge: figures.feeRate?.fixed ?? null };
                 });
@@ -6171,6 +6241,7 @@
                                 <div><label for="pb-date" class="enc-label block mb-1">Fecha</label><input id="pb-date" type="date"></div>
                             </div>
                             <div><label for="pb-method" class="enc-label block mb-1">Método</label><select id="pb-method">${Object.entries(PAY_METHODS).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select></div>
+                            <div><label for="pb-account" class="enc-label block mb-1">Cuenta donde entró</label><select id="pb-account"></select></div>
                             <div id="pb-card" class="hidden space-y-2">
                                 <select id="pb-channel">${Object.entries(CHASE_CHANNELS).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select>
                                 <label class="flex items-center gap-2 text-sm"><input id="pb-surcharge" type="checkbox"> <span id="pb-surcharge-label"></span></label>
@@ -6183,17 +6254,23 @@
                         </form>
                     </dialog>`);
                 dlg = document.getElementById('pay-balance-dialog');
-                ['pb-amount', 'pb-method', 'pb-channel', 'pb-surcharge'].forEach(id => document.getElementById(id).addEventListener('input', () => renderPayBalance()));
+                ['pb-amount', 'pb-method', 'pb-channel', 'pb-surcharge', 'pb-account'].forEach(id => document.getElementById(id).addEventListener('input', () => renderPayBalance()));
                 document.getElementById('pb-method').addEventListener('change', () => {
                     document.getElementById('pb-surcharge').checked = document.getElementById('pb-method').value === 'credit';
+                    fillIncomeAccountSelect(document.getElementById('pb-account'), document.getElementById('pb-method').value, { ledger: dlg.dataset.ledger });
                     renderPayBalance();
                 });
             }
             dlg.dataset.balance = balance;
+            const { data: root } = await _supabase.from('payments').select('ledger').eq('encounter_id', encounterId).is('voided_at', null)
+                .not('charge_total', 'is', null).order('created_at').limit(1).maybeSingle();
+            dlg.dataset.ledger = root?.ledger || 'LLC';
+            if (!payAccounts.length) await loadPayAccounts();
             document.getElementById('pb-balance').innerText = formatAmount(balance);
             document.getElementById('pb-amount').value = balance.toFixed(2);
             document.getElementById('pb-date').value = clinicDateIso(0);
             document.getElementById('pb-method').value = 'cash';
+            fillIncomeAccountSelect(document.getElementById('pb-account'), 'cash', { ledger: dlg.dataset.ledger });
             document.getElementById('pb-channel').value = 'in_person';
             document.getElementById('pb-surcharge').checked = false;
             renderPayBalance();
@@ -6225,19 +6302,21 @@
                 : line('Abono al saldo', formatAmount(t.base)) + (t.surcharge ? line('Recargo de tarjeta', formatAmount(t.surcharge)) : '')
                     + line('Cobrar ahora', formatAmount(t.charge), 'font-bold') + (t.card ? line('Comisión estimada (gasto)', formatAmount(t.fee), 'opacity-60') : '')
                     + (t.left > 0 ? line('Quedará pendiente', formatAmount(t.left), 'text-amber-700 font-semibold') : line('El encuentro queda', 'Pagado', 'text-green-700 font-semibold'));
-            document.getElementById('pb-submit').disabled = !t.valid;
+            document.getElementById('pb-submit').disabled = !t.valid || !document.getElementById('pb-account').value;
         }
 
         async function savePayBalance(encounterId) {
             const t = payBalanceTender();
             const paidOn = document.getElementById('pb-date').value;
             if (!t.valid || !paidOn) { alert('Revisa el monto y la fecha.'); return; }
+            const account = document.getElementById('pb-account').value;
+            if (!account) { alert('Elige la cuenta a la que entró el dinero.'); return; }
             let approved = null;
             if (t.card) {
                 approved = await confirmQuickAccept(t.charge, t.method, t.surcharge);
                 if (!approved) return;
             }
-            const tender = { method: t.method, base: t.base, surcharge: t.surcharge, tip: 0, fee: t.fee,
+            const tender = { method: t.method, base: t.base, surcharge: t.surcharge, tip: 0, fee: t.fee, account,
                 ...(t.card ? { channel: t.channel, rate: t.rate.percent, fixed: t.rate.fixed, last4: approved.last4 || null, receipt: approved.receipt || null } : {}) };
             const { error } = await _supabase.rpc('pay_encounter_balance', { p_encounter: encounterId, p_paid_on: paidOn, p_tender: tender, p_processor: payRates.processor });
             if (error) {
@@ -6384,7 +6463,7 @@
                     <table class="w-full text-sm">
                         <caption class="px-4 py-3 text-left font-semibold capitalize border-b border-[#EDE1E7]">${escapeHtml(formatDateLongEs(day))}</caption>
                         <thead><tr>
-                            <th class="${th}">Paciente, comprador o socio</th><th class="${th}">Encuentro o concepto</th><th class="${th}">Tipo</th><th class="${th}">Método</th>
+                            <th class="${th}">Paciente, comprador o socio</th><th class="${th}">Encuentro o concepto</th><th class="${th}">Tipo</th><th class="${th}">Método y cuenta</th>
                             <th class="${th} text-right">Impuesto</th><th class="${th} text-right">Promoción</th><th class="${th} text-right">Monto</th><th class="${th}">Observaciones</th>
                         </tr></thead>
                         <tbody>${list.map(row => row.type === 'payment' ? paymentRowHtml(row) : payIncomeRowHtml(row)).join('')}</tbody>
@@ -6446,6 +6525,7 @@
                     <p class="text-sm">Total original: <strong>${escapeHtml(formatAmount(payment.original_total ?? payment.total))}</strong></p>
                     <label class="block text-sm">Total recibido ($)<input name="total" type="number" required min="0" max="99999999.99" step="0.01" value="${Number(payment.total)}"></label>
                     <label class="block text-sm">Método<select name="method">${Object.entries(PAY_METHODS).map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('')}</select></label>
+                    <label class="block text-sm">Cuenta donde entró<select name="account"></select></label>
                     <label class="block text-sm">Fecha de pago<input name="date" type="date" required></label>
                     <label class="block text-sm">Observaciones<textarea name="notes" rows="2"></textarea></label>
                     <label class="block text-sm">Motivo de la corrección<input name="reason" maxlength="500" placeholder="Ej. El cliente decidió pagar $1,350"></label>
@@ -6459,6 +6539,10 @@
             const form = dialog.querySelector('form');
             const fields = form.elements;
             fields.method.value = payment.method;
+            if (!payAccounts.length) await loadPayAccounts();
+            const accountOptions = { ledger: payment.ledger || 'LLC', empty: 'Sin cuenta todavía' };
+            fillIncomeAccountSelect(fields.account, payment.method, { ...accountOptions, pick: payment.receiving_account || '' });
+            fields.method.addEventListener('change', () => fillIncomeAccountSelect(fields.account, fields.method.value, accountOptions));
             fields.date.value = payment.paid_on;
             fields.notes.value = payment.notes || '';
             const financialChange = () => Number(fields.total.value) !== Number(payment.total)
@@ -6484,6 +6568,11 @@
                 if (button.disabled) return;
                 button.disabled = true;
                 try {
+                    const account = fields.account.value || null;
+                    if (account !== (payment.receiving_account || null)) {
+                        const { error: accountError } = await _supabase.from('payments').update({ receiving_account: account }).eq('id', id).select('id').single();
+                        if (accountError) { alert('No se pudo guardar la cuenta: ' + accountError.message); return; }
+                    }
                     const { error: saveError } = await _supabase.rpc('correct_payment', {
                         p_id: id, p_revision: history.length, p_total: Number(fields.total.value), p_method: fields.method.value,
                         p_paid_on: fields.date.value, p_notes: fields.notes.value.trim() || null, p_reason: fields.reason.value.trim(),
@@ -6534,7 +6623,7 @@
                     <td class="px-4 py-3 whitespace-nowrap">${name}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${r.visit_date ? escapeHtml(formatVisitDate(r.visit_date)) : '—'}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">Cobro</td>
-                    <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(PAY_METHODS[r.method] || r.method)}</td>
+                    <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(PAY_METHODS[r.method] || r.method)}<div class="${r.receiving_account ? 'opacity-70' : 'text-amber-700'}">${escapeHtml(r.receiving_account || 'Sin cuenta')}</div></td>
                     <td class="px-4 py-3 text-xs text-right whitespace-nowrap">${Number(r.tax) ? escapeHtml(formatAmount(r.tax)) + ` <span class="opacity-50">(${Number(r.tax_rate)}%)</span>` : '—'}</td>
                     <td class="px-4 py-3 text-xs text-right whitespace-nowrap">${Number(r.discount) ? '−' + escapeHtml(formatAmount(r.discount)) : '—'}</td>
                     <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${escapeHtml(formatAmount(r.total))}${r.original_total != null ? `<div class="text-[11px] font-normal opacity-70">Original ${escapeHtml(formatAmount(r.original_total))}</div>` : ''}</td>
@@ -6592,7 +6681,7 @@
                 const a = amounts[index];
                 return `<section class="rounded-lg border border-[#EDE1E7] p-3 space-y-1">
                     <h4 class="font-semibold">${escapeHtml(row.patient_name)}</h4>
-                    <p class="text-xs opacity-70">${row.visit_date ? 'Encuentro del ' + escapeHtml(formatVisitDate(row.visit_date)) + ' · ' : ''}${escapeHtml(PAY_METHODS[row.method] || row.method)}</p>
+                    <p class="text-xs opacity-70">${row.visit_date ? 'Encuentro del ' + escapeHtml(formatVisitDate(row.visit_date)) + ' · ' : ''}${escapeHtml(PAY_METHODS[row.method] || row.method)} · ${escapeHtml(row.receiving_account || 'Sin cuenta')}</p>
                     <dl class="space-y-1 text-sm">
                         ${line('Servicios', a.service, 'font-medium')}
                         ${row.service_lines?.length ? row.service_lines.map(entry => item(entry, 'Servicio')).join('')
@@ -11826,7 +11915,7 @@
     </script>
     <script src="admin-photos.js?v=20261212"></script>
     <script src="admin-history.js?v=20261212"></script>
-    <script src="admin-contabilidad.js?v=20261216-st100"></script>
+    <script src="admin-contabilidad.js?v=20261216-income-account"></script>
     <script src="admin-productos.js?v=product-quick-edit"></script>
 </body>
 </html>

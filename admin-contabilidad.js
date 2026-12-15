@@ -191,7 +191,7 @@
                 metodo: m.payment_method, cuenta: m.receiving_account })),
             ingresos: [
                 ...inc.map(i => ({ id: 'inc:' + i.id, tabla: 'acct_income', fecha: i.received_on, cliente: i.client, servicio: i.service || '', categoria: i.category || '',
-                    metodo: i.method || '', monto: i.amount == null ? null : Number(i.amount), impuesto: 0, recargo: 0, total: i.amount == null ? null : Number(i.amount),
+                    metodo: i.method || '', cuenta: i.receiving_account || '', monto: i.amount == null ? null : Number(i.amount), impuesto: 0, recargo: 0, total: i.amount == null ? null : Number(i.amount),
                     libro: i.ledger, nota: i.note || '', anulado: false })),
                 ...pay.map(p => {
                     const servBase = r2(Number(p.amount) - Number(p.discount || 0)), prod = Number(p.product_amount || 0);
@@ -204,7 +204,7 @@
                     const details = (p.service_lines?.length ? p.service_lines : packageLine).map(line => ({ ...line, name: line.short_name || line.name }));
                     return { id: 'pay:' + p.id, tabla: 'payments', pid: p.id, fecha: p.paid_on, cliente: p.patient_name,
                         servicio: [Number(p.amount) > 0 || !p.product_desc ? p.service_short_name || p.category : null, p.product_desc].filter(Boolean).join(' + ') || 'Cobro', detalle_servicios: details, descuento: Number(p.discount || 0), categoria: p.category || 'Sin categoría',
-                        metodo: PAY_LABEL[p.method] || p.method, monto: r2(servBase + prod), baseServ: servBase, baseProd: prod,
+                        metodo: PAY_LABEL[p.method] || p.method, cuenta: p.receiving_account || '', monto: r2(servBase + prod), baseServ: servBase, baseProd: prod,
                         taxServ: Number(p.service_tax || 0) || (prod ? 0 : Number(p.tax || 0)), taxProd: Number(p.product_tax || 0), impuesto: Number(p.tax || 0),
                         recargo: Number(p.surcharge || 0), total: Number(p.total), comision: Number(p.processor_fee || 0), libro: p.ledger || 'LLC',
                         original: p.original_total, ajuste: p.original_total == null ? 0 : r2(Number(p.total) - Number(p.original_total)),
@@ -843,9 +843,12 @@
     function imprimir() { document.body.classList.add('acc-printing'); window.print(); setTimeout(() => document.body.classList.remove('acc-printing'), 500); }
 
     // ---------- Ingresos
-    function openOtherIncome() {
+    // Cuentas for the income forms: Contabilidad's list, or the one Cobros already loaded.
+    const incomeAccounts = () => db?.cuentas || (typeof payAccounts !== 'undefined' ? payAccounts : []);
+    async function openOtherIncome() {
+        if (!incomeAccounts().length && typeof loadPayAccounts === 'function') await loadPayAccounts();
         return showBookIncomeForm({
-            fecha: today(), cliente: '', servicio: '', categoria: 'Otro ingreso', metodo: '', monto: null, libro: 'LLC', nota: '',
+            fecha: today(), cliente: '', servicio: '', categoria: 'Otro ingreso', metodo: '', cuenta: '', monto: null, libro: 'LLC', nota: '',
         });
     }
 
@@ -886,6 +889,7 @@
             ${creating ? '<input name="category" type="hidden">' : '<label>Categoría<input name="category"></label>'}
             <label>Método<input name="method"></label>
           </div>
+          <label>Cuenta donde entró<select name="receiving_account"></select></label>
           <label>Libro<select name="ledger"></select></label>
           <label>Nota<textarea name="note" rows="2"></textarea></label>
           <div class="flex justify-end gap-2"><button class="soft" type="button">Cancelar</button><button class="abtn">Guardar</button></div>
@@ -894,8 +898,16 @@
         const fields = form.elements;
         fill(fields.ledger, LIBROS);
         const initial = { received_on: income.fecha, amount: income.monto, client: income.cliente, service: income.servicio,
-            category: income.categoria, method: income.metodo, ledger: income.libro, note: income.nota };
-        for (const [key, value] of Object.entries(initial)) fields[key].value = value ?? '';
+            category: income.categoria, method: income.metodo, receiving_account: income.cuenta, ledger: income.libro, note: income.nota };
+        const fillAccount = pick => typeof fillIncomeAccountSelect === 'function' && fillIncomeAccountSelect(fields.receiving_account,
+            paymentMethodKey(fields.method.value.trim()), { pick, ledger: fields.ledger.value, accounts: incomeAccounts(), empty: creating ? 'Elige la cuenta' : 'Sin cuenta todavía' });
+        for (const [key, value] of Object.entries(initial)) {
+            if (key === 'receiving_account') continue;
+            fields[key].value = value ?? '';
+        }
+        fillAccount(creating ? undefined : income.cuenta || '');
+        fields.method.addEventListener('change', () => fillAccount());
+        fields.ledger.addEventListener('change', () => fillAccount(fields.receiving_account.value || undefined));
         form.querySelector('button[type="button"]').onclick = () => dialog.close();
         form.onsubmit = async event => {
             event.preventDefault();
@@ -903,6 +915,7 @@
             if (button.disabled) return;
             const row = Object.fromEntries(Object.keys(initial).map(key => [key, fields[key].value.trim() || null]));
             if (!row.client || creating && !row.service) { alert('Indica el origen y el concepto del ingreso.'); return; }
+            if (creating && !row.receiving_account) { alert('Elige la cuenta a la que entró el dinero.'); return; }
             row.amount = row.amount == null ? null : Number(row.amount);
             button.disabled = true;
             try {
@@ -924,10 +937,10 @@
     function viewIngresos(body) {
         const list = sortList('ing', db.ingresos);
         body.innerHTML = `<div class="card p-4 mb-4 text-sm">Los cobros nuevos salen de <b>Cobros</b>. Los de antes vienen del Libro Contable. Todo cobro a un cliente es ingreso de la LLC, con cualquier método de pago.</div>
-          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('ing', 'fecha', 'Fecha')}${th('ing', 'cliente', 'Cliente')}${th('ing', 'servicio', 'Servicio')}${th('ing', 'categoria', 'Categoría')}${th('ing', 'metodo', 'Método')}${th('ing', 'monto', 'Venta', 'num')}${th('ing', 'impuesto', 'Impuesto', 'num')}${th('ing', 'total', 'Total cobrado', 'num')}${th('ing', 'libro', 'Libro')}<th></th></tr></thead><tbody>` +
+          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('ing', 'fecha', 'Fecha')}${th('ing', 'cliente', 'Cliente')}${th('ing', 'servicio', 'Servicio')}${th('ing', 'categoria', 'Categoría')}${th('ing', 'metodo', 'Método')}${th('ing', 'cuenta', 'Cuenta')}${th('ing', 'monto', 'Venta', 'num')}${th('ing', 'impuesto', 'Impuesto', 'num')}${th('ing', 'total', 'Total cobrado', 'num')}${th('ing', 'libro', 'Libro')}<th></th></tr></thead><tbody>` +
             list.map(i => `<tr class="${i.anulado ? 'opacity-40 line-through' : ''}"><td class="whitespace-nowrap">${i.fecha ? fdate(i.fecha) : '<span class="badge b-sd">sin fecha</span>'}</td><td>${esc(i.cliente)}</td>
               <td><div>${esc(i.servicio)}</div>${i.nota ? `<div class="text-[11px] opacity-60">${esc(i.nota)}</div>` : ''}</td><td class="text-xs whitespace-nowrap">${esc(i.categoria)}</td>
-              <td class="text-xs">${esc(i.metodo)}</td><td class="num">${i.monto == null ? '<span class="badge b-sd">falta</span>' : money(i.monto)}</td>${cell(i.impuesto || 0)}
+              <td class="text-xs">${esc(i.metodo)}</td><td class="text-xs">${i.cuenta ? esc(i.cuenta) : i.anulado ? '' : '<span class="badge b-sd">sin cuenta</span>'}</td><td class="num">${i.monto == null ? '<span class="badge b-sd">falta</span>' : money(i.monto)}</td>${cell(i.impuesto || 0)}
               <td class="num">${i.total == null ? '' : money(i.total)}${i.original != null ? `<div class="text-[11px] opacity-70">Original ${money(i.original)}</div>` : ''}${i.propina ? `<div class="text-[11px] opacity-70">Propina ${money(i.propina)}</div>` : ''}${i.conjunto ? '<div class="text-[11px] opacity-70">Cobro conjunto</div>' : ''}</td>
               <td><span class="badge ${i.anulado ? 'b-sd' : i.libro === 'LLC' ? 'b-llc' : 'b-nj'}">${i.anulado ? 'Anulado' : i.libro === 'LLC' ? (i.tabla === 'payments' ? 'Cobros' : 'LLC') : esc(i.libro)}</span></td>
               <td>${i.anulado ? '' : `<div class="flex gap-2">
@@ -1274,7 +1287,7 @@
         add('Resumen 1065', lineas1065(f).map(([a, b, c]) => ({ Línea: a, Concepto: b, Monto: c })), [8, 60, 14]);
         add('K-1', SOCIOS.map(s => ({ Socio: s, Participación: SHARE(s), 'Box 1 Resultado ordinario': r2(f.ordinario * SHARE(s)), 'Box 12 Sec. 179': r2(f.s179 * SHARE(s)), 'Box 18 No deducibles': r2((f.nodeduc + f.comidasNoDed) * SHARE(s)) })));
         add('M-2 Capital', SOCIOS.map(s => { const c = capitalSocio(s, anio); return { Socio: s, 'Saldo inicial': c.inicial, Aportes: c.aportes, 'Resultado asignado': c.resultado, Retiros: c.retiros, 'Saldo final': c.final }; }));
-        add('Ingresos', db.ingresos.filter(i => enAnio(i) && i.libro === 'LLC' && !i.anulado).map(i => ({ Fecha: asDate(i.fecha), Cliente: i.cliente, Servicio: i.servicio, Categoría: i.categoria, Método: i.metodo, 'Venta sin impuesto': i.monto, Impuesto: i.impuesto || 0, 'Recargo tarjeta': i.recargo || 0, 'Total cobrado': i.total, 'Total original': i.original, 'Ajuste de cobro': i.ajuste || 0, Propina: i.propina || 0, Nota: i.nota })), [11, 22, 40, 14, 16, 14, 10, 12, 12, 14, 14, 12, 40]);
+        add('Ingresos', db.ingresos.filter(i => enAnio(i) && i.libro === 'LLC' && !i.anulado).map(i => ({ Fecha: asDate(i.fecha), Cliente: i.cliente, Servicio: i.servicio, Categoría: i.categoria, Método: i.metodo, Cuenta: i.cuenta, 'Venta sin impuesto': i.monto, Impuesto: i.impuesto || 0, 'Recargo tarjeta': i.recargo || 0, 'Total cobrado': i.total, 'Total original': i.original, 'Ajuste de cobro': i.ajuste || 0, Propina: i.propina || 0, Nota: i.nota })), [11, 22, 40, 14, 16, 24, 14, 10, 12, 12, 14, 14, 12, 40]);
         add('Gastos', db.gastos.filter(g => enAnio(g) && g.libro === 'LLC').map(g => { const c = db.categorias.find(x => x.name === g.categoria) || {};
             return { Fecha: asDate(g.fecha), Descripción: g.descripcion, Proveedor: g.proveedor, Categoría: g.categoria, Tipo: c.kind || 'Revisar', 'Línea 1065': c.form_line || '', Monto: g.monto,
                 Deducible: g.categoria === 'Comidas de negocio (50%)' ? r2(g.monto / 2) : (['Costo de ventas', 'Gasto operativo', 'Activo'].includes(c.kind) ? g.monto : 0), 'Pagado por': g.pagado_por, Cuenta: g.cuenta, Nota: g.nota }; }), [11, 45, 20, 30, 15, 30, 12, 12, 14, 22, 40]);
@@ -1298,8 +1311,8 @@
         try { await needXlsx(); } catch (e) { alert(e.message); return; }
         const wb = XLSX.utils.book_new(), mes = f => f ? asDate(f.slice(0, 7) + '-01') : '';
         XLSX.utils.book_append_sheet(wb, sheet(db.ingresos.map(i => ({ Fecha: asDate(i.fecha), Mes: mes(i.fecha), Cliente: i.cliente, 'Servicio realizado': i.servicio, Categoría: i.categoria,
-            'Método de pago': i.metodo, Libro: i.anulado ? 'Anulado' : i.libro, 'Monto del servicio ($)': i.monto, 'Lleva impuesto': i.impuesto ? 'Sí' : 'No', 'Impuesto ($)': i.impuesto || 0,
-            'Recargo tarjeta ($)': i.recargo || 0, 'Total cobrado ($)': i.total, 'Total original ($)': i.original, 'Ajuste de cobro ($)': i.ajuste || 0, 'Propina ($)': i.propina || 0, 'ID cobro conjunto': i.conjunto ? i.checkout : '', Nota: i.nota, Origen: i.tabla === 'payments' ? 'Cobros' : 'Libro original' })), [11, 11, 22, 40, 16, 15, 20, 14, 10, 12, 12, 14, 14, 14, 12, 36, 50, 14]), 'Ingresos');
+            'Método de pago': i.metodo, 'Cuenta donde entró': i.cuenta, Libro: i.anulado ? 'Anulado' : i.libro, 'Monto del servicio ($)': i.monto, 'Lleva impuesto': i.impuesto ? 'Sí' : 'No', 'Impuesto ($)': i.impuesto || 0,
+            'Recargo tarjeta ($)': i.recargo || 0, 'Total cobrado ($)': i.total, 'Total original ($)': i.original, 'Ajuste de cobro ($)': i.ajuste || 0, 'Propina ($)': i.propina || 0, 'ID cobro conjunto': i.conjunto ? i.checkout : '', Nota: i.nota, Origen: i.tabla === 'payments' ? 'Cobros' : 'Libro original' })), [11, 11, 22, 40, 16, 15, 24, 20, 14, 10, 12, 12, 14, 14, 14, 12, 36, 50, 14]), 'Ingresos');
         XLSX.utils.book_append_sheet(wb, sheet(db.ingresos.flatMap(i => (i.detalle_servicios || []).map(line => ({
             Fecha: asDate(i.fecha), 'ID cobro': i.pid, Servicio: line.name,
             Categoría: line.category, Bruto: line.amount, Descuento: line.discount, 'Neto antes de impuestos': r2(line.amount - line.discount),
@@ -1469,7 +1482,7 @@
           ${Object.entries(porCat).map(([c, list]) => `<div class="acc-nobreak mb-3"><p class="font-semibold text-sm flex justify-between"><span>${esc(c)}</span><span class="num">${money(list.reduce((s, g) => s + g.monto, 0))}</span></p>
             <table class="t"><tbody>${list.map(g => `<tr><td class="whitespace-nowrap">${fdate(g.fecha)}</td><td>${esc(g.descripcion)}</td><td class="text-xs">${esc(g.pagado_por)}</td><td class="num">${money(g.monto)}</td></tr>`).join('')}</tbody></table></div>`).join('') || '<p class="text-sm opacity-60">Sin gastos.</p>'}
           <h3 class="text-2xl italic mt-8 mb-2">Ingresos del mes (${ing.length})</h3>
-          ${ing.length ? `<table class="t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Servicio</th><th>Método</th><th class="num">Venta</th><th class="num">Impuesto</th><th>Libro</th></tr></thead><tbody>${ing.map(i => `<tr><td class="whitespace-nowrap">${fdate(i.fecha)}</td><td>${esc(i.cliente)}</td><td class="text-xs">${esc(i.servicio)}</td><td class="text-xs">${esc(i.metodo)}</td><td class="num">${money(i.monto)}</td>${cell(i.impuesto || 0)}<td class="text-xs">${i.libro === 'LLC' ? 'LLC' : 'NJ fuera'}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm opacity-60">Sin ingresos.</p>'}
+          ${ing.length ? `<table class="t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Servicio</th><th>Método y cuenta</th><th class="num">Venta</th><th class="num">Impuesto</th><th>Libro</th></tr></thead><tbody>${ing.map(i => `<tr><td class="whitespace-nowrap">${fdate(i.fecha)}</td><td>${esc(i.cliente)}</td><td class="text-xs">${esc(i.servicio)}</td><td class="text-xs">${esc([i.metodo, i.cuenta].filter(Boolean).join(' · '))}</td><td class="num">${money(i.monto)}</td>${cell(i.impuesto || 0)}<td class="text-xs">${i.libro === 'LLC' ? 'LLC' : 'NJ fuera'}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm opacity-60">Sin ingresos.</p>'}
           <div class="grid grid-cols-2 gap-10 mt-16 acc-nobreak">${SOCIOS.map(s => `<div class="border-t border-[#2A2330] pt-2 text-sm">${s}<br><span class="text-xs opacity-60">Firma y fecha</span></div>`).join('')}</div>`;
         host.showModal();
     }
