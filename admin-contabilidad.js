@@ -173,7 +173,11 @@
             q(_supabase.from('sale_services').select('code,billing_code')),
         ]);
         const serviceCodes = new Map(services.map(service => [service.code, service.billing_code]));
+        // ST-100 returns: the tab still works (with a note) before their migration is run.
+        const st100 = await _supabase.from('acct_sales_tax_returns').select('*');
         db = {
+            declaraciones: new Map((st100.data || []).map(d => [d.period_start.slice(0, 7), d])),
+            sinDeclaraciones: !!st100.error,
             cfg: cfg[0] || { share_freddy: 0.5, share_samuel: 0.5, loan_rate: 0 },
             categorias: cats,
             fijos,
@@ -666,19 +670,28 @@
     }
     async function verRecibo(id) {
         const g = db.gastos.find(x => x.id === id);
-        if (!g?.receipt) return;
-        const { data, error } = await _supabase.storage.from('receipts').createSignedUrl(g.receipt, 300);
-        if (error) { alert('No se pudo abrir el recibo: ' + error.message); return; }
+        if (g?.receipt) await previewFile('receipts', g.receipt, 'Recibo adjunto');
+    }
+    async function previewFile(bucket, path, title) {
+        const { data, error } = await _supabase.storage.from(bucket).createSignedUrl(path, 300);
+        if (error) { alert('No se pudo abrir el archivo: ' + error.message); return; }
         if ($('acc-receipt-preview')) return;
         const dialog = document.createElement('dialog');
         dialog.id = 'acc-receipt-preview';
         dialog.className = 'acc rounded-xl p-4 w-[min(90vw,50rem)]';
-        dialog.innerHTML = '<div class="flex items-center justify-between gap-3 mb-3"><h3 class="text-xl">Recibo adjunto</h3><button class="soft" type="button">Cerrar</button></div><a class="underline text-sm" target="_blank" rel="noopener">Abrir archivo en otra pestaña</a>';
+        dialog.innerHTML = '<div class="flex items-center justify-between gap-3 mb-3"><h3 class="text-xl"></h3><button class="soft" type="button">Cerrar</button></div><a class="underline text-sm" target="_blank" rel="noopener">Abrir archivo en otra pestaña</a>';
+        dialog.querySelector('h3').textContent = title;
         dialog.querySelector('a').href = data.signedUrl;
         dialog.querySelector('button').onclick = () => dialog.close();
-        if (!/\.pdf$/i.test(g.receipt)) {
+        if (/\.pdf$/i.test(path)) {
+            const frame = document.createElement('iframe');
+            frame.title = title;
+            frame.src = data.signedUrl;
+            frame.className = 'mt-3 w-full h-[70vh] rounded border';
+            dialog.append(frame);
+        } else {
             const image = document.createElement('img');
-            image.alt = 'Imagen del recibo';
+            image.alt = title;
             image.src = data.signedUrl;
             image.className = 'mt-3 mx-auto max-h-[70vh] max-w-full object-contain';
             dialog.append(image);
@@ -933,11 +946,15 @@
         });
     }
 
-    // ---------- Impuestos (NY sales tax quarters)
+    // ---------- Impuestos (NY sales tax quarters and their ST-100 returns)
+    const TAX_BUCKET = 'tax-returns';
+    const DOCS = { return_path: 'PDF de la declaración ST-100', confirmation_path: 'PDF de la página de confirmación' };
     function trimestres() {
-        const out = []; let [y, m] = months()[0].split('-').map(Number);
+        const decl = [...db.declaraciones.keys()].sort();
+        const firstM = [months()[0], decl[0]].filter(Boolean).sort()[0];
+        const lastM = [months().slice(-1)[0], decl.slice(-1)[0]].filter(Boolean).sort().pop();
+        const out = []; let [y, m] = firstM.split('-').map(Number);
         if (m <= 2) { y -= 1; m = 12; } else if (m !== 12) m = m - ((m - 3) % 3);
-        const lastM = months().slice(-1)[0];
         while (`${y}-${String(m).padStart(2, '0')}` <= lastM) {
             const ms = [0, 1, 2].map(k => { let mm = m + k, yy = y; if (mm > 12) { mm -= 12; yy++; } return `${yy}-${String(mm).padStart(2, '0')}`; });
             let dm = m + 3, dy = y; if (dm > 12) { dm -= 12; dy++; }
@@ -946,19 +963,175 @@
         }
         return out;
     }
+    const num = v => v == null ? null : Number(v);
     function trimestreData(q) {
         const r = { inicio: q.inicio, vence: q.vence, label: `${mesLabel(q.meses[0])} – ${mesLabel(q.meses[2])}`, cobros: 0, baseServ: 0, baseProd: 0, taxServ: 0, taxProd: 0 };
         db.ingresos.filter(i => !i.anulado && i.libro === 'LLC' && i.tabla === 'payments' && q.meses.includes(ym(i.fecha))).forEach(i => {
             r.cobros++; r.baseServ += i.baseServ || 0; r.baseProd += i.baseProd || 0; r.taxServ += i.taxServ || 0; r.taxProd += i.taxProd || 0;
         });
-        r.total = r2(r.taxServ + r.taxProd); return r;
+        r.total = r2(r.taxServ + r.taxProd);
+        const d = db.declaraciones.get(q.inicio);
+        r.decl = d ? { ...d, gross_sales: num(d.gross_sales), nontaxable_sales: num(d.nontaxable_sales), taxable_sales: num(d.taxable_sales), tax_due: num(d.tax_due), amount_paid: num(d.amount_paid) } : null;
+        r.estado = d?.status || 'Pendiente';
+        return r;
+    }
+    const dmoney = v => v == null ? '<span class="opacity-40">sin dato</span>' : money(v);
+    function declAlerts(r) {
+        const d = r.decl, out = [];
+        if (r.estado !== 'Presentada') {
+            if (r.vence < today()) out.push(r.total ? '<span class="badge b-sd">vencida sin presentar</span>' : '<span class="badge b-pend">sin registrar</span>');
+            return out;
+        }
+        if (d.tax_due != null && Math.abs(d.tax_due - r.total) >= 0.01) out.push(`<span class="badge b-pend" title="Impuesto cobrado en Cobros: ${money(r.total)}">difiere de Cobros (${money(r.total)})</span>`);
+        if (d.tax_due != null && d.amount_paid != null && d.amount_paid + 0.005 < d.tax_due) out.push(`<span class="badge b-sd">falta pagar ${money(r2(d.tax_due - d.amount_paid))}</span>`);
+        if (d.filed_on && d.filed_on > r.vence) out.push('<span class="badge b-sd">presentada tarde</span>');
+        if (!d.return_path) out.push('<span class="badge b-pend">falta PDF ST-100</span>');
+        if (!d.confirmation_path) out.push('<span class="badge b-pend">falta PDF confirmación</span>');
+        return out;
+    }
+    function declDetail(r) {
+        const d = r.decl;
+        if (!d) return '';
+        const item = (label, value, strong) => `<div><div class="lbl">${label}</div><div class="${strong ? 'font-bold' : ''} tabular-nums">${value}</div></div>`;
+        const doc = (key, label) => d[key] ? `<button type="button" class="soft" onclick="Acc.verDeclaracion('${r.inicio}','${key}')">📄 ${label}</button>` : '';
+        const alerts = declAlerts(r);
+        return `<tr class="st100"><td colspan="9" style="background:#FDFBFC"><div style="width:0;min-width:100%">
+            <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-4 gap-y-2 text-sm">
+              ${item('Presentada el', d.filed_on ? fdate(d.filed_on) : '<span class="opacity-40">—</span>')}
+              ${item('Confirmación', d.confirmation ? `<span class="font-mono">${esc(d.confirmation)}</span>` : '<span class="opacity-40">—</span>')}
+              ${item('Ventas brutas', dmoney(d.gross_sales))}
+              ${item('Ventas no gravables', dmoney(d.nontaxable_sales))}
+              ${item('Ventas gravables', dmoney(d.taxable_sales))}
+              ${item('Impuesto declarado', dmoney(d.tax_due), true)}
+              ${item('Monto pagado', dmoney(d.amount_paid), true)}
+            </div>
+            <div class="flex flex-wrap gap-2 items-center mt-3 text-xs">${doc('return_path', 'Ver PDF ST-100')}${doc('confirmation_path', 'Ver confirmación')}${alerts.join('')}${d.note ? `<span class="opacity-70">${esc(d.note)}</span>` : ''}</div>
+          </div></td></tr>`;
     }
     function viewImpuestos(body) {
         const rows = trimestres().map(trimestreData);
-        body.innerHTML = `<div class="card p-4 mb-4 text-sm">Impuesto cobrado a los clientes por trimestre de NY. No es ingreso de la LLC: se guarda y se paga al estado antes de la fecha límite. Solo cuenta lo cobrado en Cobros.</div>
-          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('imp', 'inicio', 'Trimestre')}${th('imp', 'cobros', 'Cobros', 'num')}${th('imp', 'baseServ', 'Ventas servicios', 'num')}${th('imp', 'baseProd', 'Ventas productos', 'num')}${th('imp', 'taxServ', 'Impuesto servicios', 'num')}${th('imp', 'taxProd', 'Impuesto productos', 'num')}${th('imp', 'total', 'Total a pagar', 'num')}${th('imp', 'vence', 'Fecha límite')}</tr></thead><tbody>` +
-            sortList('imp', rows).map(r => `<tr><td class="whitespace-nowrap">${r.label}</td><td class="num">${r.cobros}</td>${cell(r.baseServ)}${cell(r.baseProd)}${cell(r.taxServ)}${cell(r.taxProd)}<td class="num font-bold">${money(r.total)}</td>
-              <td class="whitespace-nowrap">${fdate(r.vence)}${r.vence < today() && r.total ? ' <span class="badge b-sd">vencido</span>' : ''}</td></tr>`).join('') + '</tbody></table></div></div>';
+        const presentadas = rows.filter(r => r.estado === 'Presentada');
+        const atrasadas = rows.filter(r => r.estado !== 'Presentada' && r.vence < today());
+        const proxima = rows.filter(r => r.estado !== 'Presentada' && r.vence >= today()).sort((a, b) => a.vence.localeCompare(b.vence))[0];
+        const anio = today().slice(0, 4), pagadoAnio = presentadas.filter(r => (r.decl.filed_on || '').startsWith(anio)).reduce((sum, r) => sum + (r.decl.amount_paid || 0), 0);
+        const kpi = (label, value, extra = '') => `<div class="card p-4"><div class="lbl">${label}</div><div class="text-xl font-bold mt-1">${value}</div>${extra ? `<div class="text-xs opacity-60 mt-0.5">${extra}</div>` : ''}</div>`;
+        body.innerHTML = `<div class="card p-4 mb-4 text-sm">Impuesto cobrado a los clientes por trimestre de NY. No es ingreso de la LLC: se guarda y se paga al estado antes de la fecha límite. Solo cuenta lo cobrado en Cobros.
+            Debajo de cada trimestre está lo que se declaró en la ST-100; usa <strong>Registrar</strong> o <strong>Editar</strong> para anotar la declaración y subir sus PDF.</div>
+          ${db.sinDeclaraciones ? '<div class="card p-4 mb-4 text-sm text-red-700">Falta correr el SQL de supabase/migrations/20261216_sales_tax_returns.sql para guardar las declaraciones ST-100.</div>' : ''}
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            ${kpi('Declaraciones presentadas', presentadas.length, `de ${rows.length} trimestres`)}
+            ${kpi('Atrasadas sin presentar', atrasadas.length, atrasadas.map(r => r.label).join(', '))}
+            ${kpi('Próxima fecha límite', proxima ? fdate(proxima.vence) : '—', proxima ? `${proxima.label} · ${money(proxima.total)} cobrado` : '')}
+            ${kpi(`Pagado al estado en ${anio}`, money(r2(pagadoAnio)), 'según las declaraciones')}
+          </div>
+          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('imp', 'inicio', 'Trimestre')}${th('imp', 'cobros', 'Cobros', 'num')}${th('imp', 'baseServ', 'Ventas servicios', 'num')}${th('imp', 'baseProd', 'Ventas productos', 'num')}${th('imp', 'taxServ', 'Impuesto servicios', 'num')}${th('imp', 'taxProd', 'Impuesto productos', 'num')}${th('imp', 'total', 'Total a pagar', 'num')}${th('imp', 'vence', 'Fecha límite')}${th('imp', 'estado', 'ST-100')}</tr></thead><tbody>` +
+            sortList('imp', rows).map(r => `<tr><td class="whitespace-nowrap font-semibold">${r.label}</td><td class="num">${r.cobros}</td>${cell(r.baseServ)}${cell(r.baseProd)}${cell(r.taxServ)}${cell(r.taxProd)}<td class="num font-bold">${money(r.total)}</td>
+              <td class="whitespace-nowrap">${fdate(r.vence)}</td>
+              <td><div class="flex flex-col items-start gap-1.5">${r.estado === 'Presentada' ? '<span class="badge b-ok">presentada</span>' : '<span class="badge b-pendr">pendiente</span>'}${!r.decl ? declAlerts(r).join('') : ''}
+                ${db.sinDeclaraciones ? '' : `<button type="button" class="soft" style="padding:5px 12px" onclick="Acc.openDeclaracion('${r.inicio}')">${r.decl ? 'Editar' : 'Registrar'}</button>`}</div></td></tr>${declDetail(r)}`).join('') + '</tbody></table></div></div>';
+    }
+
+    async function openDeclaracion(inicio) {
+        const q = trimestres().find(x => x.inicio === inicio);
+        if (!q || document.getElementById('acc-st100-dialog')) return;
+        const r = trimestreData(q), d = r.decl || {};
+        const files = { return_path: d.return_path || null, confirmation_path: d.confirmation_path || null };
+        const dialog = document.createElement('dialog');
+        dialog.id = 'acc-st100-dialog';
+        dialog.className = 'acc';
+        const field = (name, label, attrs = '') => `<div><label class="lbl" for="acc-st-${name}">${label}</label><input id="acc-st-${name}" name="${name}" ${attrs}></div>`;
+        const money_ = (name, label) => field(name, label, 'inputmode="decimal" placeholder="0.00"');
+        dialog.innerHTML = `<form class="p-6 space-y-3">
+          <h3 class="text-2xl italic">Declaración ST-100 · ${esc(r.label)}</h3>
+          <p class="text-xs opacity-70">Fecha límite ${fdate(r.vence)}. Según Cobros: ventas ${money(r2(r.baseServ + r.baseProd))}, impuesto cobrado ${money(r.total)}.
+            <button type="button" class="underline text-[#B76E88]" data-fill>Usar estos montos</button></p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="lbl" for="acc-st-status">Estado</label><select id="acc-st-status" name="status"><option value="Pendiente">Pendiente</option><option value="Presentada">Presentada</option></select></div>
+            ${field('filed_on', 'Fecha de presentación', 'type="date"')}
+            ${field('confirmation', 'Número de confirmación', 'maxlength="40" autocomplete="off" class="font-mono"')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${money_('gross_sales', 'Ventas brutas ($)')}${money_('nontaxable_sales', 'Ventas no gravables ($)')}${money_('taxable_sales', 'Ventas gravables ($)')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${money_('tax_due', 'Impuesto declarado ($)')}${money_('amount_paid', 'Monto pagado ($)')}</div>
+          ${Object.entries(DOCS).map(([key, label]) => `<div><div class="lbl">${label}</div>
+            <div class="flex flex-wrap items-center gap-2 mt-1" data-doc="${key}"></div>
+            <input type="file" accept="application/pdf,.pdf" name="${key}" class="mt-1 text-sm"></div>`).join('')}
+          <div><label class="lbl" for="acc-st-note">Nota</label><input id="acc-st-note" name="note" maxlength="500"></div>
+          <div class="flex justify-end gap-2 dlg-actions"><button type="button" class="soft" data-close>Cancelar</button><button class="abtn" type="submit">Guardar</button></div>
+        </form>`;
+        const form = dialog.querySelector('form'), f = form.elements;
+        f.status.value = d.status || 'Pendiente';
+        f.filed_on.value = d.filed_on || '';
+        f.confirmation.value = d.confirmation || '';
+        ['gross_sales', 'nontaxable_sales', 'taxable_sales', 'tax_due', 'amount_paid'].forEach(k => { f[k].value = d[k] == null ? '' : r2(d[k]).toFixed(2); });
+        f.note.value = d.note || '';
+        // Taxable = gross − non-taxable, unless typed by hand.
+        let taxableTyped = d.taxable_sales != null && d.gross_sales != null && Math.abs(d.taxable_sales - ((d.gross_sales || 0) - (d.nontaxable_sales || 0))) >= 0.005;
+        const recalc = () => { if (taxableTyped) return; const g = amt(f.gross_sales.value), n = amt(f.nontaxable_sales.value); f.taxable_sales.value = g == null ? '' : r2(g - (n || 0)).toFixed(2); };
+        f.gross_sales.oninput = f.nontaxable_sales.oninput = recalc;
+        f.taxable_sales.oninput = () => { taxableTyped = f.taxable_sales.value.trim() !== ''; };
+        f.filed_on.onchange = () => { if (f.filed_on.value) f.status.value = 'Presentada'; };
+        form.querySelector('[data-fill]').onclick = () => {
+            f.gross_sales.value = r2(r.baseServ + r.baseProd).toFixed(2); f.tax_due.value = r.total.toFixed(2); taxableTyped = false; recalc();
+        };
+        const renderDocs = () => Object.keys(DOCS).forEach(key => {
+            const box = form.querySelector(`[data-doc="${key}"]`);
+            box.innerHTML = files[key] ? `<button type="button" class="soft" data-ver>📄 Ver</button><button type="button" class="soft text-red-700" data-quitar>Quitar</button>` : '<span class="text-xs opacity-60">Sin archivo</span>';
+            if (!files[key]) return;
+            box.querySelector('[data-ver]').onclick = () => previewFile(TAX_BUCKET, files[key], DOCS[key]);
+            box.querySelector('[data-quitar]').onclick = () => { files[key] = null; renderDocs(); };
+        });
+        renderDocs();
+        form.querySelector('[data-close]').onclick = () => dialog.close();
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const button = form.querySelector('[type="submit"]');
+            if (button.disabled) return;
+            const row = { period_start: inicio + '-01', status: f.status.value, filed_on: f.filed_on.value || null, confirmation: f.confirmation.value.trim() || null, note: f.note.value.trim() || null };
+            for (const k of ['gross_sales', 'nontaxable_sales', 'taxable_sales', 'tax_due', 'amount_paid']) {
+                const text = f[k].value.trim(), v = amt(text);
+                if (text && (v == null || v < 0)) { alert('Revisa los montos: deben ser números de 0 o más.'); f[k].focus(); return; }
+                row[k] = text ? v : null;
+            }
+            if (row.status === 'Presentada' && !row.filed_on) { alert('Escribe la fecha de presentación.'); f.filed_on.focus(); return; }
+            if (row.gross_sales != null && row.nontaxable_sales != null && row.nontaxable_sales > row.gross_sales) { alert('Las ventas no gravables no pueden ser mayores que las ventas brutas.'); return; }
+            const picked = Object.keys(DOCS).map(key => [key, f[key].files[0]]).filter(([, file]) => file);
+            for (const [, file] of picked) {
+                if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { alert(`${file.name} no es un PDF.`); return; }
+                if (file.size > 10 * 1024 * 1024) { alert(`${file.name} pesa más de 10 MB.`); return; }
+            }
+            button.disabled = true;
+            const uploaded = [];
+            try {
+                for (const [key, file] of picked) {
+                    const path = `${inicio}/${key === 'return_path' ? 'st100' : 'confirmacion'}-${crypto.randomUUID()}.pdf`;
+                    const { error } = await _supabase.storage.from(TAX_BUCKET).upload(path, file, { contentType: 'application/pdf' });
+                    if (error) throw error;
+                    uploaded.push(path); files[key] = path;
+                }
+                Object.assign(row, files, { updated_at: new Date().toISOString() });
+                if (!r.decl) row.created_by = await userId();
+                const { data, error } = await _supabase.from('acct_sales_tax_returns').upsert(row, { onConflict: 'period_start' }).select('*').single();
+                if (error) throw error;
+                // Files replaced or removed are no longer referenced.
+                const old = Object.keys(DOCS).map(key => d[key]).filter(path => path && !Object.values(files).includes(path));
+                if (old.length) _supabase.storage.from(TAX_BUCKET).remove(old).catch(() => {});
+                db.declaraciones.set(inicio, data);
+                dialog.close(); render(); toast('Declaración ST-100 guardada.');
+            } catch (err) {
+                if (uploaded.length) _supabase.storage.from(TAX_BUCKET).remove(uploaded).catch(() => {});
+                Object.keys(DOCS).forEach(key => { if (uploaded.includes(files[key])) files[key] = d[key] || null; });
+                alert('No se pudo guardar la declaración: ' + err.message);
+            } finally { button.disabled = false; }
+        };
+        document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
+    }
+    function verDeclaracion(inicio, key) {
+        const d = db.declaraciones.get(inicio);
+        if (d?.[key]) previewFile(TAX_BUCKET, d[key], DOCS[key]);
     }
 
     // ---------- Conciliación (Chase activity CSV)
@@ -1107,7 +1280,10 @@
                 Deducible: g.categoria === 'Comidas de negocio (50%)' ? r2(g.monto / 2) : (['Costo de ventas', 'Gasto operativo', 'Activo'].includes(c.kind) ? g.monto : 0), 'Pagado por': g.pagado_por, Cuenta: g.cuenta, Nota: g.nota }; }), [11, 45, 20, 30, 15, 30, 12, 12, 14, 22, 40]);
         add('Activos Sec. 179', db.gastos.filter(g => enAnio(g) && g.libro === 'LLC' && catTipo(g.categoria) === 'Activo').map(g => ({ Activo: g.descripcion, 'Fecha en servicio': asDate(g.fecha), Costo: g.monto, 'Uso negocio': 1, 'Pagado por': g.pagado_por })), [45, 14, 12, 10, 14]);
         add('Impuesto ventas', trimestres().filter(q => q.meses.some(m => m.startsWith(anio))).map(q => { const r = trimestreData(q);
-            return { Trimestre: r.label, 'Ventas servicios': r2(r.baseServ), 'Ventas productos': r2(r.baseProd), 'Impuesto servicios': r2(r.taxServ), 'Impuesto productos': r2(r.taxProd), 'Total a pagar': r.total, 'Fecha límite': asDate(r.vence) }; }));
+            const d = r.decl || {};
+            return { Trimestre: r.label, 'Ventas servicios': r2(r.baseServ), 'Ventas productos': r2(r.baseProd), 'Impuesto servicios': r2(r.taxServ), 'Impuesto productos': r2(r.taxProd), 'Total a pagar': r.total, 'Fecha límite': asDate(r.vence),
+                'ST-100': r.estado, 'Fecha de presentación': asDate(d.filed_on), Confirmación: d.confirmation || '', 'Ventas brutas declaradas': d.gross_sales ?? '', 'Ventas no gravables': d.nontaxable_sales ?? '',
+                'Ventas gravables': d.taxable_sales ?? '', 'Impuesto declarado': d.tax_due ?? '', 'Monto pagado': d.amount_paid ?? '' }; }));
         const est = []; SOCIOS.forEach(s => { let debe = 0; months().forEach(m => { const r = socioMes(s, m); debe += r.gastos - r.reembolsos;
             if (m.startsWith(anio)) est.push({ Socio: s, Mes: m, Aportes: r2(r.aportes), Retiros: r2(r.retiros), 'De eso, aportes al fondo': r2(r.fondoIn), 'De eso, retiros del fondo': r2(r.fondoOut), 'Gastos pagados': r2(r.gastos), 'Reembolsos recibidos': r2(r.reembolsos), 'LLC le debe (acumulado)': r2(debe) }); }); });
         add('Socios mensual', est);
@@ -1384,5 +1560,5 @@
     }
 
     window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, openFund, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
-        guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome, manageAccounts };
+        guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome, manageAccounts, openDeclaracion, verDeclaracion };
 })();
