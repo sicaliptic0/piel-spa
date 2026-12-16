@@ -7,6 +7,10 @@
     'use strict';
     const SOCIOS = ['Freddy', 'Samuel'];
     const ESTADOS = ['Pendiente', 'Parcial', 'Reembolsado', 'Aportado como capital', 'No aplica (pagó la LLC)', 'Sin dato'];
+    // Capital fund: same kinds in the database plus capital_fund = true.
+    const FUND_IN = 'Aporte al fondo de capital', FUND_OUT = 'Retiro del fondo de capital';
+    const fundName = socio => `Fondo capital ${socio}`;
+    const movLabel = m => !m.fondo ? m.tipo : m.tipo === 'Retiro de capital' ? FUND_OUT : FUND_IN;
     const DEBT_STATES = ['Deuda pendiente', 'Deuda pagada parcialmente', 'Deuda pagada'];
     const ALLOCATION_TYPES = ['Pago de tarjeta LLC', 'Pago de otra deuda', 'Reembolso a socio'];
     const FUND_SOURCES = ['Capital aportado', 'Ingresos de la LLC', 'Fondos de operación', 'Ganancias reservadas', 'Otro', 'Sin dato'];
@@ -177,7 +181,7 @@
             gastos: exp.map(e => ({ id: e.id, fecha: e.spent_on, descripcion: e.description, proveedor: e.vendor || '', categoria: e.category, libro: e.ledger,
                 monto: Number(e.amount), cuenta: e.account || '', pagado_por: e.paid_by, estado: e.reimb_status, fecha_reembolso: e.reimbursed_on, metodo_pago: e.payment_method, reembolsado_desde: e.reimbursed_from, origen_fondos: e.reimbursement_funds, monto_reembolsado: Number(e.reimbursed_amount || 0), nota: e.note || '',
                 receipt: e.receipt_path, source: e.source, fijo: !!e.recurring_id })),
-            movimientos: mov.map(m => ({ id: m.id, fecha: m.moved_on, socio: m.partner, tipo: m.kind, monto: Number(m.amount), concepto: m.concept,
+            movimientos: mov.map(m => ({ id: m.id, fecha: m.moved_on, socio: m.partner, tipo: m.kind, fondo: !!m.capital_fund, monto: Number(m.amount), concepto: m.concept,
                 confirmado: m.confirmed, nota: (m.note || '').replace(' [libro]', '').replace('[libro]', ''),
                 destino: m.allocation_kind, asignado: Number(m.allocation_amount || 0), detalle: m.allocation_detail,
                 metodo: m.payment_method, cuenta: m.receiving_account })),
@@ -219,12 +223,14 @@
         return out;
     }
     function socioMes(socio, m) {
-        const r = { aportes: 0, retiros: 0, gastos: 0, reembolsos: 0, prestamos: 0, pagosPrestamo: 0, listaGastos: [], listaReemb: [], listaMov: [] };
+        // aportes/retiros include the fund; fondoIn/fondoOut are the part that belongs to it.
+        const r = { aportes: 0, retiros: 0, fondoIn: 0, fondoOut: 0, gastos: 0, reembolsos: 0, prestamos: 0, pagosPrestamo: 0, listaGastos: [], listaReemb: [], listaMov: [] };
         db.movimientos.filter(x => x.confirmado && ym(x.fecha) === m).forEach(x => {
             const f = share(x.socio, socio); if (!f) return;
             const v = x.monto * f; r.listaMov.push({ ...x, parte: v });
             if (x.tipo === 'Aporte de capital') r.aportes += v; else if (x.tipo === 'Retiro de capital') r.retiros += v;
             else if (x.tipo === 'Préstamo del socio') r.prestamos += v; else r.pagosPrestamo += v;
+            if (x.fondo) { if (x.tipo === 'Aporte de capital') r.fondoIn += v; else r.fondoOut += v; }
         });
         db.gastos.forEach(g => {
             const f = share(g.pagado_por, socio); if (!f || !reembolsable(g)) return;
@@ -238,9 +244,9 @@
         return r;
     }
     function socioAcumulado(socio, hasta) {
-        const acc = { capital: 0, debe: 0, prestamo: 0 };
+        const acc = { capital: 0, fondo: 0, debe: 0, prestamo: 0 };
         months().filter(m => m <= hasta).forEach(m => { const r = socioMes(socio, m);
-            acc.capital += r.aportes - r.retiros; acc.debe += r.gastos - r.reembolsos; acc.prestamo += r.prestamos - r.pagosPrestamo; });
+            acc.capital += r.aportes - r.retiros; acc.fondo += r.fondoIn - r.fondoOut; acc.debe += r.gastos - r.reembolsos; acc.prestamo += r.prestamos - r.pagosPrestamo; });
         return acc;
     }
     function llcMes(m) {
@@ -491,7 +497,7 @@
       <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="acc-m-fecha">Fecha</label><input type="date" id="acc-m-fecha" required></div>
         <div><label class="lbl" for="acc-m-monto">Monto ($)</label><input id="acc-m-monto" inputmode="decimal" required></div></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="acc-m-socio">Socio</label><select id="acc-m-socio"><option>Freddy</option><option>Samuel</option><option>Ambos (50/50)</option></select></div>
-        <div><label class="lbl" for="acc-m-tipo">Tipo</label><select id="acc-m-tipo"><option>Aporte de capital</option><option>Retiro de capital</option><option>Préstamo del socio</option><option>Pago de préstamo al socio</option></select></div></div>
+        <div><label class="lbl" for="acc-m-tipo">Tipo</label><select id="acc-m-tipo"><option>Aporte de capital</option><option>Retiro de capital</option><option>${FUND_IN}</option><option>${FUND_OUT}</option><option>Préstamo del socio</option><option>Pago de préstamo al socio</option></select></div></div>
       <div><label class="lbl" for="acc-m-concepto">Concepto</label><input id="acc-m-concepto" placeholder="Ej. aporte de noviembre para pagar tarjetas" required></div>
       <div id="acc-m-allocation" class="space-y-2">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -682,17 +688,18 @@
         dialog.showModal();
     }
     function openContribution(id) { return openMov(id, null, true); }
-    async function openMov(id, socio, contributionOnly = false) {
+    function openFund(socio) { return openMov(null, socio, true, true); }
+    async function openMov(id, socio, contributionOnly = false, fund = false) {
         build();
-        let m = { fecha: today(), socio: socio || (contributionOnly ? '' : 'Freddy'), tipo: 'Aporte de capital', confirmado: true };
+        let m = { fecha: today(), socio: socio || (contributionOnly ? '' : 'Freddy'), tipo: fund ? FUND_IN : 'Aporte de capital', confirmado: true };
         if (id) {
             const { data, error } = await _supabase.from('acct_partner_movements').select('*').eq('id', id).is('deleted_at', null).single();
             if (error || contributionOnly && data.kind !== 'Aporte de capital') { alert('No se pudo abrir el movimiento. Actualiza la lista.'); return; }
-            m = { fecha: data.moved_on, socio: data.partner, tipo: data.kind, monto: data.amount, concepto: data.concept,
+            m = { fecha: data.moved_on, socio: data.partner, tipo: movLabel({ tipo: data.kind, fondo: data.capital_fund }), monto: data.amount, concepto: data.concept,
                 confirmado: data.confirmed, destino: data.allocation_kind, asignado: data.allocation_amount, detalle: data.allocation_detail,
                 metodo: data.payment_method, cuenta: data.receiving_account };
         }
-        $('acc-m-title').textContent = contributionOnly ? 'Aporte de capital' : 'Movimiento de socio';
+        $('acc-m-title').textContent = !contributionOnly ? 'Movimiento de socio' : m.tipo === FUND_IN ? (SOCIOS.includes(m.socio) ? fundName(m.socio) : 'Fondo de capital') : 'Aporte de capital';
         $('acc-m-tipo').disabled = contributionOnly;
         if (!$('acc-m-socio').querySelector('[value=""]')) $('acc-m-socio').prepend(new Option('Elige un socio', ''));
         $('acc-m-socio').required = true;
@@ -705,7 +712,7 @@
         $('acc-m-metodo').value = m.metodo || '';
         $('acc-m-cuenta').value = m.cuenta || '';
         const showAllocation = () => {
-            const contribution = $('acc-m-tipo').value === 'Aporte de capital';
+            const contribution = ['Aporte de capital', FUND_IN].includes($('acc-m-tipo').value);
             const allocated = contribution && !!$('acc-m-destino').value;
             $('acc-m-allocation').classList.toggle('hidden', !contribution);
             $('acc-m-allocation-details').classList.toggle('hidden', !allocated);
@@ -723,7 +730,8 @@
         const monto = amt($('acc-m-monto').value);
         if (!monto || monto <= 0) { alert('Escribe un monto mayor que cero.'); return; }
         const id = $('acc-m-id').value;
-        const kind = $('acc-m-tipo').value;
+        const type = $('acc-m-tipo').value, fund = type === FUND_IN || type === FUND_OUT;
+        const kind = type === FUND_IN ? 'Aporte de capital' : type === FUND_OUT ? 'Retiro de capital' : type;
         const destination = kind === 'Aporte de capital' ? $('acc-m-destino').value || null : null;
         const allocation = destination ? amt($('acc-m-asignado').value) : null;
         const detail = destination ? $('acc-m-detalle').value.trim() : null;
@@ -731,7 +739,7 @@
             alert('Indica el destino y un monto que no supere el aporte.');
             return;
         }
-        const row = { moved_on: $('acc-m-fecha').value, partner: $('acc-m-socio').value, kind, amount: monto, concept: $('acc-m-concepto').value.trim(), confirmed: $('acc-m-conf').checked,
+        const row = { moved_on: $('acc-m-fecha').value, partner: $('acc-m-socio').value, kind, capital_fund: fund, amount: monto, concept: $('acc-m-concepto').value.trim(), confirmed: $('acc-m-conf').checked,
             allocation_kind: destination, allocation_amount: allocation, allocation_detail: detail,
             payment_method: kind === 'Aporte de capital' ? $('acc-m-metodo').value.trim() || null : null,
             receiving_account: kind === 'Aporte de capital' ? $('acc-m-cuenta').value.trim() || null : null };
@@ -759,15 +767,16 @@
         const last = months().slice(-1)[0];
         const cards = SOCIOS.map(s => { const a = socioAcumulado(s, last);
             return `<div class="card p-5"><div class="flex items-baseline justify-between"><h3 class="text-3xl italic">${s}</h3><span class="lbl">${SHARE(s) * 100}% de la LLC</span></div>
-              <div class="grid grid-cols-3 gap-3 mt-4">
-                <div><p class="lbl">Capital</p><p class="text-xl font-semibold">${money(a.capital)}</p><p class="text-[11px] opacity-60">aportes − retiros</p></div>
+              <div class="grid grid-cols-2 gap-3 mt-4">
+                <div><p class="lbl">Aporte de capital</p><p class="text-xl font-semibold">${money(r2(a.capital - a.fondo))}</p><p class="text-[11px] opacity-60">aportes − retiros, sin el fondo</p></div>
+                <div><p class="lbl">${fundName(s)}</p><p class="text-xl font-semibold">${money(a.fondo)}</p><p class="text-[11px] opacity-60">saldo del fondo</p></div>
                 <div><p class="lbl">La LLC le debe</p><p class="text-xl font-semibold">${money(a.debe)}</p><p class="text-[11px] opacity-60">gastos por reembolsar</p></div>
                 <div><p class="lbl">Préstamos</p><p class="text-xl font-semibold">${money(a.prestamo)}</p><p class="text-[11px] opacity-60">saldo</p></div></div>
-              <div class="flex flex-wrap gap-2 mt-4"><button class="soft" onclick="Acc.openMov(null, '${s}')">+ Aporte</button><button class="soft" onclick="Acc.verEstado('${s}')">Ver estado de cuenta</button></div></div>`; }).join('');
+              <div class="flex flex-wrap gap-2 mt-4"><button class="soft" onclick="Acc.openMov(null, '${s}')">+ Aporte</button><button class="soft" onclick="Acc.openFund('${s}')">+ ${fundName(s)}</button><button class="soft" onclick="Acc.verEstado('${s}')">Ver estado de cuenta</button></div></div>`; }).join('');
         const list = sortList('mov', db.movimientos);
         body.innerHTML = `<div class="grid md:grid-cols-2 gap-4 mb-6">${cards}</div><h3 class="text-2xl italic mb-3">Movimientos de los socios</h3>
           <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('mov', 'fecha', 'Fecha')}${th('mov', 'socio', 'Socio')}${th('mov', 'tipo', 'Tipo')}${th('mov', 'concepto', 'Concepto')}${th('mov', 'monto', 'Monto', 'num')}${th('mov', 'confirmado', 'Estado')}<th></th></tr></thead><tbody>` +
-            list.map(m => `<tr><td class="whitespace-nowrap">${fdate(m.fecha)}</td><td class="whitespace-nowrap">${esc(m.socio)}</td><td class="text-xs">${esc(m.tipo)}</td>
+            list.map(m => `<tr><td class="whitespace-nowrap">${fdate(m.fecha)}</td><td class="whitespace-nowrap">${esc(m.socio)}</td><td class="text-xs">${esc(m.fondo ? movLabel(m) : m.tipo)}</td>
               <td><div>${esc(m.concepto)}</div>${m.destino ? `<div class="text-xs">Destinado a ${esc(m.destino)} · ${money(m.asignado)} · ${esc(m.detalle)}</div>` : ''}${m.metodo || m.cuenta ? `<div class="text-xs">${esc([m.metodo, m.cuenta].filter(Boolean).join(' · '))}</div>` : ''}${m.nota ? `<div class="text-[11px] opacity-60">${esc(m.nota)}</div>` : ''}</td>
               <td class="num ${m.tipo.startsWith('Retiro') || m.tipo.startsWith('Pago') ? 'neg' : ''}">${money(m.monto)}</td>
               <td>${m.confirmado ? '<span class="badge b-ok">Confirmado</span>' : '<span class="badge b-pend">Por confirmar</span>'}</td>
@@ -784,7 +793,7 @@
         const ini = socioAcumulado(s, prevMonth(m)), r = socioMes(s, m);
         const capFin = ini.capital + r.aportes - r.retiros, debeFin = ini.debe + r.gastos - r.reembolsos, presFin = ini.prestamo + r.prestamos - r.pagosPrestamo;
         const line = (a, b, cls = '') => `<div class="stmt-line ${cls}"><span>${a}</span><span class="num">${b}</span></div>`;
-        const detail = (arr, useR, empty) => arr.length ? `<table class="t mt-2 mb-4"><tbody>${arr.map(g => `<tr><td class="whitespace-nowrap">${fdate(useR && g.fecha_reembolso ? g.fecha_reembolso : g.fecha)}</td><td>${esc(g.descripcion || g.concepto)}${g.pagado_por === 'Ambos (50/50)' || g.socio === 'Ambos (50/50)' ? ' <span class="text-[10px] opacity-60">(50%)</span>' : ''}</td><td class="num">${money(g.parte)}</td></tr>`).join('')}</tbody></table>` : `<p class="text-xs opacity-60 mt-1 mb-4">${empty}</p>`;
+        const detail = (arr, useR, empty) => arr.length ? `<table class="t mt-2 mb-4"><tbody>${arr.map(g => `<tr><td class="whitespace-nowrap">${fdate(useR && g.fecha_reembolso ? g.fecha_reembolso : g.fecha)}</td><td>${g.fondo ? 'Fondo · ' : ''}${esc(g.descripcion || g.concepto)}${g.pagado_por === 'Ambos (50/50)' || g.socio === 'Ambos (50/50)' ? ' <span class="text-[10px] opacity-60">(50%)</span>' : ''}</td><td class="num">${money(g.parte)}</td></tr>`).join('')}</tbody></table>` : `<p class="text-xs opacity-60 mt-1 mb-4">${empty}</p>`;
         body.innerHTML = `<div class="card p-4 mb-4 grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
             <div><label class="lbl" for="acc-es">Socio</label><select id="acc-es">${SOCIOS.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
             <div><label class="lbl" for="acc-em">Mes</label><select id="acc-em">${ms.slice().reverse().map(x => `<option value="${x}" ${x === m ? 'selected' : ''}>${mesLabel(x)}</option>`).join('')}</select></div>
@@ -796,6 +805,7 @@
             <div class="grid md:grid-cols-2 gap-8"><div>
               <h3 class="text-2xl italic mb-2">1. Cuenta de capital</h3>
               ${line('Saldo al inicio del mes', money(ini.capital))}${line('(+) Aportes de capital', money(r.aportes))}${line('(−) Retiros de capital', money(r.retiros))}${line('Saldo al final del mes', money(capFin), 'total')}
+              ${line(`Incluye ${fundName(s)}: saldo al final del mes`, money(ini.fondo + r.fondoIn - r.fondoOut))}
               ${detail(r.listaMov.filter(x => x.tipo.includes('capital')), false, 'Sin aportes ni retiros este mes.')}
               <h3 class="text-2xl italic mb-2 mt-4">3. Préstamos del socio</h3>
               ${line('Saldo al inicio del mes', money(ini.prestamo))}${line('(+) Nuevos préstamos', money(r.prestamos))}${line('(−) Pagos recibidos', money(r.pagosPrestamo))}
@@ -1099,7 +1109,7 @@
         add('Impuesto ventas', trimestres().filter(q => q.meses.some(m => m.startsWith(anio))).map(q => { const r = trimestreData(q);
             return { Trimestre: r.label, 'Ventas servicios': r2(r.baseServ), 'Ventas productos': r2(r.baseProd), 'Impuesto servicios': r2(r.taxServ), 'Impuesto productos': r2(r.taxProd), 'Total a pagar': r.total, 'Fecha límite': asDate(r.vence) }; }));
         const est = []; SOCIOS.forEach(s => { let debe = 0; months().forEach(m => { const r = socioMes(s, m); debe += r.gastos - r.reembolsos;
-            if (m.startsWith(anio)) est.push({ Socio: s, Mes: m, Aportes: r2(r.aportes), Retiros: r2(r.retiros), 'Gastos pagados': r2(r.gastos), 'Reembolsos recibidos': r2(r.reembolsos), 'LLC le debe (acumulado)': r2(debe) }); }); });
+            if (m.startsWith(anio)) est.push({ Socio: s, Mes: m, Aportes: r2(r.aportes), Retiros: r2(r.retiros), 'De eso, aportes al fondo': r2(r.fondoIn), 'De eso, retiros del fondo': r2(r.fondoOut), 'Gastos pagados': r2(r.gastos), 'Reembolsos recibidos': r2(r.reembolsos), 'LLC le debe (acumulado)': r2(debe) }); }); });
         add('Socios mensual', est);
         add('Por revisar', [...db.gastos.filter(g => enAnio(g) && g.libro === 'LLC' && (g.categoria === 'Revisar' || g.estado === 'Sin dato')).map(g => ({ Tipo: 'Gasto', Fecha: asDate(g.fecha), Detalle: g.descripcion, Monto: g.monto, Motivo: g.categoria === 'Revisar' ? 'Decidir si es del negocio' : 'Falta estado de reembolso' })),
             ...db.ingresos.filter(i => (enAnio(i) || !i.fecha) && i.monto == null).map(i => ({ Tipo: 'Ingreso', Fecha: asDate(i.fecha), Detalle: `${i.cliente}: ${i.servicio}`, Monto: '', Motivo: 'Falta monto o fecha' })),
@@ -1122,7 +1132,7 @@
         XLSX.utils.book_append_sheet(wb, sheet(db.gastos.map(g => ({ Fecha: asDate(g.fecha), Mes: mes(g.fecha), Descripción: g.descripcion, Proveedor: g.proveedor, Categoría: g.categoria, Tipo: catTipo(g.categoria),
             Libro: g.libro, 'Monto ($)': g.monto, 'Pagado desde': paidFrom(g), 'Estado de liquidación': g.estado, 'Pagado desde (liquidación)': g.reembolsado_desde, 'Origen de fondos': g.origen_fondos, 'Monto liquidado ($)': paymentRecorded(g.estado) ? refundAmount(g) : '', 'Fecha de liquidación': asDate(g.fecha_reembolso),
             'Mes de liquidación': paymentRecorded(g.estado) ? mes(g.fecha_reembolso || g.fecha) : '', Reembolsable: reembolsable(g) ? 'Sí' : 'No', Nota: g.nota, Origen: g.source })), [11, 11, 45, 20, 30, 15, 20, 12, 22, 10, 14, 22, 12, 11, 11, 50, 12]), 'Gastos');
-        XLSX.utils.book_append_sheet(wb, sheet(db.movimientos.map(m => ({ Fecha: asDate(m.fecha), Mes: mes(m.fecha), Socio: m.socio, Tipo: m.tipo, 'Monto ($)': m.monto, Concepto: m.concepto,
+        XLSX.utils.book_append_sheet(wb, sheet(db.movimientos.map(m => ({ Fecha: asDate(m.fecha), Mes: mes(m.fecha), Socio: m.socio, Tipo: movLabel(m), 'Monto ($)': m.monto, Concepto: m.concepto,
             Confirmado: m.confirmado ? 'Sí' : 'No', Origen: 'Contabilidad', Nota: m.nota, Destino: m.destino, 'Monto destinado ($)': m.destino ? m.asignado : '', Detalle: m.detalle })), [11, 11, 16, 26, 12, 50, 11, 14, 50, 25, 14, 35]), 'Movimientos socios');
         XLSX.writeFile(wb, `Libro Contable PIEL SPA - datos ${today()}.xlsx`);
     }
@@ -1167,6 +1177,7 @@
         rows.push({ t: 'h', label: 'D · Socios (saldo al cierre del mes)' });
         SOCIOS.forEach(s => add(`La LLC le debe a ${s}`, m => socioAcumulado(s, m).debe, { acum: true }));
         SOCIOS.forEach(s => add(`Capital de ${s}`, m => socioAcumulado(s, m).capital, { acum: true }));
+        SOCIOS.forEach(s => add(`Incluye ${fundName(s)}`, m => socioAcumulado(s, m).fondo, { acum: true }));
         add('Impuesto cobrado (se paga al estado)', m => ingLLC(m).reduce((s, i) => s + (i.impuesto || 0), 0));
         return rows;
     }
@@ -1269,7 +1280,7 @@
         const ing = db.ingresos.filter(i => !i.anulado && ym(i.fecha) === m).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
         const line = (a, b, cls = '') => `<div class="stmt-line ${cls}"><span>${a}</span><span class="num">${b}</span></div>`;
         const socio = s => { const ini = socioAcumulado(s, prevMonth(m)), r = socioMes(s, m);
-            return `<div class="acc-nobreak"><h4 class="text-xl italic mt-2">${s}</h4>${line('Capital al inicio', money(ini.capital))}${line('(+) Aportes', money(r.aportes))}${line('(−) Retiros', money(r.retiros))}${line('Capital al final', money(ini.capital + r.aportes - r.retiros), 'total')}
+            return `<div class="acc-nobreak"><h4 class="text-xl italic mt-2">${s}</h4>${line('Capital al inicio', money(ini.capital))}${line('(+) Aportes', money(r.aportes))}${line('(−) Retiros', money(r.retiros))}${line('Capital al final', money(ini.capital + r.aportes - r.retiros), 'total')}${line(`Incluye ${fundName(s)}`, money(ini.fondo + r.fondoIn - r.fondoOut))}
               ${line('La LLC le debía al inicio', money(ini.debe))}${line('(+) Gastos que pagó', money(r.gastos))}${line('(−) Reembolsos recibidos', money(r.reembolsos))}${line('La LLC le debe al final', money(ini.debe + r.gastos - r.reembolsos), 'total')}</div>`; };
         $('acc-cierre-body').innerHTML = `
           <div class="flex flex-wrap items-start justify-between gap-4 mb-6"><div><p class="lbl">Piel Spa LLC · Cierre del mes</p><h2 class="text-4xl italic">${mesLargo(m)}</h2></div>
@@ -1372,6 +1383,6 @@
         openIphone();
     }
 
-    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
+    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, openFund, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
         guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome, manageAccounts };
 })();
