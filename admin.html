@@ -427,6 +427,8 @@
                 <div class="flex flex-wrap items-center gap-3">
                     <button type="button" id="pay-estimate-open" class="rounded-full bg-[#2A2330] text-white px-4 py-2 text-sm font-semibold">Calculadora de cobros</button>
                     <button type="button" onclick="Acc.openContribution()" class="rounded-full border border-[#EDE1E7] bg-white px-4 py-2 text-sm font-semibold text-[#9B4565]">+ Aporte de capital</button>
+                    <button type="button" onclick="Acc.openFund('Samuel')" class="rounded-full border border-[#EDE1E7] bg-white px-4 py-2 text-sm font-semibold text-[#9B4565]">+ Fondo capital Samuel</button>
+                    <button type="button" onclick="Acc.openFund('Freddy')" class="rounded-full border border-[#EDE1E7] bg-white px-4 py-2 text-sm font-semibold text-[#9B4565]">+ Fondo capital Freddy</button>
                     <button type="button" onclick="Acc.openOtherIncome()" class="rounded-full border border-[#EDE1E7] bg-white px-4 py-2 text-sm font-semibold text-[#9B4565]">+ Otro ingreso</button>
                 </div>
                 <dialog id="pay-estimate" aria-labelledby="pay-estimate-title" class="m-auto w-[min(94vw,36rem)] max-h-[90dvh] overflow-y-auto rounded-2xl bg-white text-[#2A2330] shadow-2xl backdrop:bg-[#2A2330]/80">
@@ -6362,11 +6364,11 @@
             }
             const rows = [
                 ...payments.data.map(row => ({ ...row, type: 'payment' })),
-                ...contributions.data.map(row => ({ ...row, type: 'capital', paid_on: row.moved_on, total: row.confirmed ? row.amount : 0 })),
+                ...contributions.data.map(row => ({ ...row, type: row.capital_fund ? 'fund' : 'capital', paid_on: row.moved_on, total: row.confirmed ? row.amount : 0 })),
                 ...income.data.map(row => ({ ...row, type: 'income', paid_on: row.received_on, total: row.amount })),
             ].sort((a, b) => b.paid_on.localeCompare(a.paid_on));
             const sum = (list, type) => formatAmount(list.filter(row => row.type === type).reduce((total, row) => total + Number(row.total || 0), 0));
-            totalEl.innerHTML = rows.length ? `Cobros <strong>${sum(rows, 'payment')}</strong> · Aportes confirmados <strong>${sum(rows, 'capital')}</strong> · Otros ingresos <strong>${sum(rows, 'income')}</strong>` : '';
+            totalEl.innerHTML = rows.length ? `Cobros <strong>${sum(rows, 'payment')}</strong> · Aportes confirmados <strong>${sum(rows, 'capital')}</strong> · Fondos de capital <strong>${sum(rows, 'fund')}</strong> · Otros ingresos <strong>${sum(rows, 'income')}</strong>` : '';
             if (!rows.length) {
                 box.innerHTML = '<p class="text-sm opacity-40 italic text-center py-8">No hay cobros, aportes ni otros ingresos registrados este mes.</p>';
                 return;
@@ -6387,7 +6389,7 @@
                         </tr></thead>
                         <tbody>${list.map(row => row.type === 'payment' ? paymentRowHtml(row) : payIncomeRowHtml(row)).join('')}</tbody>
                         <tfoot><tr class="border-t border-[#EDE1E7] bg-[#FDFBFC]">
-                            <td colspan="8" class="px-4 py-3 text-right text-xs">Cobros ${sum(list, 'payment')} · Aportes confirmados ${sum(list, 'capital')} · Otros ingresos ${sum(list, 'income')}</td>
+                            <td colspan="8" class="px-4 py-3 text-right text-xs">Cobros ${sum(list, 'payment')} · Aportes confirmados ${sum(list, 'capital')} · Fondos de capital ${sum(list, 'fund')} · Otros ingresos ${sum(list, 'income')}</td>
                         </tr></tfoot>
                     </table>
                 </div>`).join('');
@@ -6413,11 +6415,11 @@
         }
 
         function payIncomeRowHtml(row) {
-            const capital = row.type === 'capital';
+            const capital = row.type === 'capital' || row.type === 'fund';
             return `<tr class="border-t border-gray-100 align-top">
                 <td class="px-4 py-3">${escapeHtml(capital ? row.partner : row.client)}</td>
                 <td class="px-4 py-3 text-xs">${escapeHtml(capital ? row.concept : row.service || row.category || '—')}</td>
-                <td class="px-4 py-3 text-xs whitespace-nowrap">${capital ? 'Aporte de capital' : 'Otro ingreso'}${capital && !row.confirmed ? '<div class="text-amber-700">Por confirmar</div>' : ''}</td>
+                <td class="px-4 py-3 text-xs whitespace-nowrap">${capital ? (row.capital_fund ? `Fondo capital ${escapeHtml(row.partner)}` : 'Aporte de capital') : 'Otro ingreso'}${capital && !row.confirmed ? '<div class="text-amber-700">Por confirmar</div>' : ''}</td>
                 <td class="px-4 py-3 text-xs">${escapeHtml((capital ? row.payment_method : row.method) || '—')}${row.receiving_account ? `<div>${escapeHtml(row.receiving_account)}</div>` : ''}</td>
                 <td colspan="2" class="px-4 py-3 text-center text-xs">—</td>
                 <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${row.amount == null ? '—' : escapeHtml(formatAmount(row.amount))}</td>
@@ -11824,7 +11826,7 @@
     </script>
     <script src="admin-photos.js?v=20261212"></script>
     <script src="admin-history.js?v=20261212"></script>
-    <script src="admin-contabilidad.js?v=20261215-account-methods-ready"></script>
+    <script src="admin-contabilidad.js?v=20261229-capital-fund"></script>
     <script src="admin-productos.js?v=product-quick-edit"></script>
 </body>
 </html>
