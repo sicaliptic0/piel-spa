@@ -26,15 +26,17 @@ export function whatsappConnected(): boolean {
 
 // Whether Meta has approved a template, so a new one is used as soon as it is
 // and never before. The account id isn't a secret. False if Meta doesn't answer.
-export async function templateApproved(name: string): Promise<boolean> {
+// utilityOnly: also false when Meta reclassified it as MARKETING, which it
+// doesn't deliver to US numbers.
+export async function templateApproved(name: string, utilityOnly = false): Promise<boolean> {
   const c = whatsappConfig();
   const account = Deno.env.get("WHATSAPP_BUSINESS_ACCOUNT_ID") ?? "1409635890560809";
   try {
-    const resp = await fetch(`${c.graph}/${account}/message_templates?name=${encodeURIComponent(name)}&fields=name,status&limit=50`, {
+    const resp = await fetch(`${c.graph}/${account}/message_templates?name=${encodeURIComponent(name)}&fields=name,status,category&limit=50`, {
       headers: { Authorization: `Bearer ${c.token}` },
     });
     const { data } = await resp.json();
-    return Array.isArray(data) && data.some((t) => t.name === name && t.status === "APPROVED");
+    return Array.isArray(data) && data.some((t) => t.name === name && t.status === "APPROVED" && (!utilityOnly || t.category === "UTILITY"));
   } catch (e) {
     console.error(`template status ${name}:`, (e as Error).message);
     return false;

@@ -1309,7 +1309,8 @@
                                                     <option value="2">2 días</option>
                                                     <option value="3">3 días</option>
                                                     <option value="7">7 días</option>
-                                                </select></div>
+                                                </select>
+                                                <label id="enc-wb-photo-chip" class="e-rec-chip hidden" style="margin-top:8px" title="Le pide una foto de frente, con flash o con buena luz"><input type="checkbox" id="enc-wb-photo" class="sr-only"><span>📷 Pedir foto de frente</span></label></div>
                                         </div>
                                         <div class="e-toggle">
                                             <span class="e-ico" aria-hidden="true">📅</span>
@@ -4434,7 +4435,7 @@
             const will = [
                 [true, 'Guarda el encuentro'],
                 [send, send ? `Envía ${recs === 1 ? '1 recomendación' : `${recs} recomendaciones`}` : recs ? 'Recomendaciones en borrador, sin enviar' : 'Sin recomendaciones'],
-                [wellbeing.checked, wellbeing.disabled ? 'WhatsApp de seguimiento ya enviado' : wellbeing.checked ? `WhatsApp de seguimiento ${wellbeingWhenText(wellbeingSendOn())}` : 'Sin WhatsApp de seguimiento'],
+                [wellbeing.checked, wellbeing.disabled ? 'WhatsApp de seguimiento ya enviado' : wellbeing.checked ? `WhatsApp de seguimiento ${wellbeingWhenText(wellbeingSendOn())}${document.getElementById('enc-wb-photo').checked ? ', con foto' : ''}` : 'Sin WhatsApp de seguimiento'],
                 [reminder, reminder ? 'Programa tu recordatorio' : 'Sin recordatorio'],
             ];
             if (staffRole === 'admin') will.push([charge, divine ? 'No se cobra aquí: Divine Bliss' : charge ? 'Abre el cobro' : 'Sin abrir el cobro']);
@@ -7984,6 +7985,9 @@
             check.disabled = sent;
             days.disabled = sent;
             days.classList.toggle('hidden', !check.checked || sent);
+            const photo = document.getElementById('enc-wb-photo');
+            photo.disabled = sent;
+            document.getElementById('enc-wb-photo-chip').classList.toggle('hidden', !check.checked || sent);
             note.classList.remove('text-red-600', 'text-green-700');
             if (sent) {
                 note.innerText = encWellbeing.sent_at
@@ -7994,7 +7998,7 @@
                 note.innerText = '⚠️ Este paciente no tiene teléfono registrado; el WhatsApp no podrá salir.';
                 note.classList.add('text-red-600');
             } else if (check.checked) {
-                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}. La respuesta llega a Mensajes.`;
+                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}${photo.checked ? ' y le pedirá una foto de frente' : ''}. La respuesta llega a Mensajes.`;
             } else if (encWellbeing && ['failed', 'skipped'].includes(encWellbeing.status)) {
                 note.innerText = `✗ No se envió (${encWellbeing.error || 'error'}). Enciéndelo de nuevo para reintentar.`;
                 note.classList.add('text-red-600');
@@ -8013,6 +8017,7 @@
             renderEncounterClinic();
         });
         document.getElementById('enc-wb-days').addEventListener('change', renderEncounterWellbeing);
+        document.getElementById('enc-wb-photo').addEventListener('change', renderEncounterWellbeing);
         document.getElementById('soap-date').addEventListener('change', renderEncounterWellbeing);
 
         async function loadEncounterWellbeing(encounterId) {
@@ -8025,6 +8030,7 @@
             const active = !!encWellbeing && ['scheduled', 'sending', 'sent'].includes(encWellbeing.status);
             document.getElementById('enc-wb-check').checked = active;
             document.getElementById('enc-wb-days').value = String(encWellbeing?.days_after || 1);
+            document.getElementById('enc-wb-photo').checked = !!encWellbeing?.request_photo;
             renderEncounterWellbeing();
         }
 
@@ -8045,6 +8051,7 @@
                 encounter_id: String(encounterId),
                 days_after: Number(document.getElementById('enc-wb-days').value || 1),
                 send_on: wellbeingSendOn(),
+                request_photo: document.getElementById('enc-wb-photo').checked,
                 treatment: 'tratamiento', // the message never names the procedure
                 visit_date: noteData.visit_date,
                 status: 'scheduled',
