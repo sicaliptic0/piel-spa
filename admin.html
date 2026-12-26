@@ -5433,6 +5433,7 @@
         let payProducts = [];
         function fetchPayProducts() {
             return _supabase.from('sale_products').select('id, name, brand, size, sale_price, suggested_price, promo_price, sales_taxable, stock_qty, expires_on, location')
+                .neq('kind', 'supply') // injectables and cabin supplies are never sold here
                 .eq('active', true).order('brand').order('name');
         }
 
@@ -12151,11 +12152,11 @@
         }
     </script>
     <script src="admin-encounter-stock.js?v=20261231"></script>
-    <script src="admin-inventario.js?v=20261231"></script>
+    <script src="admin-inventario.js?v=20261231b"></script>
     <script src="admin-menu.js?v=20261231"></script>
     <script src="admin-photos.js?v=20261212"></script>
     <script src="admin-history.js?v=20261231"></script>
     <script src="admin-contabilidad.js?v=20261216-st100"></script>
-    <script src="admin-productos.js?v=20261231"></script>
+    <script src="admin-productos.js?v=20261231b"></script>
 </body>
 </html>

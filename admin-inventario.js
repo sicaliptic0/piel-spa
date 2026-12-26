@@ -433,7 +433,7 @@
         root.innerHTML = `<div class="inv"><div class="inv-tools">${seg('view', [['all', 'NY y NJ'], ['piel_spa', 'NY'], ['divine_bliss', 'NJ']])}${seg('kind', [['all', 'Todo'], ['retail', 'Venta'], ['supply', 'Insumos']])}
                 <input type="search" placeholder="Buscar producto, lote o tratamiento" aria-label="Buscar en el inventario" value="${esc(query)}">
                 <button type="button" class="inv-btn" data-only="low"></button><button type="button" class="inv-btn" data-only="soon"></button></div>
-            <div class="inv-tools"><button type="button" class="inv-btn main" data-act="add">+ Producto</button><button type="button" class="inv-btn" data-act="lot">+ Otro lote</button><button type="button" class="inv-btn" data-act="move">⇄ Mover entre sedes</button>
+            <div class="inv-tools"><button type="button" class="inv-btn main" data-act="add" data-new="retail">+ Producto para vender</button><button type="button" class="inv-btn main" data-act="add" data-new="supply">+ Insumo de cabina</button><button type="button" class="inv-btn" data-act="lot">+ Otro lote</button><button type="button" class="inv-btn" data-act="move">⇄ Mover entre sedes</button>
                 <button type="button" class="inv-btn" data-act="moves">Movimientos</button><button type="button" class="inv-btn" data-act="undo">↶ Deshacer</button><button type="button" class="inv-btn" data-act="archive">Quitar</button></div>
             <div class="inv-info"><span data-info class="contents"></span><span role="status" aria-live="polite">Cada cambio se guarda solo</span></div>
             <div data-lost class="inv-lost"></div>
@@ -450,7 +450,7 @@
             if (b?.dataset.view) { view = b.dataset.view; sel = { r: 0, c: 0, r2: 0, c2: 0 }; }
             else if (b?.dataset.kind) kind = b.dataset.kind;
             else if (b?.dataset.only) only = only === b.dataset.only ? '' : b.dataset.only;
-            else if (b?.dataset.act) { ({ add: () => { select(lines.length, 0); edit(); }, lot: addLot, move: moveDialog, moves: movesDialog, undo: undoLast, archive })[b.dataset.act](); return; }
+            else if (b?.dataset.act) { ({ add: () => { kind = b.dataset.new; resort(); draw(); select(lines.length, 0); edit(); }, lot: addLot, move: moveDialog, moves: movesDialog, undo: undoLast, archive })[b.dataset.act](); return; }
             else if (e.target.closest('th[data-sort]')) { const col = e.target.closest('th').dataset.sort; sort = sort?.col === col ? (sort.up > 0 ? { col, up: -1 } : null) : { col, up: 1 }; }
             else return;
             resort(); draw();

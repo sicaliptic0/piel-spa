@@ -124,7 +124,7 @@
             return;
         }
         const [{ data, error }, catalog] = await Promise.all([
-            _supabase.from('sale_products').select('*').order('brand').order('name'),
+            _supabase.from('sale_products').select('*').neq('kind', 'supply').order('brand').order('name'),
             _supabase.from('skincare_products').select('id, brand, name, active, is_prescription').order('brand').order('name'),
         ]);
         if (current !== request) return;
