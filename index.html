@@ -1639,7 +1639,9 @@ $('#rx-spots').innerHTML=CASE.zones.map((_,i)=>`<button type="button" class="rx-
 $('#rx-chips').innerHTML=CASE.zones.map((_,i)=>`<button type="button" class="rx-chip" data-z="${i}" aria-pressed="false"><b>${i+1}</b><em></em></button>`).join('');
 
 let near=false;
-function images(){ if(!near) return; const q=full?'':'-m'; $('#rx-imgA').src=`images/results/p2-amplia-antes${q}.webp`; $('#rx-imgD').src=`images/results/p2-amplia-despues${q}.webp`; }
+function images(){ if(!near) return; const q=full?'':'-m';
+  /* AVIF conserva los poros y las líneas finas; el WebP es respaldo para navegadores antiguos */
+  for(const [id,n] of [['#rx-imgA','antes'],['#rx-imgD','despues']]){ const im=$(id); im.onerror=()=>{ im.onerror=null; im.src=`images/results/p2-amplia-${n}${q}.webp`; }; im.src=`images/results/p2-hd-${n}${q}.avif`; } }
 function setPos(p){ pos=Math.min(100,Math.max(0,p)); stage.style.setProperty('--pos',pos+'%'); range.value=pos;
   const w=photo.clientWidth, x=pos/100*w; $('.rx-side.rx-l').style.opacity=x<140?0:1; $('.rx-side.rx-r').style.opacity=w-x<140?0:1; }
 function frame(){
