@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="on-hero">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Piel Spa | Advanced Skin &amp; Aesthetics in Midtown Manhattan</title>
 <meta name="description" content="Piel Spa: evidence-based facials, pigmentation, acne and skin treatments for women and men in Midtown Manhattan (The New Yorker Hotel, by Penn Station). Founded by professionals with international medical training. Bilingual EN/ES.">
 <link rel="canonical" href="https://piel-spa.com/">
-<meta name="theme-color" content="#FBF9F8">
+<meta name="theme-color" content="#25171D">
+<script>
+/* Solo Safari de iPhone (versión 26 o más) tiene la barra transparente que flota sobre la foto. Chrome y las demás apps no. */
+(u=>{const v=/Version\/(\d+)/.exec(u);if(/iPhone/.test(u)&&v&&+v[1]>=26&&/Safari\//.test(u)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|DuckDuckGo|YaBrowser|Instagram|FBA[NV]/.test(u))document.documentElement.classList.add('barra-flota')})(navigator.userAgent)
+</script>
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
 <link rel="apple-touch-icon" href="images/icon-180.png">
 
@@ -97,6 +101,7 @@ ul,ol{list-style:none;margin:0;padding:0}
 
 /* ---------- Full-screen "chapters" with snap ---------- */
 .snap{scroll-snap-align:start;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:calc(var(--header) + clamp(20px,4vh,48px)) 0 clamp(28px,5vh,56px);position:relative}
+.snap{background:var(--bg)}
 .snap > .wrap{width:100%}
 @media (max-width:900px){
   .snap{display:block;min-height:100vh;min-height:100lvh;padding:calc(var(--header) + 28px) 0 64px}
@@ -108,6 +113,9 @@ ul,ol{list-style:none;margin:0;padding:0}
   html.typing{scroll-snap-type:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Safari pinta sus bordes (hora y barra de dirección) con el fondo de la página: oscuro solo mientras se ve el hero */
+html.on-hero:not(:has(.mobile-menu.open)),html.on-hero:not(:has(.mobile-menu.open)) body{background:#25171D}
 
 /* ---------- Brand ---------- */
 .brand{display:inline-flex;align-items:baseline;gap:.35em;text-decoration:none;white-space:nowrap}
@@ -189,8 +197,8 @@ ul,ol{list-style:none;margin:0;padding:0}
   .menu-btn{display:inline-flex}
   .header .portal-btn{display:none}
 }
-.mobile-menu{position:fixed;inset:0;z-index:90;background:rgba(251,249,248,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;padding:24px var(--gutter);opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
-.mobile-menu.open{opacity:1;pointer-events:auto}
+.mobile-menu{position:fixed;inset:0;z-index:90;background:rgba(251,249,248,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;padding:24px var(--gutter);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s var(--ease),visibility 0s .4s}
+.mobile-menu.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .4s var(--ease)}
 .mobile-menu .top{display:flex;justify-content:space-between;align-items:center;height:48px}
 .mobile-menu nav{display:flex;flex-direction:column;gap:6px;margin-top:40px}
 .mobile-menu nav a{font-family:var(--serif);font-size:40px;text-decoration:none;padding:4px 0}
@@ -412,6 +420,7 @@ dialog.menu-dialog::backdrop{background:rgba(35,29,39,.5);backdrop-filter:blur(6
   /* La foto mide la pantalla con la barra del navegador oculta; --sl es lo que ocupa esa barra.
      Textos y botones se quedan pegados al borde visible, haya barra o no. */
   .rx-stage{--sv:max(600px,100svh);--sl:calc(100lvh - 100svh);height:calc(var(--sv) + var(--sl));min-height:0;overflow:clip}
+  /* En iPhone la barra flota sobre la página y 100lvh no llega al borde real: la foto sigue por debajo */
   .rx-photo{overflow:clip}
   .rx-ptrack{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
   .rx-ptrack::before,.rx-strack::before{content:"";display:block;height:var(--sl)}
@@ -759,6 +768,18 @@ form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--b
 @media (max-width:767px){
   #auth-modal.new-patient-mode{padding:0;align-items:stretch}
   #auth-modal.new-patient-mode #auth-modal-panel{max-width:100%;width:100%;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
+}
+
+/* Hero en Safari de iPhone: la barra de Safari flota sobre la página y 100lvh no llega al borde real, así que la foto sigue 72px más.
+   Aquí nada va con position:sticky abajo: Safari pinta un bloque sólido tras su barra cuando algo se pega a ese borde. */
+@media (max-width:760px){
+  .barra-flota .rx-stage{--sl:calc(100lvh - 100svh + 72px)}
+  .barra-flota .rx-knob{top:calc(var(--sv) - 136px)}
+  .barra-flota .rx-ptrack{display:flex;flex-direction:column-reverse}
+  .barra-flota .rx-panel{position:relative;bottom:auto;width:100%}
+  .barra-flota .rx-scrim.rx-bottom{position:absolute;left:0;right:0;bottom:var(--sl);background:linear-gradient(0deg,rgba(37,23,29,.45),rgba(37,23,29,.8) var(--sl),rgba(37,23,29,.74) calc(var(--pie,200px)*.55 + var(--sl)),rgba(37,23,29,.46) calc(var(--pie,200px) + var(--sl)),rgba(37,23,29,.16) calc(var(--pie,200px) + 45px + var(--sl)),rgba(37,23,29,0))}
+  /* Arriba Safari reserva la franja de la hora: la foto nace del mismo color y no se ve el corte */
+  .barra-flota .rx-scrim.rx-top{background:linear-gradient(180deg,#25171D,rgba(37,23,29,.72) 7%,rgba(37,23,29,.4) 22%,rgba(37,23,29,0) 40%)}
 }
 </style>
 </head>
@@ -1384,12 +1405,15 @@ let fabY = 0;
 function setFab(open) { fab.classList.toggle('open', open); document.getElementById('fab-btn').setAttribute('aria-expanded', String(open)); fabY = window.scrollY; }
 document.getElementById('fab-btn').addEventListener('click', () => setFab(!fab.classList.contains('open')));
 document.addEventListener('click', e => { if (fab.classList.contains('open') && !fab.contains(e.target)) setFab(false); });
-const resultsEl = document.getElementById('results'), heroEl = resultsEl;
+const resultsEl = document.getElementById('results'), heroEl = resultsEl, themeMeta = document.querySelector('meta[name=theme-color]');
 function onScroll() {
   const y = window.scrollY;
   const rr = resultsEl.getBoundingClientRect(), over = rr.top < 40 && rr.bottom > 76;
   document.body.classList.toggle('over-results', over);
   header.classList.toggle('scrolled', y > heroEl.offsetHeight - 120 && !over);
+  const onHero = y < heroEl.offsetHeight / 2;
+  document.documentElement.classList.toggle('on-hero', onHero);
+  themeMeta.content = onHero ? '#25171D' : '#FBF9F8';
   fab.classList.toggle('show', y > heroEl.offsetHeight * 0.7);
   if (fab.classList.contains('open') && Math.abs(y - fabY) > 60) setFab(false);
 }
@@ -1682,12 +1706,14 @@ function frame(){
   /* ext: hasta dónde llega la foto; f = altura de la pantalla donde cae el punto */
   const hd=$('.rx-head'), pn=$('.rx-panel').offsetHeight; /* v.k: foto completa, de borde a borde */
   stage.style.setProperty('--pie',pn+'px');
-  const size=v.k?Math.max(W/(CASE.ext[1]-CASE.ext[0]),(alto?H:V)/(CASE.ext[3]-(v.t||0))):Math.max(W/(v.w/100),W/(CASE.ext[1]-CASE.ext[0]),H/(CASE.ext[3]-CASE.ext[2])), lim=(t,l,a,b)=>Math.min(-a*size,Math.max(l-b*size,t));
-  stage.style.setProperty('--k',W/size); const tx=lim(W/2-v.x/100*size,W,CASE.ext[0],CASE.ext[1]), ty=v.k?-(v.t||0)*size:lim(v.b?H-v.b/100*size:(v.f?(CASE.fade?Math.min(V*v.f,V-pn-90):V*v.f):V*(m?.42:.44))-v.y/100*size,m&&active===null&&!alto?V:H,CASE.ext[2],CASE.ext[3]);
+  const corta=bajoBarra&&CASE.fade&&active===null, ojo=V-pn-90; /* foto corta: se acerca lo justo para llegar al borde */
+  const size=corta?Math.max(W/(v.w/100),(H-ojo)/(CASE.ext[3]-v.y/100)):v.k?Math.max(W/(CASE.ext[1]-CASE.ext[0]),(alto||bajoBarra?H:V)/(CASE.ext[3]-(v.t||0))):Math.max(W/(v.w/100),W/(CASE.ext[1]-CASE.ext[0]),H/(CASE.ext[3]-CASE.ext[2])), lim=(t,l,a,b)=>Math.min(-a*size,Math.max(l-b*size,t));
+  stage.style.setProperty('--k',W/size); const tx=lim(W/2-v.x/100*size,W,CASE.ext[0],CASE.ext[1]), ty=v.k?-(v.t||0)*size:lim(v.b?H-v.b/100*size:(v.f?(corta?ojo:CASE.fade?Math.min(V*v.f,ojo):V*v.f):V*(m?.42:.44))-v.y/100*size,m&&active===null&&!alto&&!bajoBarra?V:H,CASE.ext[2],CASE.ext[3]);
   $$('.rx-cam').forEach(c=>{ c.style.width=c.style.height=W+'px'; c.style.transform=`translate(${tx}px,${ty}px) scale(${size/W})`; });
   if(m&&active===null) names(tx,ty,size,W);
 }
 /* Al entrar a cada vista, las líneas se insinúan unos segundos y se desvanecen */
+const bajoBarra=document.documentElement.classList.contains('barra-flota'); /* Safari de iPhone: la barra es transparente y la foto debe llegar hasta el borde */
 let alto=false; /* true si el visitante mira el hero con la barra del navegador ya oculta */
 let ghostT=0; function ghost(){ clearTimeout(ghostT); stage.classList.remove('ghost'); ghostT=setTimeout(()=>{ if(active!==null) return; stage.classList.add('ghost'); ghostT=setTimeout(()=>stage.classList.remove('ghost'),3200); },700); }
 function stop(){ cancelAnimationFrame(raf); raf=0; }
