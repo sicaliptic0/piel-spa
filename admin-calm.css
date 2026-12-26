@@ -132,11 +132,11 @@ html.dark .e-line .e-seg button[aria-pressed="true"] { background: var(--e-rose-
 #history-modal .h-photos .photo-thumb { width: 74px; height: 93px; }
 
 /* ---- Atendidos and Inventario ---- */
-#today-view, #products-view {
+#today-view, #products-view, #accounting-view {
     --c-surface: #FFFFFF; --c-soft: #F7F2F4; --c-ink: #231D27; --c-muted: #6B6170; --c-line: #E6DBE1; --c-rose: #A85C78; --c-rose-soft: #F4E6EC;
     --c-warn: #8A4F0E; --c-bad: #A3283F; --c-ok: #1F7A55;
 }
-html.dark :is(#today-view, #products-view) {
+html.dark :is(#today-view, #products-view, #accounting-view) {
     --c-surface: #211B25; --c-soft: #2A2330; --c-ink: #F3ECF1; --c-muted: #B3A7B1; --c-line: #3B3142; --c-rose: #D58FA8; --c-rose-soft: #3A2632;
     --c-warn: #F2C27C; --c-bad: #F2A0B0; --c-ok: #7FD3AB;
 }
@@ -158,7 +158,7 @@ html.dark :is(#today-view, #products-view) {
 
 .inv { color: var(--c-ink); font-size: 13.5px; }
 .inv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
-#products-view .inv-tools input[type=search] { width: 220px; padding: 7px 14px; border-radius: 999px; border-color: var(--c-line); }
+:is(#products-view, #accounting-view) .inv-tools input[type=search] { width: 220px; padding: 7px 14px; border-radius: 999px; border-color: var(--c-line); }
 .inv-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--c-soft); }
 .inv-seg button { padding: 5px 13px; border-radius: 999px; color: var(--c-muted); font-weight: 500; white-space: nowrap; }
 .inv-seg [aria-pressed=true] { background: var(--c-surface); color: var(--c-ink); box-shadow: 0 1px 3px rgba(35,29,39,.15); }
@@ -185,8 +185,23 @@ html.dark .inv-seg [aria-pressed=true] { background: var(--c-rose-soft); }
 .inv-grid td.in { background: var(--c-rose-soft); }
 .inv-grid td.at { box-shadow: inset 0 0 0 2px #A85C78; }
 .inv-grid td.edit { padding: 0; overflow: visible; }
-#products-view .inv-grid td.edit :is(input, select) { width: 100%; min-width: 90px; height: 33px; padding: 0 8px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px #A85C78; background: var(--c-surface) !important; font: inherit; }
+:is(#products-view, #accounting-view) .inv-grid td.edit :is(input, select) { width: 100%; min-width: 90px; height: 33px; padding: 0 8px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px #A85C78; background: var(--c-surface) !important; font: inherit; }
 .inv-grid tr.new td { color: var(--c-muted); font-weight: 400; }
+/* Full tables (admin-hoja.js): filters, marked rows, groups, unfinished rows and totals */
+.inv-grid.tall { height: auto; min-height: 220px; max-height: max(380px, calc(100dvh - 300px)); }
+:is(#products-view, #accounting-view) .inv-tools select { width: auto; max-width: 190px; padding: 6px 28px 6px 14px; border: 1px solid var(--c-line); border-radius: 999px; background-color: var(--c-surface); color: var(--c-ink); font: 500 13.5px Outfit, sans-serif; }
+:is(#products-view, #accounting-view) .inv-tools select.on { border-color: #A85C78; box-shadow: inset 0 0 0 1px #A85C78; }
+.inv-grid.tall td.rn { cursor: pointer; } .inv-grid.tall [draggable] { cursor: grab; }
+.inv-grid tr.mark td { background: var(--c-rose-soft); } .inv-grid tr.mark td.rn { background: #A85C78; color: #fff; }
+.inv-grid tr.grp td { height: 30px; background: var(--c-soft); color: var(--c-muted); font-size: 12.5px; font-weight: 500; cursor: default; border-right-color: transparent; }
+.inv-grid tr.draft td { background: var(--c-soft); } .inv-grid td.need { box-shadow: inset 0 -2px 0 var(--c-warn); }
+.inv-grid tr.off td { color: var(--c-muted); }
+.inv-grid tr.void td { color: var(--c-muted); text-decoration: line-through; }
+.inv-grid td.ok { color: var(--c-ok, #3E7D5C); } .inv-grid td.link { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.inv-grid tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--c-soft); font-weight: 500; border-top: 1px solid var(--c-line); cursor: default; } .inv-grid tfoot :is(.rn, .c0) { z-index: 3; }
+.inv-grid tr.drop-before td { box-shadow: inset 0 2px #A85C78; } .inv-grid tr.drop-after td { box-shadow: inset 0 -2px #A85C78; }
+.inv-dlg label.fld { display: block; margin-bottom: 12px; font-size: 13px; } .inv-dlg .fld :is(input, select) { display: block; width: 100%; margin-top: 4px; }
+.inv-dlg .inv-note { margin-bottom: 12px; opacity: .75; } .inv-dlg [data-msg] { color: var(--c-bad, #B3413B); }
 .inv-help { margin-top: 8px; color: var(--c-muted); font-size: 12.5px; }
 dialog.inv-dlg { width: min(520px, calc(100vw - 24px)); max-height: 82dvh; padding: 20px; border: 0; border-radius: 18px; background: #fff; color: #231D27; font-size: 14px; }
 html.dark dialog.inv-dlg { background: #211B25; color: #F3ECF1; }
@@ -199,9 +214,9 @@ dialog.inv-dlg::backdrop { background: rgba(23,19,26,.45); }
 .inv-dlg .mv small { opacity: .7; } .inv-dlg .mv b { font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {
     .inv-grid .c0 { min-width: 140px; max-width: 140px; }
-    .inv-grid .rn { display: none; } .inv-grid .c0 { left: 0; }
+    .inv-grid:not(.tall) .rn { display: none; } .inv-grid:not(.tall) .c0 { left: 0; }
     .inv-grid :is(th, td) { height: 42px; }
-    #products-view .inv-tools input[type=search] { width: 100%; }
+    :is(#products-view, #accounting-view) .inv-tools input[type=search] { width: 100%; }
     .inv-info [role=status] { margin-left: 0; }
 }
 #products-view .sub { border-color: transparent; background: none; padding: 6px 13px; font-size: 13px; text-transform: none; letter-spacing: 0; }
@@ -209,7 +224,7 @@ dialog.inv-dlg::backdrop { background: rgba(23,19,26,.45); }
 @media (max-width: 1023px) {
     .inv-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding: 2px 4px; }
     .inv-tools > * { flex: none; }
-    #products-view .inv-tools input[type=search] { width: 230px; order: -1; }
+    :is(#products-view, #accounting-view) .inv-tools input[type=search] { width: 230px; order: -1; }
     .inv-grid { height: max(340px, calc(100dvh - 400px)); }
 }
 

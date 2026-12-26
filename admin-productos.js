@@ -5,44 +5,28 @@
     'use strict';
     const CATEGORIAS = ['Protector solar', 'Limpiador', 'Sérum', 'Crema', 'Contorno de ojos', 'Tratamiento', 'Mascarilla', 'Kit', 'Otro'];
     const VENCE_PRONTO_DIAS = 60;
-    let rows = [], built = false, tab = 'inventario', filtro = 'todos', q = '', verEliminados = false;
+    let rows = [], built = false, tab = 'inventario';
     const SERVICE_STATUS = { available: 'Disponible', assessment: 'Tras valoración', soon: 'Próximamente', pending: 'Pendiente', category: 'Categoría' };
     const WEB_SERVICE_GROUPS = ['Consulta', 'Mantenimiento de mi piel', 'Manchas y melasma', 'Acné y brotes', 'Textura y poros',
         'Vello no deseado', 'Relajación y drenaje', 'Arrugas', 'Flacidez', 'Luminosidad e hidratación', 'Pérdida de volumen', 'Ojeras'];
     const groupRank = category => WEB_SERVICE_GROUPS.includes(category) ? WEB_SERVICE_GROUPS.indexOf(category) : WEB_SERVICE_GROUPS.length;
-    let services = [], serviceError = '', showArchived = false, request = 0;
+    let services = [], request = 0;
     let serviceProducts = [];
-    let serviceBusy = false;
-    const selectedServices = new Set();
-    const selectedProducts = new Set();
-    let productsBusy = false;
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const money = n => n == null || n === '' ? '–' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const today = () => (typeof clinicDateIso === 'function' ? clinicDateIso(0) : new Date().toISOString().slice(0, 10));
-    const fdate = d => d ? d.split('-').reverse().join('/') : '';
     const num = s => { const t = String(s ?? '').replace(/[$,\s]/g, ''); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+    const uniq = list => [...new Set(list.filter(Boolean))];
     const diasPara = d => d ? Math.round((new Date(d + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000) : null;
     const precio = p => p.promo_price > 0 ? p.promo_price : p.sale_price ?? p.suggested_price;
-    const margen = p => { const pv = precio(p), c = p.cost; return pv && c != null ? Math.round((pv - c) / pv * 100) : null; };
+    const margen = p => { const pv = Number(precio(p)), c = p.cost; return pv && c != null ? Math.round((pv - c) / pv * 100) : null; };
     function toast(msg) {
         let t = $('prod-toast');
         if (!t) { t = document.createElement('div'); t.id = 'prod-toast'; t.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#2A2330] text-white text-sm px-4 py-2 rounded-full z-[90] pointer-events-none'; t.style.transition = 'opacity .3s'; document.body.appendChild(t); }
         t.textContent = msg; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = 0, 2400);
     }
-    function estado(p) {
-        const out = [];
-        const d = diasPara(p.expires_on);
-        if (d != null && d < 0) out.push(['Vencido', 'b-red']);
-        else if (d != null && d <= VENCE_PRONTO_DIAS) out.push([`Vence en ${d} días`, 'b-amber']);
-        if (p.stock_qty <= 0) out.push(['Sin stock', 'b-red']);
-        else if (p.min_stock != null && p.stock_qty <= p.min_stock) out.push(['Stock bajo', 'b-amber']);
-        if (!p.sales_taxable) out.push(['Sin sales tax', 'b-grey']);
-        if (!p.active) out.push(['Archivado', 'b-grey']);
-        return out.map(([t, c]) => `<span class="pbadge ${c}">${esc(t)}</span>`).join('');
-    }
-
     const CSS = `
       .prod .card { background:#fff; border:1px solid #EDE1E7; border-radius:14px; }
       .prod .lbl { font-size:9px; text-transform:uppercase; letter-spacing:.1em; font-weight:700; color:#B76E88; }
@@ -51,21 +35,6 @@
       .prod .pbtn { background:#B76E88; color:#fff; font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; padding:9px 18px; border-radius:99px; }
       .prod .pbtn.dark { background:#2A2330; }
       .prod .soft { border:1px solid #EDE1E7; background:#fff; font-size:10px; text-transform:uppercase; letter-spacing:.1em; font-weight:600; padding:8px 14px; border-radius:99px; }
-      .prod .pbadge { font-size:9px; padding:2px 8px; border-radius:99px; text-transform:uppercase; font-weight:700; white-space:nowrap; }
-      .prod .b-red { background:#F8D4D4; color:#7A1F1F; } .prod .b-amber { background:#FEF3C7; color:#92400E; } .prod .b-grey { background:#EDE1E7; color:#2A2330; }
-      .prod table.t { width:100%; font-size:13px; border-collapse:collapse; }
-      .prod table.t th { text-align:left; font-size:9px; text-transform:uppercase; letter-spacing:.1em; color:#8A7F8F; font-weight:700; padding:8px 10px; border-bottom:1px solid #EDE1E7; background:#FDFBFC; white-space:nowrap; }
-      .prod table.t td { padding:9px 10px; border-bottom:1px solid #F4EDF1; vertical-align:top; }
-      .prod table.t tbody tr { cursor:pointer; } .prod table.t tbody tr:hover td { background:#FDF7FA; }
-      .prod .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } .prod th.num { text-align:right; }
-      .prod .svc-grip { cursor:grab; padding:6px; font-size:18px; color:#71364c; }
-      .prod .svc-order { min-width:32px; min-height:32px; border-radius:6px; }
-      .prod .svc-order:hover:not(:disabled) { background:#F4EDF1; }
-      .prod .svc-order:disabled { opacity:.25; }
-      .prod .svc-drop-before { box-shadow:inset 0 2px #B76E88; }
-      .prod .svc-drop-after { box-shadow:inset 0 -2px #B76E88; }
-      .prod table.t tbody tr.brand-row { cursor:default; } .prod table.t tbody tr.brand-row td, .prod table.t tbody tr.brand-row:hover td { background:#FBF0F3; }
-      .prod .pcard { background:#fff; border:1px solid #EDE1E7; border-radius:12px; padding:12px; cursor:pointer; }
       dialog.prod { border:none; border-radius:16px; padding:0; width:min(620px, calc(100vw - 32px)); }
       dialog.prod::backdrop { background:rgba(42,35,48,.35); }
       @media (max-width:767px) { .prod input, .prod select, .prod textarea { font-size:16px !important; }
@@ -79,10 +48,9 @@
         root.innerHTML = `<div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div class="flex flex-wrap gap-2"><button class="sub" data-t="inventario">Inventario</button><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras de productos</button><button class="sub" data-t="insumos">Insumos y kits</button><button class="sub" data-t="servicios">Servicios</button></div>
-              <button class="soft" id="prod-quick-edit" type="button">Edición rápida</button><button class="pbtn" id="prod-add" onclick="Prod.add()">+ Producto</button>
+              
             </div>
             <div id="prod-body"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div></div>`;
-        $('prod-quick-edit').onclick = openQuickEdit;
         root.querySelectorAll('.sub').forEach(b => b.onclick = () => { tab = b.dataset.t; return open(); });
         document.body.insertAdjacentHTML('beforeend', DIALOG + SERVICE_DIALOG);
         $('prod-form').addEventListener('submit', guardar);
@@ -97,18 +65,18 @@
         const current = ++request;
         updateTabs();
         $('prod-body').innerHTML = '<p class="text-sm opacity-60 text-center py-8">Cargando…</p>';
-        $('prod-body').parentElement.classList.toggle('max-w-6xl', tab !== 'inventario');
+        $('prod-body').parentElement.classList.remove('max-w-6xl');
         if (tab === 'inventario') { await Inv.open($('prod-body'), () => current === request); return; }
         if (tab === 'compras' || tab === 'insumos') {
             const use = tab === 'insumos' ? 'professional' : 'retail';
             const { data, error } = await _supabase.from('inventory_purchase_lines').select('*')
-                .eq('product_use', use).order('name').order('purchased_on');
+                .eq('product_use', use).order('purchased_on', { ascending: false }).order('name');
             if (current !== request) return;
             if (error) {
                 $('prod-body').innerHTML = '<p class="text-sm text-red-600 py-8">No se pudo cargar el registro de compras.</p>';
                 return;
             }
-            renderPurchases(data || []);
+            renderPurchases(data || [], use);
             return;
         }
         if (tab === 'servicios') {
@@ -119,7 +87,7 @@
             if (current !== request) return;
             services = data || [];
             serviceProducts = products.data || [];
-            serviceError = error ? error.message : '';
+            if (error) { $('prod-body').innerHTML = `<p class="text-sm text-red-700 py-4" role="alert">No se pudo cargar Servicios. ${esc(error.message)}</p>`; return; }
             renderServices();
             return;
         }
@@ -136,9 +104,6 @@
 
     function updateTabs() {
         document.querySelectorAll('#products-view .sub').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-        $('prod-quick-edit').classList.toggle('hidden', tab !== 'productos');
-        $('prod-add').textContent = tab === 'servicios' ? '+ Servicio' : '+ Producto';
-        $('prod-add').classList.toggle('hidden', ['inventario', 'compras', 'insumos'].includes(tab));
     }
 
     function pricingUpdate(base, mode, value) {
@@ -150,261 +115,183 @@
         return { promo_percent: mode === 'percent' ? value : null, promo_price: final };
     }
 
-    function openQuickEdit() {
-        const products = rows.filter(p => p.active && (!selectedProducts.size || selectedProducts.has(p.id)));
-        const dialog = document.createElement('dialog');
-        dialog.className = 'prod';
-        dialog.style.width = 'min(1160px, 96vw)';
-        dialog.innerHTML = `<form novalidate class="p-4 space-y-4">
-            <h3 class="font-semibold text-lg">Edición rápida de productos</h3>
-            <p class="text-sm">Edita varias filas y guarda los cambios juntos. La oferta usa el precio PIEL Spa regular o, si está vacío, el sugerido.</p>
-            <label class="block text-sm">Filtrar productos<input type="search" data-filter autocomplete="off"></label>
-            <div class="overflow-auto max-h-[55vh]"><table class="t"><thead><tr>
-                <th>Producto</th><th>Sugerido</th><th>PIEL Spa regular</th><th>Tipo de oferta</th><th>Valor de oferta (% o $)</th><th>Precio final</th><th>Costo</th><th>Stock</th><th>Sales tax</th>
-            </tr></thead><tbody></tbody></table></div>
-            <p role="status" class="text-sm"></p>
-            <div class="dlg-actions flex justify-end gap-2"><button type="button" class="soft" data-close>Cerrar</button><button class="pbtn">Guardar cambios</button></div>
-        </form>`;
-        const form = dialog.querySelector('form');
-        const status = dialog.querySelector('[role="status"]');
-        const save = form.querySelector('button.pbtn');
-        const close = form.querySelector('[data-close]');
-        const entries = products.map(product => {
-            const tr = document.createElement('tr');
-            const field = (key, label, step = '0.01') => `<input aria-label="${label}" data-field="${key}" type="number" min="0" step="${step}" max="${step === '1' ? '2147483647' : '99999999.99'}" value="${product[key] ?? ''}">`;
-            tr.innerHTML = `<td class="min-w-[160px]">${esc(product.name)}<div class="text-xs opacity-70">${esc(product.brand)} · ${esc(stockLocation(product.location))}</div></td>
-                <td>${field('suggested_price', 'Precio sugerido')}</td><td>${field('sale_price', 'Precio PIEL Spa regular')}</td>
-                <td><select aria-label="Tipo de oferta"><option value="">Sin oferta</option><option value="percent">Porcentaje</option><option value="manual">Precio manual</option></select></td>
-                <td><input aria-label="Valor de oferta" data-offer type="number" min="0.01" max="99999999.99" step="0.01"></td>
-                <td><output></output></td><td>${field('cost', 'Costo')}</td><td>${field('stock_qty', 'Stock disponible', '1')}</td>
-                <td><input aria-label="Lleva sales tax" data-tax type="checkbox" ${product.sales_taxable ? 'checked' : ''}></td>`;
-            form.querySelector('tbody').append(tr);
-            const mode = tr.querySelector('select');
-            const offerValue = tr.querySelector('[data-offer]');
-            mode.value = product.promo_percent != null ? 'percent' : product.promo_price != null ? 'manual' : '';
-            offerValue.value = product.promo_percent ?? product.promo_price ?? '';
-            const fields = [...tr.querySelectorAll('[data-field]')];
-            const tax = tr.querySelector('[data-tax]');
-            const signature = () => JSON.stringify([...fields.map(input => input.value), mode.value, offerValue.value, tax.checked]);
-            const read = () => {
-                if (fields.some(input => !input.validity.valid) || (mode.value && !offerValue.validity.valid)) throw new Error('Revisa los números de la fila.');
-                const values = Object.fromEntries(fields.map(input => [input.dataset.field, num(input.value)]));
-                if (values.stock_qty === null) throw new Error('Indica el stock disponible.');
-                const base = values.sale_price ?? values.suggested_price;
-                return { ...values, ...pricingUpdate(base, mode.value, num(offerValue.value)), sales_taxable: tax.checked };
-            };
-            const preview = () => {
-                offerValue.disabled = !mode.value;
-                const out = tr.querySelector('output');
-                try { out.textContent = money(precio(read())); } catch { out.textContent = 'Revisar'; }
-            };
-            mode.onchange = () => { offerValue.value = ''; preview(); };
-            tr.oninput = preview;
-            preview();
-            return { product, tr, signature, baseline: signature(), read };
-        });
-        form.querySelector('[data-filter]').oninput = e => {
-            const term = e.target.value.trim().toLowerCase();
-            entries.forEach(({product, tr}) => { tr.hidden = ![product.name, product.brand, product.sku, stockLocation(product.location)].join(' ').toLowerCase().includes(term); });
+    // One cell of a table saved, and how to put it back.
+    async function put(table, match, values, target, before) {
+        const send = async row => {
+            const { data, error } = await _supabase.from(table).update(row).eq(...match).select('*').single();
+            if (error) throw new Error(error.message);
+            Object.assign(target, data);
         };
-        close.onclick = () => dialog.close();
-        dialog.addEventListener('cancel', event => { if (save.disabled) event.preventDefault(); });
-        let changed = false;
-        dialog.addEventListener('close', () => {
-            dialog.remove();
-            if (changed && tab === 'productos') render();
-            if (changed && typeof loadPayProducts === 'function') loadPayProducts();
-        });
-        form.onsubmit = async event => {
-            event.preventDefault();
-            const updates = [];
-            for (const entry of entries.filter(item => item.signature() !== item.baseline)) {
-                try { updates.push([entry, entry.read()]); }
-                catch (error) { status.textContent = entry.product.name + ' · ' + error.message; return; }
-            }
-            if (!updates.length) { status.textContent = 'No hay cambios para guardar.'; return; }
-            save.disabled = close.disabled = true;
-            const failures = [];
-            for (const [entry, values] of updates) {
-                try {
-                    const { data, error } = await _supabase.from('sale_products')
-                        .update({ ...values, updated_at: new Date().toISOString() }).eq('id', entry.product.id)
-                        .eq('updated_at', entry.product.updated_at).select('*').maybeSingle();
-                    if (error || !data) { failures.push(entry.product.name + ' · ' + (error?.message || 'La ficha cambió en otra sesión; vuelve a abrirla.')); continue; }
-                    Object.assign(entry.product, data);
-                    entry.baseline = entry.signature();
-                    changed = true;
-                } catch (error) { failures.push(entry.product.name + ' · ' + error.message); }
-            }
-            status.textContent = `Guardados ${updates.length - failures.length} de ${updates.length}. ${failures.join(' | ')}`;
-            save.disabled = close.disabled = false;
+        await send(values);
+        return () => send(before);
+    }
+    const pickKeys = (row, keys) => Object.fromEntries(keys.map(key => [key, row[key] ?? null]));
+
+    // Purchases by receipt. Each line can be corrected once the table accepts changes (it has an id).
+    function renderPurchases(purchases, use) {
+        let list = purchases.filter(p => !p.deleted_at);
+        const KEYS = ['name', 'brand', 'sku', 'size', 'purchased_on', 'receipt', 'quantity', 'unit_cost', 'suggested_price'];
+        const clean = p => Object.fromEntries(KEYS.map(key => [key, p[key] === '' ? null : p[key] ?? null]));
+        const hide = async p => {
+            const mark = async deleted_at => { const { error } = await _supabase.from('inventory_purchase_lines').update({ deleted_at }).eq('id', p.id); if (error) throw new Error(error.message); };
+            await mark(new Date().toISOString());
+            list = list.filter(x => x !== p);
+            return async () => { await mark(null); list.push(p); };
         };
-        document.body.append(dialog);
-        dialog.showModal();
+        const quantity = v => { if (!(v > 0)) throw new Error('La cantidad debe ser 1 o más.'); };
+        Hoja.table($('prod-body'), {
+            id: use === 'retail' ? 'compras' : 'insumos', label: use === 'retail' ? 'Compras de productos' : 'Insumos y kits', search: 'Buscar producto o comprobante', newLabel: 'Compra', newText: 'Escribe un producto comprado…',
+            locked: purchases.length && !('id' in purchases[0]) ? 'Falta activar la edición de compras en la base de datos.' : '',
+            help: 'Una fila por producto y comprobante. Registrar una compra no cambia las existencias: eso se hace en Inventario.',
+            rows: () => list, key: p => p.id || [p.brand, p.receipt, p.sku].join('|'),
+            sorter: (a, b) => String(b.purchased_on).localeCompare(String(a.purchased_on)) || a.name.localeCompare(b.name, 'es'),
+            blank: () => ({ name: '', brand: '', sku: '', size: '', purchased_on: today(), receipt: '', quantity: null, unit_cost: null, suggested_price: null }),
+            save: (p, patch) => put('inventory_purchase_lines', ['id', p.id], clean({ ...p, ...patch }), p, clean(p)),
+            create: async p => {
+                const { data, error } = await _supabase.from('inventory_purchase_lines').insert({ ...clean(p), product_use: use }).select('*').single();
+                if (error) throw new Error(error.code === '23505' ? 'Ese producto ya está en ese comprobante.' : error.message);
+                list.push(data);
+                return { row: data, undo: () => hide(data) };
+            },
+            columns: [
+                { key: 'name', label: 'Producto', required: true, list: () => list.map(p => p.name) },
+                { key: 'brand', label: 'Marca', required: true, list: () => list.map(p => p.brand) },
+                { key: 'purchased_on', label: 'Fecha', type: 'date', today: true, required: true },
+                { key: 'receipt', label: 'Comprobante', required: true, list: () => list.map(p => p.receipt) },
+                { key: 'quantity', label: 'Cantidad', type: 'int', required: true, total: true, check: quantity },
+                { key: 'unit_cost', label: 'Costo unitario', type: 'money', required: true },
+                { key: 'cost', label: 'Costo total', type: 'money', ro: true, total: true, get: p => p.quantity && p.unit_cost != null ? Math.round(p.quantity * p.unit_cost * 100) / 100 : null },
+                ...(use === 'retail' ? [{ key: 'suggested_price', label: 'Precio sugerido', type: 'money' }] : []),
+                { key: 'size', label: 'Presentación' }, { key: 'sku', label: 'Código' },
+            ],
+            filters: [
+                { key: 'receipt', label: 'Todos los comprobantes', options: () => uniq(list.map(p => p.receipt)).sort(), test: (p, v) => !v || p.receipt === v },
+                { key: 'brand', label: 'Todas las marcas', options: () => uniq(list.map(p => p.brand)).sort(), test: (p, v) => !v || p.brand === v },
+            ],
+            info: shown => [`${new Set(shown.map(p => `${p.brand}:${p.sku || p.name}`.toLowerCase())).size} productos`, `${uniq(shown.map(p => p.receipt)).length} comprobantes`],
+            actions: [{ label: 'Eliminar', need: 'rows', run: ({ rows: chosen, saveMany, clear }) => {
+                if (confirm(chosen.length === 1 ? `¿Eliminar la compra de «${chosen[0].name}»?` : `¿Eliminar ${chosen.length} compras?`)) { clear(); return saveMany(chosen, null, hide); }
+            } }],
+        });
     }
-
-    function renderPurchases(purchases) {
-        const groups = new Map();
-        for (const purchase of purchases) {
-            const key = purchase.brand.toLowerCase() + ':' + purchase.sku;
-            if (!groups.has(key)) groups.set(key, []);
-            groups.get(key).push(purchase);
-        }
-        const quantity = purchases.reduce((total, row) => total + Number(row.quantity), 0);
-        $('prod-body').innerHTML = `<div class="card p-4 mb-4">
-            <h3 class="font-semibold">${tab === 'insumos' ? 'Insumos y kits profesionales' : 'Compras de productos para venta'}</h3>
-            <p class="text-sm mt-1">${groups.size} referencias · ${quantity} unidades compradas según comprobantes.</p>
-            <p class="text-xs opacity-70 mt-1">Cada caja o kit cuenta como una unidad. Consulta las existencias actuales en el inventario de cada sede.</p>
-        </div><div class="card overflow-x-auto"><table class="t">
-            <thead><tr><th>Producto</th><th>Compradas</th><th>Comprobante y costo unitario</th>${tab === 'compras' ? '<th>Sugerido</th>' : ''}</tr></thead>
-            <tbody>${[...groups.values()].map(lines => {
-                const [item] = lines;
-                const units = lines.reduce((total, row) => total + Number(row.quantity), 0);
-                return `<tr><td><strong>${esc(item.name)}</strong><div class="text-xs opacity-70">${esc([item.brand, item.size, item.sku].filter(Boolean).join(' · '))}</div></td>
-                    <td>${units}</td><td>${lines.map(row => `<div class="text-sm">${esc(row.receipt)} · ${row.quantity} × ${money(row.unit_cost)}</div>`).join('')}</td>
-                    ${tab === 'compras' ? `<td>${money(item.suggested_price)}</td>` : ''}</tr>`;
-            }).join('')}</tbody></table></div>`;
-    }
-
-    function grupos(list) {
-        const m = new Map();
-        list.slice().sort((a, b) => a.brand.localeCompare(b.brand, 'es', { sensitivity: 'base' }) || a.name.localeCompare(b.name, 'es'))
-            .forEach(p => { const k = p.brand.trim().toLowerCase(); if (!m.has(k)) m.set(k, [p.brand.trim(), []]); m.get(k)[1].push(p); });
-        return [...m.values()];
-    }
-    const resumenMarca = items => {
-        const u = items.reduce((s, p) => s + Math.max(0, p.stock_qty), 0), c = items.reduce((s, p) => s + Math.max(0, p.stock_qty) * Number(p.cost || 0), 0);
-        return `${items.length} ${items.length === 1 ? 'producto' : 'productos'} · ${u} en stock · ${money(c)} al costo`;
-    };
 
     const stockLocation = (value) => ({ piel_spa: 'Manhattan', divine_bliss: 'Divine Bliss NJ' })[value] || 'Sin asignar';
-    let locationFilter = 'all';
-    const productCheckbox = p => p.active ? `<input type="checkbox" data-product-check="${p.id}" class="accent-[#B76E88]" aria-label="Seleccionar ${esc(p.name)}" onclick="event.stopPropagation()">` : '';
-    const offer = p => p.promo_price == null ? '–' : `<span class="font-semibold">${money(p.promo_price)}</span>${p.promo_percent != null
-        ? ` <span class="pbadge b-amber">−${Number(p.promo_percent)}%</span>` : (p.sale_price ?? p.suggested_price) > p.promo_price ? ` <span class="pbadge b-amber">-${money((p.sale_price ?? p.suggested_price) - p.promo_price)}</span>` : ''}`;
 
-    function bindProductSelection(visible) {
-        const body = $('prod-body');
-        const checks = [...body.querySelectorAll('[data-product-check]')];
-        const all = $('prod-select-all');
-        const buttons = [...body.querySelectorAll('[data-product-action]')];
-        const percent = $('prod-discount');
-        const refresh = () => {
-            checks.forEach(check => {
-                check.checked = selectedProducts.has(check.dataset.productCheck);
-                check.disabled = productsBusy;
-            });
-            all.checked = visible.length > 0 && selectedProducts.size === visible.length;
-            all.indeterminate = selectedProducts.size > 0 && !all.checked;
-            all.disabled = productsBusy || !visible.length;
-            percent.disabled = productsBusy || !selectedProducts.size;
-            buttons.forEach(button => { button.disabled = percent.disabled; });
-            $('prod-selected-count').textContent = `${selectedProducts.size} seleccionados`;
-        };
-        checks.forEach(check => {
-            check.onchange = () => {
-                const id = check.dataset.productCheck;
-                if (check.checked) selectedProducts.add(id);
-                else selectedProducts.delete(id);
-                refresh();
-            };
-        });
-        all.onchange = () => {
-            selectedProducts.clear();
-            if (all.checked) visible.forEach(id => selectedProducts.add(id));
-            refresh();
-        };
-        buttons.forEach(button => {
-            button.onclick = async () => {
-                if (productsBusy) return;
-                const action = button.dataset.productAction;
-                const ids = [...selectedProducts];
-                if (!ids.length) return;
-                if (action === 'discount' && !percent.reportValidity()) return;
-                if (action === 'archive' && !confirm(`¿Archivar ${ids.length} productos seleccionados? Se conservarán los cobros registrados.`)) return;
-                const update = action === 'archive' ? { active: false } : action === 'clear'
-                    ? { promo_percent: null, promo_price: null } : { promo_percent: Number(percent.value) };
-                productsBusy = true;
-                refresh();
-                try {
-                    const { data, error } = await _supabase.from('sale_products')
-                        .update({ ...update, updated_at: new Date().toISOString() }).in('id', ids).eq('active', true).select('id');
-                    if (error) { alert('No se pudo completar la acción: ' + error.message); return; }
-                    selectedProducts.clear();
-                    const result = { archive: 'archivados', discount: 'con descuento aplicado', clear: 'sin oferta' };
-                    toast(`${data.length} productos ${result[action]}.`);
-                    productsBusy = false;
-                    await open();
-                    if (typeof loadPayProducts === 'function') loadPayProducts();
-                } catch (error) {
-                    alert('No se pudo completar la acción: ' + error.message);
-                } finally {
-                    const interrupted = productsBusy;
-                    productsBusy = false;
-                    if (percent.isConnected) refresh();
-                    else if (interrupted && tab === 'productos' && $('prod-select-all')) render();
-                }
-            };
-        });
-        refresh();
+    // ---------- Products: one line per product, whatever its places and lots. Prices and names are the same in all
+    // of them; quantities, lots and expiry dates belong to Inventario.
+    const PRODUCT_KEYS = ['name', 'brand', 'category', 'size', 'sku', 'suggested_price', 'sale_price', 'promo_price', 'promo_percent', 'cost', 'min_stock', 'supplier', 'sales_taxable', 'notes'];
+    const lineKey = p => `${stockKey(p)}|${p.active}`;
+    function productLines() {
+        const groups = new Map();
+        rows.forEach(p => { const key = lineKey(p); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); });
+        return [...groups].map(([key, items]) => productLine({ key }, items));
     }
-
+    function productLine(line, items) {
+        const stock = site => items.filter(p => p.location === site).reduce((n, p) => n + p.stock_qty, 0);
+        const next = items.filter(p => p.stock_qty > 0 && p.expires_on).map(p => p.expires_on).sort()[0] || null;
+        return Object.assign(line, items[0], { items, key: line.key, ny: stock('piel_spa'), nj: stock('divine_bliss'), nowhere: items.filter(p => !p.location).reduce((n, p) => n + p.stock_qty, 0), stock_qty: items.reduce((n, p) => n + p.stock_qty, 0), expires_on: next, bot: items.filter(p => p.bot_visible) });
+    }
+    // Sites where a value differs (it can come from the form of one place).
+    const differs = (line, key) => new Set((line.items || []).map(p => p[key] ?? '')).size > 1;
+    function settleProduct(prev, patch) {
+        const p = { ...prev, ...patch }, base = p.sale_price ?? p.suggested_price, has = key => key in patch;
+        if (has('promo_percent')) Object.assign(p, pricingUpdate(base, p.promo_percent == null ? '' : 'percent', p.promo_percent));
+        else if (has('promo_price')) Object.assign(p, pricingUpdate(base, p.promo_price == null ? '' : 'manual', p.promo_price));
+        else if ((has('sale_price') || has('suggested_price')) && p.promo_price != null) Object.assign(p, pricingUpdate(base, p.promo_percent != null ? 'percent' : 'manual', p.promo_percent ?? p.promo_price));
+        if (has('sale_price') && !(p.sale_price > 0) && p.bot?.length) throw new Error('Este producto se muestra en WhatsApp: necesita precio Piel Spa.');
+        return p;
+    }
+    const productDb = p => Object.fromEntries(PRODUCT_KEYS.map(key => [key, key === 'sales_taxable' ? p[key] !== false : p[key] === '' ? (key === 'brand' ? '' : null) : p[key] ?? null]));
+    async function saveProduct(line, patch) {
+        const next = productDb(settleProduct(line, patch)), had = productDb(line), items = line.items;
+        const keys = PRODUCT_KEYS.filter(key => key in patch || next[key] !== had[key]);
+        const before = items.map(p => ({ id: p.id, values: pickKeys(p, keys) }));
+        const send = async (ids, values) => {
+            const { data, error } = await _supabase.from('sale_products').update({ ...values, updated_at: new Date().toISOString() }).in('id', ids).select('*');
+            if (error) throw new Error(error.message);
+            data.forEach(row => Object.assign(items.find(p => p.id === row.id), row));
+            productLine(line, items);
+            if (typeof loadPayProducts === 'function') loadPayProducts();
+        };
+        await send(items.map(p => p.id), pickKeys(next, keys));
+        return async () => { for (const old of before) await send([old.id], old.values); };
+    }
     function render() {
-        const activos = rows.filter(p => p.active);
-        const unidades = activos.reduce((s, p) => s + Math.max(0, p.stock_qty), 0);
-        const alCosto = activos.reduce((s, p) => s + Math.max(0, p.stock_qty) * Number(p.cost || 0), 0);
-        const alPrecio = activos.reduce((s, p) => s + Math.max(0, p.stock_qty) * Number(precio(p) || 0), 0);
-        const porVencer = activos.filter(p => { const d = diasPara(p.expires_on); return d != null && d <= VENCE_PRONTO_DIAS; }).length;
-        const bajo = activos.filter(p => p.stock_qty <= 0 || (p.min_stock != null && p.stock_qty <= p.min_stock)).length;
-        const k = [['Productos a la venta', activos.length, ''], ['Unidades en stock', unidades, ''], ['Inventario al costo', money(alCosto), 'para el cierre de año'],
-            ['Inventario a precio de venta', money(alPrecio), ''], ['Por vencer o vencidos', porVencer, `${VENCE_PRONTO_DIAS} días o menos`], ['Stock bajo o agotado', bajo, '']];
-        const term = q.toLowerCase();
-        const list = rows.filter(p => (verEliminados || p.active) && (!term || `${p.brand} ${p.name} ${p.sku || ''} ${p.category || ''}`.toLowerCase().includes(term))
-            && (locationFilter === 'all' || (p.location || '') === locationFilter)
-            && (filtro === 'todos' || (filtro === 'vencer' && (() => { const d = diasPara(p.expires_on); return d != null && d <= VENCE_PRONTO_DIAS; })())
-                || (filtro === 'stock' && (p.stock_qty <= 0 || (p.min_stock != null && p.stock_qty <= p.min_stock)))));
-        const visible = list.filter(p => p.active).map(p => p.id);
-        const visibleIds = new Set(visible);
-        for (const id of selectedProducts) if (!visibleIds.has(id)) selectedProducts.delete(id);
-        $('prod-body').innerHTML = `
-          <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4">${k.map(([a, b, c]) => `<div class="card p-3"><p class="lbl">${a}</p><p class="text-xl font-semibold mt-1">${b}</p>${c ? `<p class="text-[11px] opacity-60">${c}</p>` : ''}</div>`).join('')}</div>
-          <div class="card p-3 mb-4 flex flex-wrap gap-3 items-end">
-            <div class="flex-1 min-w-[180px]"><label class="lbl" for="prod-q">Buscar</label><input id="prod-q" type="search" placeholder="Marca, producto o código" value="${esc(q)}"></div>
-            <div><label class="lbl" for="prod-f">Mostrar</label><select id="prod-f"><option value="todos">Todos</option><option value="vencer">Por vencer</option><option value="stock">Stock bajo</option></select></div>
-            <div><label class="lbl" for="prod-location">Sede</label><select id="prod-location"><option value="all">Todas</option><option value="">Sin asignar</option><option value="piel_spa">Manhattan</option><option value="divine_bliss">Divine Bliss NJ</option></select></div>
-            <label class="flex items-center gap-2 text-xs pb-2"><input type="checkbox" id="prod-del" class="accent-[#B76E88]" ${verEliminados ? 'checked' : ''}> Ver archivados</label>
-          </div>
-          <div class="card p-3 mb-4 flex flex-wrap items-end gap-3 text-sm">
-            <label class="flex items-center gap-2"><input type="checkbox" class="accent-[#B76E88]" id="prod-select-all"> Seleccionar visibles</label>
-            <span id="prod-selected-count" role="status"></span>
-            <div><label class="lbl" for="prod-discount">% de descuento</label><input id="prod-discount" type="number" min="0.01" max="99.99" step="0.01" inputmode="decimal" required class="w-28"></div>
-            <button type="button" class="pbtn disabled:opacity-50" data-product-action="discount">Aplicar descuento</button>
-            <button type="button" class="soft disabled:opacity-50" data-product-action="clear">Quitar oferta</button>
-            <button type="button" class="soft disabled:opacity-50" data-product-action="archive">Archivar</button>
-            <p class="basis-full text-xs opacity-70">El descuento se calcula sobre el precio Piel Spa o, si está vacío, sobre el precio sugerido.</p>
-          </div>
-          <div class="card overflow-hidden hidden md:block"><div class="overflow-x-auto"><table class="t"><thead><tr><th aria-label="Selección"></th><th>Marca</th><th>Producto</th><th>Categoría</th><th class="num">Precio sugerido</th><th class="num">PIEL Spa final</th><th class="num">Oferta y descuento</th><th class="num">Costo</th><th class="num">Margen</th><th class="num">Stock</th><th>Vence</th><th></th></tr></thead><tbody>
-            ${grupos(list).map(([marca, items]) => `<tr class="brand-row"><td colspan="12"><span class="font-bold">${esc(marca)}</span> <span class="text-[11px] opacity-60">· ${resumenMarca(items)}</span></td></tr>` + items.map(p => `<tr onclick="Prod.abrir('${p.id}')" class="${p.active ? '' : 'opacity-50'}"><td>${productCheckbox(p)}</td><td class="text-xs whitespace-nowrap opacity-70">${esc(p.brand)}</td><td><div class="font-medium">${esc(p.name)}</div><div class="text-[11px] opacity-60">${p.size ? esc(p.size) : ''}${p.sku ? (p.size ? ' · ' : '') + esc(p.sku) : ''}</div></td>
-              <td class="text-xs">${esc(p.category || '')}</td><td class="num">${money(p.suggested_price)}</td><td class="num font-semibold">${money(precio(p))}${p.promo_price > 0 ? `<div class="text-xs opacity-70 line-through">${money(p.sale_price ?? p.suggested_price)}</div>` : ''}</td><td class="num">${offer(p)}</td><td class="num">${money(p.cost)}</td>
-              <td class="num">${margen(p) != null ? margen(p) + '%' : '–'}</td><td class="num">${p.stock_qty}<div class="text-[11px] opacity-60">${stockLocation(p.location)}</div></td><td class="whitespace-nowrap text-xs">${fdate(p.expires_on)}</td><td><div class="flex flex-wrap gap-1">${estado(p)}</div></td></tr>`).join('')).join('')}
-          </tbody></table></div></div>
-          <div class="md:hidden space-y-2">${grupos(list).map(([marca, items]) => `<p class="pt-3 pb-1 font-bold text-[#B76E88] uppercase text-[11px] tracking-widest">${esc(marca)} <span class="normal-case tracking-normal font-normal opacity-70">· ${resumenMarca(items)}</span></p>` + items.map(p => `<div class="pcard ${p.active ? '' : 'opacity-50'}" onclick="Prod.abrir('${p.id}')">
-              <div class="flex justify-between gap-2">${productCheckbox(p)}<div class="min-w-0 flex-1"><p class="font-medium leading-snug">${esc(p.name)}</p><p class="text-[12px] opacity-60">${esc(p.brand)}${p.size ? ' · ' + esc(p.size) : ''}</p></div>
-              <div class="text-right"><p class="font-semibold">${money(precio(p))}</p>${p.promo_price != null ? `<p class="text-[11px]">Oferta: ${offer(p)}</p>` : ''}${p.sale_price == null && p.suggested_price != null ? '<p class="text-[11px] opacity-60">Precio sugerido</p>' : ''}<p class="text-[11px] opacity-60">${p.stock_qty} en stock · ${stockLocation(p.location)}</p></div></div>
-              <div class="flex flex-wrap gap-1 mt-1.5">${estado(p)}${p.expires_on ? `<span class="text-[11px] opacity-60">vence ${fdate(p.expires_on)}</span>` : ''}</div></div>`).join('')).join('')}</div>
-          ${list.length ? '' : '<p class="text-sm opacity-60 text-center py-8">No hay productos con este filtro.</p>'}
-          <p class="text-[12px] opacity-60 mt-4">En Nueva York, los protectores solares y los cosméticos con SPF pueden tener tratamientos distintos. Revisa el uso principal de cada producto y la jurisdicción de entrega. El inventario al costo del 31 de diciembre es el que pide la contadora para el costo de ventas.</p>`;
-        $('prod-q').oninput = e => { q = e.target.value; const pos = e.target.selectionStart; render(); const el = $('prod-q'); el.focus(); el.setSelectionRange(pos, pos); };
-        $('prod-location').value = locationFilter;
-        $('prod-location').onchange = e => { locationFilter = e.target.value; render(); };
-        $('prod-f').value = filtro; $('prod-f').onchange = e => { filtro = e.target.value; render(); };
-        $('prod-del').onchange = e => { verEliminados = e.target.checked; render(); };
-        bindProductSelection(visible);
+        let lines = productLines();
+        const remember = fn => async (...args) => { const back = await fn(...args); lines = productLines(); return typeof back === 'function' ? remember(back) : back; };
+        const setActive = active => remember(async line => {
+            const send = async value => { const { error } = await _supabase.from('sale_products').update({ active: value, updated_at: new Date().toISOString() }).in('id', line.items.map(p => p.id)); if (error) throw new Error(error.message); line.items.forEach(p => { p.active = value; }); };
+            await send(active);
+            return () => send(!active);
+        });
+        const low = p => p.stock_qty <= 0 || p.min_stock != null && p.stock_qty <= p.min_stock;
+        const soon = p => { const d = diasPara(p.expires_on); return d != null && d <= VENCE_PRONTO_DIAS; };
+        const inStock = 'Las cantidades, lotes y vencimientos se cambian en Inventario.', count = (list, value) => list.reduce((sum, p) => sum + Math.max(0, p.stock_qty) * Number(value(p) || 0), 0);
+        Hoja.table($('prod-body'), {
+            id: 'productos', label: 'Productos para vender', search: 'Buscar producto, marca o código', newLabel: 'Producto', newText: 'Escribe un producto…',
+            help: 'El precio, la oferta y el nombre son los mismos en NY y NJ. La oferta se calcula sobre el precio Piel Spa o, si está vacío, sobre el sugerido.',
+            rows: () => lines, key: p => p.items[0].id, group: p => p.brand,
+            sorter: (a, b) => a.brand.localeCompare(b.brand, 'es', { sensitivity: 'base' }) || a.name.localeCompare(b.name, 'es'),
+            settle: settleProduct, save: remember(saveProduct),
+            blank: filters => ({ name: '', brand: filters.brand || '', category: filters.category || '', sales_taxable: true, active: true }),
+            create: async p => {
+                const { data, error } = await _supabase.from('sale_products').insert({ ...productDb(p), kind: 'retail', unit: 'unidad', location: 'piel_spa', stock_qty: 0, active: true, created_by: (await _supabase.auth.getUser()).data.user?.id || null }).select('*').single();
+                if (error) throw new Error(error.message);
+                rows.push(data); lines = productLines();
+                if (typeof loadPayProducts === 'function') loadPayProducts();
+                const line = lines.find(x => x.items.includes(data));
+                return { row: line, undo: () => setActive(false)(lines.find(x => x.items.includes(data))) };
+            },
+            rowClass: p => p.active ? '' : 'off',
+            columns: [
+                { key: 'name', label: 'Producto', required: true },
+                { key: 'brand', label: 'Marca', required: true, list: () => rows.map(p => p.brand) },
+                { key: 'category', label: 'Categoría', type: 'select', options: CATEGORIAS },
+                { key: 'size', label: 'Tamaño' },
+                { key: 'suggested_price', label: 'Sugerido', type: 'money' },
+                { key: 'sale_price', label: 'Precio Piel Spa', type: 'money' },
+                { key: 'promo_percent', label: 'Oferta %', type: 'percent' },
+                { key: 'promo_price', label: 'Oferta $', type: 'money', tone: () => 'ok' },
+                { key: 'cost', label: 'Costo', type: 'money' },
+                { key: 'margin', label: 'Margen', type: 'percent', ro: true, get: margen },
+                { key: 'ny', label: 'NY', type: 'qty', ro: inStock, get: p => p.draft ? null : p.ny, tone: p => p.ny > 0 ? '' : 'zero' },
+                { key: 'nj', label: 'NJ', type: 'qty', ro: inStock, get: p => p.draft ? null : p.nj, tone: p => p.nj > 0 ? '' : 'zero' },
+                ...(lines.some(p => p.nowhere) ? [{ key: 'nowhere', label: 'Sin sede', type: 'qty', ro: 'Di en qué sede está desde Inventario.', get: p => p.nowhere || null, tone: () => 'low' }] : []),
+                { key: 'min_stock', label: 'Avisar con', type: 'int' },
+                { key: 'expires_on', label: 'Vence', type: 'date', ro: inStock, tone: p => { const d = diasPara(p.expires_on); return d == null || d > VENCE_PRONTO_DIAS ? '' : d < 0 ? 'old' : 'low'; } },
+                { key: 'sales_taxable', label: 'Lleva impuesto', type: 'bool' },
+                { key: 'bot', label: 'En WhatsApp', type: 'link', get: p => p.draft ? '' : p.bot.length ? 'Visible' : 'No', open: p => abrir(p.items[0].id) },
+                { key: 'supplier', label: 'Proveedor', list: () => rows.map(p => p.supplier) },
+                { key: 'sku', label: 'Código' }, { key: 'notes', label: 'Notas' },
+            ].map(def => PRODUCT_KEYS.includes(def.key) ? { ...def, tone: p => differs(p, def.key) ? 'low' : def.tone?.(p) } : def),
+            filters: [
+                { key: 'brand', label: 'Todas las marcas', options: () => uniq(rows.map(p => p.brand)).sort(), test: (p, v) => !v || p.brand === v },
+                { key: 'category', label: 'Todas las categorías', options: CATEGORIAS, test: (p, v) => !v || p.category === v },
+                { key: 'low', label: 'Stock bajo', test: (p, v) => !v || low(p) },
+                { key: 'soon', label: 'Por vencer', test: (p, v) => !v || soon(p) },
+                { key: 'archived', label: 'Archivados', test: (p, v) => p.active !== !!v },
+            ],
+            info: list => [`${list.length} productos`, `${count(list, () => 1)} unidades`, `Al costo ${money(count(list, p => p.cost))}`, `A precio de venta ${money(count(list, precio))}`],
+            actions: [
+                { label: 'Abrir ficha', need: 'row', run: ({ row }) => abrir(row.items[0].id) },
+                { label: 'Aplicar descuento', need: 'rows', run: async ({ rows: chosen, saveMany }) => {
+                    const answer = await Hoja.ask('Aplicar descuento', [{ key: 'promo_percent', label: 'Porcentaje', type: 'percent', required: true }], { ok: 'Aplicar', note: `${chosen.length} ${chosen.length === 1 ? 'producto' : 'productos'}` });
+                    if (answer) await saveMany(chosen, answer);
+                } },
+                { label: 'Quitar oferta', need: 'rows', run: ({ rows: chosen, saveMany }) => saveMany(chosen, { promo_percent: null }) },
+                { label: 'Archivar o restaurar', need: 'rows', run: async ({ rows: chosen, saveMany, clear }) => {
+                    const active = !chosen[0].active;
+                    if (!active && !confirm(`¿Archivar ${chosen.length === 1 ? `«${chosen[0].name}»` : `${chosen.length} productos`}? Deja de salir en Cobros; las ventas registradas se conservan.`)) return;
+                    clear(); await saveMany(chosen.filter(p => p.active !== active), null, setActive(active));
+                    if (typeof loadPayProducts === 'function') loadPayProducts();
+                } },
+            ],
+        });
     }
 
     let skincareCatalog = null;
     const DIALOG = `<dialog id="prod-dlg" class="prod"><form id="prod-form" method="dialog" class="p-6 space-y-3">
-        <h3 class="text-2xl italic" id="prod-title" style="font-family:'Cormorant Garamond',serif">Producto</h3><input type="hidden" id="pf-id">
+        <h3 class="text-2xl italic" id="prod-title" style="font-family:'Cormorant Garamond',serif">Producto</h3><input type="hidden" id="pf-id"><div id="pf-sites" class="flex flex-wrap gap-2"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="lbl" for="pf-brand">Marca</label><input id="pf-brand" required placeholder="mesoestetic, Colorescience…" list="pf-brands"><datalist id="pf-brands"></datalist></div>
           <div><label class="lbl" for="pf-cat">Categoría</label><select id="pf-cat">${CATEGORIAS.map(c => `<option>${c}</option>`).join('')}</select></div></div>
         <div><label class="lbl" for="pf-name">Producto</label><input id="pf-name" required></div>
@@ -469,9 +356,13 @@
         $('pf-del').classList.toggle('invisible', !id);
         $('pf-location-actions').classList.toggle('hidden', !id || !p.active);
         $('pf-move-stock').classList.toggle('hidden', !(p.stock_qty > 0));
+        // A product with stock in several places or lots: the form shows one of them at a time.
+        const all = id ? rows.filter(x => lineKey(x) === lineKey(p)) : [];
+        $('pf-sites').innerHTML = all.length > 1 ? all.map(x => `<button type="button" class="sub ${x.id === id ? 'on' : ''}" data-site="${esc(x.id)}">${esc([stockLocation(x.location), x.lot && `lote ${x.lot}`, `${x.stock_qty} en stock`].filter(Boolean).join(' · '))}</button>`).join('') : '';
+        $('pf-sites').querySelectorAll('button').forEach(b => { b.onclick = () => abrir(b.dataset.site); });
         margenInfo();
         ['pf-price', 'pf-cost', 'pf-sug'].forEach(i => $(i).oninput = margenInfo);
-        $('prod-dlg').showModal();
+        if (!$('prod-dlg').open) $('prod-dlg').showModal();
     }
     function openLocationStock(move) {
         const product = rows.find(p => p.id === $('pf-id').value && p.active);
@@ -559,6 +450,12 @@
             toast('La ficha cambió. Vuelve a abrirla para editarla.');
             return;
         }
+        // Name, prices and offer are the same in every place and lot of the product.
+        const others = previous ? rows.filter(p => p !== previous && lineKey(p) === lineKey(previous)).map(p => p.id) : [];
+        if (others.length) {
+            const { error } = await _supabase.from('sale_products').update({ ...pickKeys({ ...row, promo_percent: 'promo_percent' in vals ? null : previous.promo_percent }, PRODUCT_KEYS.filter(key => key !== 'min_stock')), updated_at: row.updated_at }).in('id', others);
+            if (error) alert('Se guardó esta sede, pero no la otra: ' + error.message);
+        }
         $('prod-dlg').close(); toast('Producto guardado.'); open();
         if (typeof loadPayProducts === 'function') loadPayProducts();
     }
@@ -572,156 +469,96 @@
         if (typeof loadPayProducts === 'function') loadPayProducts();
     }
 
-    function renderServices() {
-        if (serviceError) {
-            $('prod-body').innerHTML = `<p class="text-sm text-red-700 py-4" role="alert">No se pudo cargar Servicios. ${esc(serviceError)}</p>`;
-            return;
-        }
-        const visible = services.filter(s => s.active !== showArchived).sort((a, b) =>
-            groupRank(a.category) - groupRank(b.category) || a.category.localeCompare(b.category, 'es'));
-        const visibleCodes = new Set(visible.map(s => s.code));
-        for (const code of selectedServices) if (!visibleCodes.has(code)) selectedServices.delete(code);
-        const action = showArchived ? 'Desarchivar' : 'Archivar';
-        const disabled = serviceBusy ? 'disabled' : '';
-        $('prod-body').innerHTML = `
-          <div class="card p-4 mb-4 text-sm space-y-2">
-            <p>Montos en USD por la unidad indicada. NYC es una referencia de mercado basada en una muestra pequeña. Tarifario interno muestra importes por confirmar.</p>
-            <p>En Cobros, elige el servicio y confirma el monto acordado. Usa el precio Piel Spa o la promoción si corresponde. Si solo realiza la consulta, registra su tarifa. Si realiza un tratamiento, registra el tratamiento una sola vez con la consulta incluida.</p>
-            <p>El pago registrado aparece en Contabilidad → Ingresos. Guarda el comprobante y usa el registro de Cobros al conciliar para evitar duplicados.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-3 mb-3">
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="svc-archived" ${showArchived ? 'checked' : ''} ${disabled}> Solo archivados</label>
-            <button class="soft" type="button" id="svc-bulk" disabled>${action} seleccionados</button>
-            <span class="text-sm opacity-70" id="svc-count" aria-live="polite"></span>
-          </div>
-          ${!showArchived && visible.length > 1 ? '<p class="text-xs opacity-70 mb-3">Arrastra por el asa o usa Subir y Bajar para ordenar dentro de cada categoría. Puedes arrastrar juntas las filas marcadas de la misma categoría.</p>' : ''}
-          ${visible.length ? `<div class="card overflow-x-auto"><table class="t">
-            <thead><tr><th><input type="checkbox" id="svc-select-all" aria-label="Seleccionar todos los servicios visibles" ${disabled}></th>${showArchived ? '' : '<th>Orden</th>'}<th>Servicio</th><th>Estado</th><th class="num">Sugerido NYC</th><th class="num">Precio Piel Spa</th><th class="num">Promoción</th><th class="num">Tarifario interno</th><th><span class="sr-only">Acciones</span></th></tr></thead>
-            <tbody>${visible.map((s, index) => `${visible[index - 1]?.category !== s.category ? `<tr><th colspan="${showArchived ? 8 : 9}" scope="rowgroup">${esc(s.category)}</th></tr>` : ''}<tr data-svc-row="${esc(s.code)}">
-              <td><input type="checkbox" data-svc-select="${esc(s.code)}" aria-label="Seleccionar ${esc(s.name)}" ${selectedServices.has(s.code) ? 'checked' : ''} ${disabled}></td>
-              ${showArchived ? '' : `<td class="whitespace-nowrap"><span class="svc-grip" draggable="${!serviceBusy}" data-svc-drag="${esc(s.code)}" aria-hidden="true" title="Arrastrar">⠿</span>
-                <button type="button" class="svc-order" data-svc-move="-1" aria-label="Subir ${esc(s.name)}" title="Subir" ${disabled || (visible[index - 1]?.category !== s.category ? 'disabled' : '')}>↑</button>
-                <button type="button" class="svc-order" data-svc-move="1" aria-label="Bajar ${esc(s.name)}" title="Bajar" ${disabled || (visible[index + 1]?.category !== s.category ? 'disabled' : '')}>↓</button></td>`}
-              <td class="min-w-[210px]"><strong>${esc(s.name)}</strong><div class="text-xs opacity-70">${esc(s.category)} · ${esc(s.unit)}</div>${s.short_name ? `<div class="text-xs" title="Nombre en el recibo y el libro contable">🧾 ${esc(s.short_name)}</div>` : '<div class="text-xs text-amber-700">Falta el nombre corto</div>'}</td>
-              <td>${s.active ? esc(SERVICE_STATUS[s.status]) : 'Archivado'}${s.bot_visible ? `<div class="text-xs" title="Visible en el asistente de WhatsApp">🤖 WhatsApp${s.bot_price_mode === 'from' ? ' · desde' : s.bot_price_mode === 'consult' ? ' · según consulta' : ''}</div>` : ''}</td>
-              <td class="num">${money(s.nyc_price)}</td><td class="num">${money(s.unit_price ?? s.sale_price)}${s.unit_price != null ? ' / unidad' : ''}</td><td class="num">${money(s.promo_price)}</td>
-              <td class="num">${money(s.reference_price)}${s.reference_promo == null ? '' : `<div class="text-xs">Promo ${money(s.reference_promo)}</div>`}</td>
-              <td class="whitespace-nowrap"><button type="button" class="soft" data-service-code="${esc(s.code)}" ${disabled}>Editar</button>
-                <button type="button" class="soft" data-svc-toggle="${esc(s.code)}" aria-label="${action} ${esc(s.name)}" ${disabled}>${action}</button></td></tr>`).join('')}</tbody>
-          </table></div>` : '<p class="text-sm opacity-60 py-4">No hay servicios en esta vista.</p>'}`;
-        $('svc-archived').onchange = e => { showArchived = e.target.checked; selectedServices.clear(); renderServices(); };
-        const body = $('prod-body');
-        const checks = [...body.querySelectorAll('[data-svc-select]')];
-        const all = $('svc-select-all');
-        function updateSelection() {
-            $('svc-count').textContent = serviceBusy ? 'Guardando…' : `${selectedServices.size} seleccionados`;
-            $('svc-bulk').disabled = serviceBusy || !selectedServices.size;
-            if (all) {
-                all.checked = selectedServices.size === checks.length;
-                all.indeterminate = !all.checked && selectedServices.size > 0;
-            }
-        }
-        checks.forEach(box => box.onchange = () => {
-            if (box.checked) selectedServices.add(box.dataset.svcSelect);
-            else selectedServices.delete(box.dataset.svcSelect);
-            updateSelection();
-        });
-        if (all) all.onchange = () => {
-            selectedServices.clear();
-            for (const box of checks) {
-                box.checked = all.checked;
-                if (all.checked) selectedServices.add(box.dataset.svcSelect);
-            }
-            updateSelection();
-        };
-        $('svc-bulk').onclick = () => setServiceActive([...selectedServices], showArchived);
-        body.querySelectorAll('[data-service-code]').forEach(b => b.onclick = () => editService(b.dataset.serviceCode));
-        body.querySelectorAll('[data-svc-toggle]').forEach(b => b.onclick = () => setServiceActive([b.dataset.svcToggle], showArchived));
-        updateSelection();
-        if (!showArchived && !serviceBusy) bindServiceOrder(body, visible);
+    const byCategory = (a, b) => groupRank(a.category) - groupRank(b.category) || a.category.localeCompare(b.category, 'es');
+    const serviceChanged = () => { if (typeof loadPayServices === 'function') loadPayServices(); };
+    async function saveServiceCells(service, patch) {
+        const row = serviceRow({ ...service, ...patch }, service, patch);
+        const keys = Object.keys(row), before = pickKeys(service, keys);
+        if (before.volume_tiers === null) before.volume_tiers = [];
+        const back = await put('sale_services', ['code', service.code], { ...row, updated_at: new Date().toISOString() }, service, before);
+        serviceChanged();
+        return async () => { await back(); serviceChanged(); };
     }
-
-    function bindServiceOrder(body, visible) {
-        const codes = visible.map(s => s.code);
-        const categoryByCode = new Map(visible.map(s => [s.code, s.category]));
-        let dragging = null, marker = null;
-        function clearMarker() {
-            marker?.classList.remove('svc-drop-before', 'svc-drop-after');
-            marker = null;
-        }
-        body.querySelectorAll('[data-svc-drag]').forEach(grip => {
-            grip.ondragstart = event => {
-                const code = grip.dataset.svcDrag;
-                dragging = selectedServices.has(code) ? codes.filter(item => selectedServices.has(item) && categoryByCode.get(item) === categoryByCode.get(code)) : [code];
-                event.dataTransfer.setData('text/plain', code);
-                event.dataTransfer.effectAllowed = 'move';
-            };
-            grip.ondragend = () => { dragging = null; clearMarker(); };
-        });
-        body.querySelectorAll('[data-svc-row]').forEach(row => {
-            const target = row.dataset.svcRow;
-            const canDrop = () => dragging && !dragging.includes(target) && categoryByCode.get(dragging[0]) === categoryByCode.get(target);
-            const after = event => {
-                const bounds = row.getBoundingClientRect();
-                return event.clientY > bounds.top + bounds.height / 2;
-            };
-            row.ondragover = event => {
-                if (!canDrop()) { clearMarker(); return; }
-                event.preventDefault();
-                clearMarker();
-                marker = row;
-                row.classList.add(after(event) ? 'svc-drop-after' : 'svc-drop-before');
-            };
-            row.ondrop = event => {
-                event.preventDefault();
-                clearMarker();
-                if (canDrop()) moveServices(codes, dragging, target, after(event));
-                dragging = null;
-            };
-            row.querySelectorAll('[data-svc-move]').forEach(button => button.onclick = () => {
-                const delta = Number(button.dataset.svcMove);
-                return moveServices(codes, [target], codes[codes.indexOf(target) + delta], delta > 0);
-            });
-        });
+    async function setServiceActive(service, active = !service.active) {
+        const { error } = await _supabase.from('sale_services').update({ active, updated_at: new Date().toISOString() }).eq('code', service.code);
+        if (error) throw new Error(error.message);
+        service.active = active; serviceChanged();
+        return () => setServiceActive(service, !active);
     }
-
-    function moveServices(codes, moving, target, after) {
-        const next = codes.filter(code => !moving.includes(code));
-        const index = next.indexOf(target);
+    // The order of each category is the one patients and Cobros see.
+    async function reorderServices(moving, target, after) {
+        const visible = services.filter(s => s.active !== false).sort(byCategory), codes = visible.map(s => s.code), chosen = moving.map(s => s.code);
+        const next = codes.filter(code => !chosen.includes(code)), index = next.indexOf(target.code);
         if (index < 0) return;
-        next.splice(index + Number(after), 0, ...moving);
-        if (next.every((code, position) => code === codes[position])) return;
-        return updateServices(() => _supabase.rpc('reorder_sale_services', { p_codes: next }), 'Orden guardado.');
+        next.splice(index + Number(after), 0, ...chosen);
+        const { error } = await _supabase.rpc('reorder_sale_services', { p_codes: next });
+        if (error) { alert(`No se pudo guardar el orden. ${error.message}`); return; }
+        const place = new Map(next.map((code, i) => [code, i]));
+        services.sort((a, b) => (place.get(a.code) ?? 1e9) - (place.get(b.code) ?? 1e9));
+        serviceSheet.refresh(); serviceSheet.status('✓ Orden guardado'); serviceChanged();
     }
-
-    async function updateServices(save, message) {
-        if (serviceBusy) return;
-        serviceBusy = true;
-        renderServices();
-        try {
-            const { error } = await save();
-            if (error) throw error;
-            toast(message);
-            if (typeof loadPayServices === 'function') loadPayServices();
-        } catch (error) {
-            alert(`No se pudo actualizar el catálogo. ${error.message}`);
-        } finally {
-            serviceBusy = false;
-            if (tab === 'servicios') await open();
-        }
+    function moveServices(chosen, delta) {
+        const list = services.filter(s => s.active !== false && s.category === chosen[0].category).sort(byCategory);
+        const group = list.filter(s => chosen.includes(s)), edge = list.indexOf(delta < 0 ? group[0] : group.at(-1)), target = list[edge + delta];
+        if (target) return reorderServices(group, target, delta > 0);
     }
-
-    function setServiceActive(codes, active) {
-        if (!codes.length) return;
-        const verb = active ? 'Desarchivar' : 'Archivar';
-        const label = codes.length === 1 ? services.find(s => s.code === codes[0])?.name : `${codes.length} servicios`;
-        if (!confirm(`¿${verb} ${label}?`)) return;
-        return updateServices(async () => {
-            const result = await _supabase.from('sale_services').update({ active, updated_at: new Date().toISOString() })
-                .in('code', codes).eq('active', !active).select('code');
-            if (!result.error) for (const row of result.data) selectedServices.delete(row.code);
-            return result;
-        }, active ? 'Servicios desarchivados.' : 'Servicios archivados.');
+    let serviceSheet;
+    function renderServices() {
+        const code = 'Se cambia en la ficha.';
+        serviceSheet = Hoja.table($('prod-body'), {
+            id: 'servicios', label: 'Servicios', search: 'Buscar servicio', newLabel: 'Servicio', newText: 'Escribe un servicio…',
+            help: 'El nombre corto es lo que ve el paciente en su recibo. Arrastra el número de una fila para cambiar el orden dentro de su categoría.',
+            rows: () => services, key: s => s.code, group: s => s.category, sorter: byCategory,
+            settle: (s, patch) => ({ ...s, ...patch, ...serviceRow({ ...s, ...patch }, s, patch) }), save: saveServiceCells,
+            blank: filters => ({ name: '', short_name: '', category: filters.category || '', unit: 'sesión', status: 'pending', bot_visible: false, bot_price_mode: 'exact', volume_tiers: [], active: true }),
+            create: async draft => {
+                const { draft: _, active, ...values } = draft;
+                const { data, error } = await _supabase.from('sale_services').insert(Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === '' ? null : value]))).select('*').single();
+                if (error) throw new Error(error.message);
+                services.push(data); serviceChanged();
+                return { row: data, undo: () => setServiceActive(data, false) };
+            },
+            rowClass: s => s.active === false ? 'off' : '',
+            columns: [
+                { key: 'name', label: 'Servicio', required: true },
+                { key: 'short_name', label: 'Nombre corto', required: true, max: 40, tone: s => s.short_name ? '' : 'need' },
+                { key: 'category', label: 'Categoría', required: true, list: () => [...WEB_SERVICE_GROUPS, ...services.map(s => s.category)] },
+                { key: 'unit', label: 'Se cobra por', required: true, list: () => services.map(s => s.unit) },
+                { key: 'sale_price', label: 'Precio Piel Spa', type: 'money' },
+                { key: 'unit_price', label: 'Precio por unidad', type: 'money' },
+                { key: 'promo_percent', label: 'Promoción %', type: 'percent' },
+                { key: 'promo_price', label: 'Precio promo', type: 'money', ro: 'Escribe el porcentaje y el precio se calcula solo.', tone: () => 'ok' },
+                { key: 'package_min_sessions', label: 'Paquete desde', type: 'int' },
+                { key: 'package_session_price', label: 'Paquete, por sesión', type: 'money' },
+                { key: 'nyc_price', label: 'Sugerido NYC', type: 'money' },
+                { key: 'status', label: 'Estado', type: 'select', required: true, options: Object.entries(SERVICE_STATUS).map(([v, t]) => ({ v, t })) },
+                { key: 'bot_visible', label: 'En WhatsApp', type: 'bool' },
+                { key: 'bot_price_mode', label: 'Precio en WhatsApp', type: 'select', required: true, options: [{ v: 'exact', t: 'Exacto' }, { v: 'from', t: 'Desde' }, { v: 'consult', t: 'Según consulta' }] },
+                { key: 'bot_description', label: 'Descripción WhatsApp', max: 140 },
+                { key: 'bot_name_en', label: 'Nombre en inglés', max: 120 },
+                { key: 'bot_description_en', label: 'Descripción en inglés', max: 140, hide: true },
+                { key: 'volume', label: 'Descuento por volumen', ro: code, hide: true, get: s => (s.volume_tiers || []).map(t => `${t.min}: ${t.percent}%`).join(', ') },
+                { key: 'reference_price', label: 'Tarifario interno', type: 'money', ro: 'Es el tarifario de referencia.', hide: true },
+                { key: 'notes', label: 'Notas' },
+            ],
+            filters: [
+                { key: 'category', label: 'Todas las categorías', options: () => uniq(services.map(s => s.category)).sort((a, b) => groupRank(a) - groupRank(b)), test: (s, v) => !v || s.category === v },
+                { key: 'bot', label: 'En WhatsApp', test: (s, v) => !v || s.bot_visible },
+                { key: 'archived', label: 'Archivados', test: (s, v) => (s.active !== false) !== !!v },
+            ],
+            info: list => [`${list.length} servicios`, list.some(s => !s.short_name) ? `⚠ ${list.filter(s => !s.short_name).length} sin nombre corto` : ''],
+            canMove: (a, b) => a !== b && a.active !== false && b.active !== false && a.category === b.category, reorder: reorderServices,
+            actions: [
+                { label: 'Abrir ficha', need: 'row', run: ({ row }) => editService(row.code) },
+                { label: '↑ Subir', need: 'rows', run: ({ rows: chosen }) => moveServices(chosen, -1) },
+                { label: '↓ Bajar', need: 'rows', run: ({ rows: chosen }) => moveServices(chosen, 1) },
+                { label: 'Archivar o restaurar', need: 'rows', run: ({ rows: chosen, saveMany, clear }) => {
+                    const active = chosen[0].active === false;
+                    if (!active && !confirm(`¿Archivar ${chosen.length === 1 ? `«${chosen[0].name}»` : `${chosen.length} servicios`}? Los cobros registrados se conservan.`)) return;
+                    clear(); return saveMany(chosen.filter(s => (s.active !== false) !== active), null, s => setServiceActive(s, active));
+                } },
+            ],
+        });
     }
 
     const SERVICE_FIELDS = { name: 'Servicio', short_name: 'Nombre corto (recibo y libro)', category: 'Categoría', unit: 'Unidad de cobro', nyc_price: 'Sugerido NYC', sale_price: 'Precio Piel Spa' };
@@ -851,66 +688,58 @@
         }
     }
 
+    // The rules of a service, for the form and the sheet. `patch` holds the cells that changed (sheet only).
+    function serviceRow(s, previous, patch) {
+        const bad = message => { throw new Error(message); }, cell = key => patch && key in patch, row = {};
+        if (!patch || Object.keys(patch).some(key => ['sale_price', 'unit_price', 'promo_percent'].includes(key))) {
+            const base = s.unit_price ?? s.sale_price, promotion = servicePromoPrice(base, s.promo_percent);
+            if (s.promo_percent != null && (promotion == null || promotion >= base || promotion > 99999999.99)) bad('Ingresa un precio base y un porcentaje que produzca un precio final menor.');
+            row.promo_percent = s.promo_percent ?? null;
+            row.promo_price = s.promo_percent == null && previous?.promo_percent == null ? previous?.promo_price ?? null : promotion;
+        }
+        // In the sheet each half of a package is typed on its own: 3 sessions unless said otherwise.
+        let min = s.package_min_sessions ?? null, price = s.package_session_price ?? null;
+        if (cell('package_session_price')) min = price == null ? null : min ?? 3;
+        else if (cell('package_min_sessions')) { if (min == null) price = null; else if (price == null) bad('Escribe primero el precio por sesión del paquete.'); }
+        if ((min === null) !== (price === null) || (min !== null && (!Number.isInteger(min) || min < 2 || min > 1000 || !(price > 0)
+            || s.sale_price == null || price > s.sale_price || s.unit_price != null))) {
+            bad('Para usar paquetes, completa el mínimo y el precio del paquete, y usa Precio Piel Spa para la sesión individual.');
+        }
+        if (s.unit_price != null && !(s.unit_price > 0)) bad('El precio por unidad debe ser mayor que cero.');
+        if (s.unit_price == null && (s.volume_tiers?.length || s.courtesy_min != null || s.inventory_product_id)) {
+            bad('Completa el precio unitario antes de vincular inventario o descuentos. La cortesía necesita cantidad y porcentaje.');
+        }
+        Object.assign(row, { package_min_sessions: min, package_session_price: price, quantity_source: s.unit_price == null ? null : s.quantity_source || 'manual' });
+        if (patch) Object.keys(patch).forEach(key => { if (!(key in row)) row[key] = patch[key] === '' ? null : patch[key]; });
+        return row;
+    }
+
     function saveService(event) {
         event.preventDefault();
+        const fail = (message, field) => { $('svc-error').textContent = message; if (field) $(field).focus(); };
         const identity = $('svc-identity').value;
         const row = Object.fromEntries(Object.keys(SERVICE_FIELDS).map(key => {
             const value = $('svc-' + key).value.trim();
             return [key, key.endsWith('_price') ? num(value) : value];
         }));
-        if (!row.short_name || row.short_name.length > 40) {
-            $('svc-error').textContent = 'Escribe el nombre corto que verá el paciente en su recibo (hasta 40 caracteres).';
-            $('svc-short_name').focus();
-            return;
-        }
-        const sameShort = services.find(other => other.code !== $('svc-identity').value && other.active
+        if (!row.short_name || row.short_name.length > 40) return fail('Escribe el nombre corto que verá el paciente en su recibo (hasta 40 caracteres).', 'svc-short_name');
+        const sameShort = services.find(other => other.code !== identity && other.active
             && String(other.short_name || '').toLowerCase() === row.short_name.toLowerCase());
         if (sameShort && !confirm(`"${row.short_name}" ya es el nombre corto de ${sameShort.name}. En el libro se sumarán juntos. ¿Guardar igual?`)) return;
-        if (!row.name || !row.category || !row.unit) {
-            $('svc-error').textContent = 'Completa el nombre, la categoría y la unidad.';
-            return;
-        }
+        if (!row.name || !row.category || !row.unit) return fail('Completa el nombre, la categoría y la unidad.');
         row.status = $('svc-status').value;
         const tiersText = $('svc-tiers').value.trim();
         const tiers = tiersText ? tiersText.split(',').map(part => part.trim().match(/^([1-9]\d{0,4})\s*:\s*(\d{1,3}(?:\.\d{1,2})?)$/)) : [];
-        const unitPrice = num($('svc-unit-price').value);
-        const percent = num($('svc-promo-percent').value);
-        const promoBase = unitPrice ?? row.sale_price;
-        const promotion = servicePromoPrice(promoBase, percent);
-        if (percent != null && (promotion == null || promotion >= promoBase || promotion > 99999999.99)) {
-            $('svc-error').textContent = 'Ingresa un precio base y un porcentaje que produzca un precio final menor.';
-            return;
-        }
-        const previous = services.find(s => s.code === identity);
-        row.promo_percent = percent;
-        row.promo_price = percent == null && previous?.promo_percent == null ? previous?.promo_price ?? null : promotion;
-        const courtesyMin = num($('svc-courtesy-min').value);
-        const courtesyPercent = num($('svc-courtesy-percent').value);
-        const inventory = $('svc-inventory').value || null;
-        const packageMin = num($('svc-package-min').value);
-        const packagePrice = num($('svc-package-price').value);
-        if ((packageMin === null) !== (packagePrice === null) || (packageMin !== null &&
-            (!Number.isInteger(packageMin) || packageMin < 2 || packageMin > 1000 || !(packagePrice > 0)
-                || row.sale_price == null || packagePrice > row.sale_price || unitPrice !== null))) {
-            $('svc-error').textContent = 'Para usar paquetes, completa el mínimo y el precio del paquete, y usa Precio Piel Spa para la sesión individual.';
-            return;
-        }
         if (tiers.some(m => !m || Number(m[2]) <= 0 || Number(m[2]) > 100)
-            || new Set(tiers.map(m => Number(m[1]))).size !== tiers.length) {
-            $('svc-error').textContent = 'Escribe escalas únicas con el formato 4:10, 7:15, 11:20.';
-            return;
-        }
-        if ((courtesyMin === null) !== (courtesyPercent === null)
-            || (unitPrice === null && (tiers.length || courtesyMin !== null || inventory))) {
-            $('svc-error').textContent = 'Completa el precio unitario antes de vincular inventario o descuentos. La cortesía necesita cantidad y porcentaje.';
-            return;
-        }
+            || new Set(tiers.map(m => Number(m[1]))).size !== tiers.length) return fail('Escribe escalas únicas con el formato 4:10, 7:15, 11:20.');
         Object.assign(row, {
-            unit_price: unitPrice, quantity_source: unitPrice === null ? null : $('svc-quantity-source').value,
-            inventory_product_id: inventory, volume_tiers: tiers.map(m => ({ min: Number(m[1]), percent: Number(m[2]) })).sort((a, b) => a.min - b.min),
-            courtesy_min: courtesyMin, courtesy_percent: courtesyPercent,
-            package_min_sessions: packageMin, package_session_price: packagePrice,
+            unit_price: num($('svc-unit-price').value), quantity_source: $('svc-quantity-source').value, promo_percent: num($('svc-promo-percent').value),
+            inventory_product_id: $('svc-inventory').value || null, volume_tiers: tiers.map(m => ({ min: Number(m[1]), percent: Number(m[2]) })).sort((a, b) => a.min - b.min),
+            courtesy_min: num($('svc-courtesy-min').value), courtesy_percent: num($('svc-courtesy-percent').value),
+            package_min_sessions: num($('svc-package-min').value), package_session_price: num($('svc-package-price').value),
         });
+        if ((row.courtesy_min === null) !== (row.courtesy_percent === null)) return fail('La cortesía necesita cantidad y porcentaje.');
+        try { Object.assign(row, serviceRow(row, services.find(s => s.code === identity))); } catch (error) { return fail(error.message); }
         row.notes = $('svc-notes').value.trim() || null;
         row.bot_visible = $('svc-bot-visible').checked;
         row.bot_description = $('svc-bot-description').value.trim() || null;
@@ -928,12 +757,5 @@
         return writeService(_supabase.from('sale_services').update({ active: !service.active, updated_at: new Date().toISOString() }).eq('code', service.code));
     }
 
-    function add() {
-        if (tab === 'servicios') {
-            if (!serviceBusy) editService();
-        }
-        else abrir();
-    }
-
-    window.Prod = { open, add, abrir, eliminar, archiveService, openLocationStock };
+    window.Prod = { open, abrir, eliminar, archiveService, openLocationStock };
 })();
