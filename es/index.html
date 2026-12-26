@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="es" class="on-hero">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Estética en español en Manhattan, Nueva York | Piel Spa</title>
+<meta name="description" content="Estética en español en Midtown Manhattan, frente a Penn Station. Faciales, manchas y melasma, acné y rejuvenecimiento con criterio clínico. Te atendemos en español o en inglés.">
+<link rel="canonical" href="https://piel-spa.com/es/">
+<!-- La versión en español (/es/) se genera con: python tools/generar-es.py -->
+<link rel="alternate" hreflang="en" href="https://piel-spa.com/">
+<link rel="alternate" hreflang="es" href="https://piel-spa.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://piel-spa.com/">
+<meta name="theme-color" content="#25171D">
+<script>
+/* Solo Safari de iPhone (versión 26 o más) tiene la barra transparente que flota sobre la foto. Chrome y las demás apps no. */
+(u=>{const v=/Version\/(\d+)/.exec(u);if(/iPhone/.test(u)&&v&&+v[1]>=26&&/Safari\//.test(u)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|DuckDuckGo|YaBrowser|Instagram|FBA[NV]/.test(u))document.documentElement.classList.add('barra-flota')})(navigator.userAgent)
+</script>
+<link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
+<link rel="apple-touch-icon" href="/images/icon-180.png">
+
+<!-- Open Graph / WhatsApp, Facebook, iMessage link preview -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://piel-spa.com/es/">
+<meta property="og:title" content="Estética en español en Manhattan, Nueva York | Piel Spa">
+<meta property="og:description" content="Estética en español en Midtown Manhattan, frente a Penn Station. Faciales, manchas y melasma, acné y rejuvenecimiento con criterio clínico. Te atendemos en español o en inglés.">
+<meta property="og:image" content="https://piel-spa.com/images/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:locale" content="es_US">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Estética en español en Manhattan, Nueva York | Piel Spa">
+<meta name="twitter:description" content="Estética en español en Midtown Manhattan, frente a Penn Station. Faciales, manchas y melasma, acné y rejuvenecimiento con criterio clínico. Te atendemos en español o en inglés.">
+<meta name="twitter:image" content="https://piel-spa.com/images/og-image.png">
+
+<!-- Google: business details (links the site to the Google Maps listing) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HealthAndBeautyBusiness",
+  "name": "Piel Spa",
+  "url": "https://piel-spa.com/",
+  "logo": "https://piel-spa.com/images/icon-512.png",
+  "image": "https://piel-spa.com/images/og-image.png",
+  "telephone": "+1-929-561-3388",
+  "email": "info@piel-spa.com",
+  "priceRange": "$$",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "481 8th Ave (The New Yorker Hotel)",
+    "addressLocality": "New York",
+    "addressRegion": "NY",
+    "postalCode": "10001",
+    "addressCountry": "US"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": 40.7527, "longitude": -73.9934 },
+  "hasMap": "https://www.google.com/maps/search/?api=1&query=Piel+Spa+481+8th+Ave+New+York+NY+10001",
+  "knowsLanguage": ["en", "es"],
+  "sameAs": ["https://www.instagram.com/pielspanyc/"]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Outfit:wght@300;400;500;600&family=Montserrat:wght@600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="/images/results/p3-tc-antes-m.avif?3">
+<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="/images/results/p3-tc-despues-m.avif?3">
+
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{
+  --bg:#FBF9F8;          /* perla cálido */
+  --surface:#FFFFFF;
+  --ink:#231D27;         /* ciruela casi negro */
+  --muted:#6B6170;       /* texto secundario (AA sobre bg) */
+  --plum:#7A3E5C;        /* acento para TEXTO (AA) */
+  --rose:#B76E88;        /* acento decorativo */
+  --rose-soft:#F4E6EC;
+  --line:#ECE3E8;
+  --iris-1:#F6D9E3; --iris-2:#E7D6EE; --iris-3:#DCE6F3;
+  --iris:linear-gradient(120deg,var(--iris-1),var(--iris-2) 50%,var(--iris-3));
+  --iris-text:linear-gradient(120deg,#D97CA0 0%,#B87CD1 50%,#7CA3D9 100%);
+  --shadow:0 1px 2px rgba(35,29,39,.04),0 20px 50px -24px rgba(35,29,39,.22);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Outfit',system-ui,-apple-system,sans-serif;
+  --gutter:clamp(18px,4vw,48px);
+  --header:76px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-anchor:none;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;font-weight:300;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img,video,svg,iframe{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:500;line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+ul,ol{list-style:none;margin:0;padding:0}
+:focus-visible{outline:2px solid var(--plum);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--gutter);width:100%}
+.hidden{display:none !important}
+
+/* ---------- Full-screen "chapters" with snap ---------- */
+.snap{scroll-snap-align:start;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:calc(var(--header) + clamp(20px,4vh,48px)) 0 clamp(28px,5vh,56px);position:relative}
+.snap{background:var(--bg)}
+.snap > .wrap{width:100%}
+@media (max-width:900px){
+  .snap{display:block;min-height:100vh;min-height:100lvh;padding:calc(var(--header) + 28px) 0 64px}
+  /* Igual que en computadora: cada gesto lleva a la siguiente pantalla. Las secciones largas tienen
+     paradas propias (tarjeta, formulario y final) para que nada quede sin poder leerse. */
+  .person.snap-sub,.cform.snap-sub{scroll-snap-align:start;scroll-margin-top:calc(var(--header) + 12px)}
+  .person.reveal,.cform.reveal{transform:none}
+  .snap.tall::after{content:"";position:absolute;left:0;bottom:0;width:1px;height:1px;scroll-snap-align:end}
+  html.typing{scroll-snap-type:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Safari pinta sus bordes (hora y barra de dirección) con el fondo de la página: oscuro solo mientras se ve el hero */
+html.on-hero:not(:has(.mobile-menu.open)),html.on-hero:not(:has(.mobile-menu.open)) body{background:#25171D}
+
+/* ---------- Brand ---------- */
+.brand{display:inline-flex;align-items:baseline;gap:.35em;text-decoration:none;white-space:nowrap}
+.brand-piel{font-family:'Montserrat',sans-serif;font-weight:600;letter-spacing:.18em;text-transform:uppercase;background:var(--iris-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-spa{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--ink)}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6em;min-height:52px;padding:0 28px;border-radius:999px;font-size:15px;font-weight:500;letter-spacing:.01em;text-decoration:none;transition:transform .35s var(--ease),background-color .35s var(--ease),color .35s var(--ease),box-shadow .35s var(--ease);white-space:nowrap}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:var(--plum);transform:translateY(-2px)}
+.btn-ghost{border:1px solid rgba(35,29,39,.18);background:transparent}
+.btn-ghost:hover{border-color:var(--ink);background:#fff;transform:translateY(-2px)}
+.btn-sm{min-height:42px;padding:0 20px;font-size:14px}
+.btn .arrow{transition:transform .35s var(--ease)}
+.btn:hover .arrow{transform:translateX(4px)}
+.text-link{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;color:var(--ink);text-decoration:none;position:relative;padding-bottom:4px}
+.text-link::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--iris-text);transform:scaleX(.35);transform-origin:left;transition:transform .5s var(--ease)}
+.text-link:hover::after{transform:scaleX(1)}
+
+/* ---------- Section heading ---------- */
+.eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--plum)}
+.eyebrow .num{font-family:var(--serif);font-size:15px;letter-spacing:0;font-style:italic;color:var(--rose)}
+.eyebrow::after{content:"";width:36px;height:1px;background:currentColor;opacity:.35}
+.h2{font-size:clamp(38px,5vw,62px);margin-top:16px}
+.h2 em{font-style:italic;color:var(--plum)}
+.lead{font-size:clamp(16px,1.35vw,18px);color:var(--muted);max-width:560px;margin-top:16px}
+
+/* ---------- Reveal on scroll ---------- */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.reveal[data-delay="1"]{transition-delay:.08s}.reveal[data-delay="2"]{transition-delay:.16s}.reveal[data-delay="3"]{transition-delay:.24s}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+
+/* ---------- "Lux" card: square, borderless; an iridescent hairline traces the edge on hover ---------- */
+.lux{position:relative;background:var(--surface);isolation:isolate}
+.lux::before,.lux::after{content:"";position:absolute;inset:0;pointer-events:none;padding:1px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.lux::before{background:linear-gradient(120deg,#E8B8CB,#CDB6E4,#B9CCEA);opacity:0;transition:opacity .6s var(--ease) .5s}
+.lux::after{background:conic-gradient(from calc(var(--s,0deg) + var(--a)),transparent 0deg,#D97CA0 30deg,#B87CD1 70deg,#7CA3D9 110deg,transparent 140deg 360deg);opacity:0}
+.lux:hover::before,.lux:focus-within::before,.lux.on::before{opacity:.55}
+.lux:hover::after,.lux:focus-within::after{opacity:1;animation:trace 1.1s var(--ease) forwards}
+@keyframes trace{0%{--a:0deg;opacity:1}85%{opacity:1}100%{--a:calc(360deg * var(--dir,1));opacity:0}}
+.lux:nth-of-type(3n+1){--s:0deg;--dir:1}
+.lux:nth-of-type(3n+2){--s:140deg;--dir:-1}
+.lux:nth-of-type(3n){--s:260deg;--dir:1}
+@media (prefers-reduced-motion:reduce){.lux:hover::after{animation:none;opacity:0}}
+
+/* ============================================================
+   HEADER (liquid glass)
+   ============================================================ */
+.header{position:sticky;top:0;z-index:50;transition:background-color .4s,border-color .4s;border-bottom:1px solid transparent}
+.header.scrolled{background:rgba(251,249,248,.74);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-color:var(--line)}
+.header .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:var(--header);gap:16px}
+.header .nav{grid-column:1;grid-row:1;justify-self:start}
+.header .brand{grid-column:2;grid-row:1;font-size:24px}
+.header .header-actions{grid-column:3;grid-row:1;justify-self:end}
+.header:not(.scrolled){color:#fff}
+.header:not(.scrolled) .brand-spa{color:#fff}
+.header:not(.scrolled) .nav a,.header:not(.scrolled) .lang-btn{color:rgba(255,255,255,.82)}
+.header:not(.scrolled) .nav a:hover,.header:not(.scrolled) .lang-btn:hover{color:#fff;background:transparent}
+.header:not(.scrolled) .nav a::after{background:#fff}
+.header:not(.scrolled) .portal-btn{color:#fff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.08)}
+.header:not(.scrolled) .portal-btn:hover{background:#fff;color:var(--ink)}
+.header:not(.scrolled) .menu-btn span,.header:not(.scrolled) .menu-btn span::before,.header:not(.scrolled) .menu-btn span::after{background:#fff}
+.nav{display:flex;gap:clamp(18px,2.4vw,32px);font-size:15px}
+.nav a{text-decoration:none;color:var(--muted);transition:color .3s;position:relative}
+.nav a:hover{color:var(--ink)}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}
+.nav a:hover::after{transform:scaleX(1)}
+.header-actions{display:flex;align-items:center;gap:10px}
+.lang-btn{font-size:13px;font-weight:500;letter-spacing:.08em;color:var(--muted);padding:8px 10px;border-radius:999px;transition:color .3s,background .3s}
+.lang-btn:hover{color:var(--ink);background:rgba(35,29,39,.05)}
+.menu-btn{display:none;width:44px;height:44px;border-radius:999px;align-items:center;justify-content:center}
+.menu-btn span{display:block;width:20px;height:1.5px;background:var(--ink);position:relative}
+.menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0;width:20px;height:1.5px;background:var(--ink)}
+.menu-btn span::before{top:-6px}.menu-btn span::after{top:6px}
+@media (max-width:900px){
+  .nav{display:none}
+  .menu-btn{display:inline-flex}
+  .header .portal-btn{display:none}
+}
+.mobile-menu{position:fixed;inset:0;z-index:90;background:rgba(251,249,248,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;padding:24px var(--gutter);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s var(--ease),visibility 0s .4s}
+.mobile-menu.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .4s var(--ease)}
+.mobile-menu .top{display:flex;justify-content:space-between;align-items:center;height:48px}
+.mobile-menu nav{display:flex;flex-direction:column;gap:6px;margin-top:40px}
+.mobile-menu nav a{font-family:var(--serif);font-size:40px;text-decoration:none;padding:4px 0}
+.mobile-menu .bottom{margin-top:auto;display:grid;gap:12px;padding-bottom:env(safe-area-inset-bottom)}
+.close-x{width:44px;height:44px;border-radius:999px;font-size:28px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero-eyebrow{transition:opacity .45s var(--ease);font-size:13px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
+.dot{width:6px;height:6px;border-radius:50%;background:#F6C9DA;display:inline-block}
+.btn-light{background:#fff;color:var(--ink)}
+.btn-light:hover{background:var(--rose-soft);transform:translateY(-2px)}
+.btn-glass{color:#fff;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn-glass:hover{background:#fff;color:var(--ink);transform:translateY(-2px)}
+
+/* ============================================================
+   MANIFESTO (quote + trust facts + brands)
+   ============================================================ */
+.manifesto{background:#fff;text-align:center;overflow:hidden}
+.manifesto .aura{position:absolute;width:900px;height:900px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--iris-1),transparent 60%),radial-gradient(circle at 65% 45%,var(--iris-2),transparent 60%),radial-gradient(circle at 50% 70%,var(--iris-3),transparent 60%);filter:blur(80px);opacity:.45;pointer-events:none}
+.manifesto .wrap{position:relative}
+.manifesto h2{margin:20px auto 0;max-width:980px;font-size:clamp(42px,5.6vw,78px);line-height:1}
+.manifesto h2 em{color:var(--plum);font-style:italic}
+.manifesto blockquote{margin:clamp(20px,3vh,30px) auto 0;max-width:760px;font-family:var(--serif);font-size:clamp(23px,2.2vw,31px);line-height:1.25;font-weight:400;color:#4c4350;text-wrap:balance}
+.manifesto blockquote em{color:var(--plum)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:clamp(40px,7vh,72px) auto 0;max-width:1080px}
+.facts li{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:15px;color:#4c4350;padding:0 18px;line-height:1.4}
+.facts li + li{border-left:1px solid var(--line)}
+.facts svg{width:24px;height:24px;color:var(--rose)}
+.brands{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:clamp(36px,6vh,60px)}
+.brands-label{font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.rotator{position:relative;height:50px;width:min(360px,86vw)}
+.rotator .brand-word{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;animation:brandfade 12s var(--ease) infinite}
+.rotator .brand-word:nth-child(2){animation-delay:3s}
+.rotator .brand-word:nth-child(3){animation-delay:6s}
+.rotator .brand-word:nth-child(4){animation-delay:9s}
+@keyframes brandfade{0%{opacity:0;filter:blur(8px);transform:translateY(8px)}6%,20%{opacity:1;filter:blur(0);transform:none}26%,100%{opacity:0;filter:blur(8px);transform:translateY(-8px)}}
+.bw-gal{font-family:var(--sans);font-weight:400;letter-spacing:.32em;font-size:clamp(16px,1.7vw,20px)}
+.brand-word{font-size:clamp(24px,2.6vw,30px);color:var(--ink)}
+.bw-meso{font-family:var(--sans);font-weight:300;letter-spacing:.02em;text-transform:lowercase}
+.bw-lrp{font-family:var(--sans);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:clamp(17px,1.8vw,21px)}
+.bw-cs{font-family:var(--serif);font-style:italic;font-weight:500}
+@media (prefers-reduced-motion:reduce){
+  .rotator{height:auto;width:auto;display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+  .rotator .brand-word{position:static;opacity:1;animation:none}
+}
+@media (max-width:900px){
+  .manifesto{display:flex;align-items:center}
+  .facts{grid-template-columns:1fr 1fr;gap:26px 0}
+  .facts li{font-size:14.5px}
+  .facts li:nth-child(3){border-left:0}
+}
+
+/* ---------- Nuestras raíces ---------- */
+html:not([lang="es"]) .es-only{display:none !important}
+.roots{overflow:hidden;background:#fff}
+.roots .aura{position:absolute;width:1100px;height:1100px;right:-380px;top:50%;translate:0 -50%;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--iris-1),transparent 58%),radial-gradient(circle at 65% 45%,var(--iris-2),transparent 58%),radial-gradient(circle at 50% 72%,var(--iris-3),transparent 58%);-webkit-mask:radial-gradient(closest-side,#000 35%,transparent);mask:radial-gradient(closest-side,#000 35%,transparent);animation:raices 22s ease-in-out infinite alternate}
+@keyframes raices{to{transform:translate(-240px,60px) rotate(40deg)}}
+.roots .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vh,44px) clamp(40px,7vw,110px);align-items:end}
+.roots h2{font-size:clamp(46px,6.2vw,92px);line-height:.96;margin-top:16px}
+.roots h2 em{color:var(--plum);display:block}
+.roots .say p{font-family:var(--serif);font-size:clamp(21px,1.8vw,26px);line-height:1.32;color:#4c4350;font-weight:400}
+.roots .say p + p{font-family:var(--sans);font-size:16px;line-height:1.6;color:var(--muted);font-weight:300;margin-top:12px}
+.guides{grid-column:1 / -1}
+.g-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(35,29,39,.08);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.g-tabs::-webkit-scrollbar{display:none}
+.g-tabs button{flex:none;min-height:44px;padding:0 20px;border-radius:99px;font-size:14.5px;color:var(--muted);transition:background-color .35s,color .35s}
+.g-tabs button:hover{color:var(--ink)}
+.g-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.g-wall{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(20px,2.4vw,38px);margin-top:clamp(12px,2.4vh,26px)}
+.g-wall a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:clamp(2px,.5vh,6px) 0;font-family:var(--serif);font-weight:500;font-size:clamp(30px,3.5vw,52px);line-height:1.08;letter-spacing:-.01em;text-decoration:none;transition:opacity .5s var(--ease),color .3s}
+.g-wall a::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--iris-text);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.g-wall a:hover{color:var(--plum)}
+.g-wall a:hover::after{transform:scaleX(1)}
+.g-wall a.off{opacity:.2}
+.g-wall a.off:hover,.g-wall a.off:focus-visible{opacity:1}
+.g-wall small{align-self:flex-start;font-family:var(--sans);font-size:12px;font-weight:400;letter-spacing:0;color:var(--plum);margin:.5em 0 0 .5em}
+@media (hover:hover){.g-wall:hover a:not(:hover):not(.off){opacity:.42}}
+@media (max-width:900px){
+  .roots{display:flex;align-items:center}
+  .roots .aura{width:760px;height:760px;right:-420px;top:62%}
+  .roots .wrap{grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
+  .roots h2{font-size:44px;margin-top:12px}
+  .roots .say p{font-size:19px}.roots .say p + p{font-size:15px;margin-top:8px}
+  .guides{margin-top:6px;min-width:0}
+  .g-tabs button{padding:0 15px;font-size:14px}
+  .g-wall{gap:0 18px}.g-wall a{font-size:27px;padding:0}
+}
+@media (max-height:760px) and (min-width:901px){.g-wall a{font-size:clamp(28px,2.9vw,40px)}.roots h2{font-size:clamp(44px,5vw,70px)}}
+@media (prefers-reduced-motion:reduce){.roots .aura{animation:none}}
+
+/* ============================================================
+   01 · TREATMENTS — editorial index + panel
+   ============================================================ */
+.t-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);grid-template-rows:auto 1fr;gap:28px clamp(40px,6vw,96px)}
+.t-head{grid-column:1;grid-row:1}
+.t-list{grid-column:1;grid-row:2;align-self:start;border-top:1px solid var(--line)}
+.t-list button{width:100%;display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:clamp(11px,1.7vh,16px) 0;border-bottom:1px solid var(--line);text-align:left;font-family:var(--serif);font-size:clamp(22px,2.1vw,30px);color:#9a8f9e;position:relative;transition:color .4s var(--ease),padding .45s var(--ease)}
+.t-list button .n{font-family:var(--sans);font-size:12px;letter-spacing:.14em;color:var(--rose)}
+.t-list button .go{font-family:var(--sans);font-size:18px;opacity:0;transform:translateX(-8px);transition:all .4s var(--ease);color:var(--plum)}
+.t-list button::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:100%;background:var(--iris-text);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.t-list button:hover{color:var(--ink);padding-left:8px}
+.t-list button[aria-selected="true"]{color:var(--ink);padding-left:8px}
+.t-list button[aria-selected="true"]::after{transform:scaleX(1)}
+.t-list button[aria-selected="true"] .go{opacity:1;transform:none}
+.t-panels{grid-column:2;grid-row:1 / span 2;align-self:center}
+.t-panel{display:none;padding:clamp(28px,3.5vw,48px)}
+.t-panel.active{display:block;animation:fadeUp .6s var(--ease)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.kicker{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--plum)}
+.t-panel h3{font-size:clamp(32px,3.3vw,46px);margin-top:12px}
+.t-panel > p{margin-top:14px;color:var(--muted);max-width:520px}
+.t-protocols{margin-top:26px;border-top:1px solid var(--line)}
+.t-protocols li{display:grid;grid-template-columns:28px 1fr;gap:4px 12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.t-protocols .i{font-family:var(--serif);font-style:italic;color:var(--rose);font-size:18px;line-height:1.4}
+.t-protocols h4{font-family:var(--sans);font-size:16.5px;font-weight:500;line-height:1.4}
+.t-protocols p{grid-column:2;font-size:15px;color:var(--muted)}
+.t-note{font-size:13.5px;color:var(--muted);margin-top:14px}
+.t-panel > .hair-status,.menu-grid .hair-status{font-size:13.5px;color:#843e4d}
+.menu-grid .hair-status{display:block;margin-top:2px}
+.t-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:26px}
+#c-hair .t-actions{margin-top:10px}
+.price-link{display:inline-flex;align-items:center;gap:10px;font-size:14.5px;color:var(--ink);text-decoration:none;position:relative;padding-bottom:4px}
+.price-link svg{width:17px;height:17px;color:#25D366}
+.price-link::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--iris-text);transform:scaleX(.3);transform-origin:left;transition:transform .5s var(--ease)}
+.price-link:hover::after{transform:scaleX(1)}
+.menu-footer{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;margin-top:22px}
+.menu-note{font-size:13.5px;color:var(--muted)}
+@media (max-width:900px){
+  .t-grid{grid-template-columns:1fr;grid-template-rows:none}
+  .t-head,.t-list,.t-panels{grid-column:1;grid-row:auto}
+  .t-list{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border:0;margin:0 calc(var(--gutter) * -1);padding:0 var(--gutter)}
+  .t-list::-webkit-scrollbar{display:none}
+  .t-list li{flex:none}
+  .t-list button{display:block;width:auto;padding:10px 16px;font-family:var(--sans);font-size:14.5px;border:1px solid var(--line);color:var(--muted);background:#fff}
+  .t-list button .n,.t-list button .go,.t-list button::after{display:none}
+  .t-list button:hover,.t-list button[aria-selected="true"]{padding-left:16px}
+  .t-list button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .t-panel{padding:26px 22px}
+}
+
+/* Full menu dialog */
+dialog.menu-dialog{border:0;padding:0;max-width:min(920px,94vw);width:100%;background:#fff;color:var(--ink);box-shadow:0 40px 100px -30px rgba(0,0,0,.45)}
+dialog.menu-dialog::backdrop{background:rgba(35,29,39,.5);backdrop-filter:blur(6px)}
+.menu-dialog .inner{padding:clamp(28px,4vw,52px);position:relative}
+.menu-dialog .close-x{position:absolute;top:14px;right:14px}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 40px;margin-top:28px}
+.menu-grid h5{margin:0 0 12px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--plum);font-weight:500}
+.menu-grid ul{display:grid;gap:8px;font-size:15.5px;color:var(--muted)}
+@media (max-width:700px){.menu-grid{grid-template-columns:1fr}}
+
+/* ============================================================
+   02 · ADVISORY (dark)
+   ============================================================ */
+.advisory{background:var(--ink);color:#F3EEF1;overflow:hidden}
+.advisory .aura{position:absolute;width:780px;height:780px;border-radius:50%;bottom:-420px;left:-260px;background:radial-gradient(circle at 30% 30%,var(--iris-1),transparent 60%),radial-gradient(circle at 70% 40%,var(--iris-2),transparent 62%),radial-gradient(circle at 50% 75%,var(--iris-3),transparent 60%);filter:blur(60px);opacity:.22;pointer-events:none}
+.advisory .wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,100px);align-items:center}
+.advisory .eyebrow{color:#E7BFD0}
+.advisory .h2 em{color:#E7BFD0}
+.advisory .lead{color:rgba(243,238,241,.72)}
+.goal-list{border-top:1px solid rgba(255,255,255,.12)}
+.goal-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(14px,2.4vh,22px) 4px;border-bottom:1px solid rgba(255,255,255,.12);font-family:var(--serif);font-size:clamp(28px,3.2vw,40px);transition:padding .45s var(--ease),color .3s;position:relative}
+.goal-list li::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:100%;background:linear-gradient(90deg,#F7CBDC,#DCC8F2,#C9DBF5);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.goal-list li:hover{padding-left:16px;color:#fff}
+.goal-list li:hover::after{transform:scaleX(1)}
+.goal-list li small{font-family:var(--sans);font-size:13px;letter-spacing:.14em;color:rgba(243,238,241,.5)}
+.advisory-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:34px}
+.advisory-actions .text-link{color:#E7BFD0}
+.advisory .btn-primary{background:#fff;color:var(--ink)}
+.advisory .btn-primary:hover{background:#F4E6EC}
+.fineprint{font-size:13px;color:rgba(243,238,241,.5);margin-top:16px;max-width:460px}
+@media (max-width:900px){.advisory .wrap{grid-template-columns:1fr}}
+
+/* ============================================================
+   03 · RESULTS (antes/después a pantalla completa)
+   ============================================================ */
+.rx-stage{position:relative;margin-top:calc(var(--header) * -1);height:100svh;min-height:600px;overflow:hidden;scroll-snap-align:start;background:#25171D;color:#fff;font-weight:400;line-height:1.5;--pos:50%}
+.rx-photo{position:absolute;inset:0;overflow:hidden;background:radial-gradient(90% 80% at 50% 40%,#8A6E7B,#5C4552 60%,#3A2832);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rx-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.rx-layer.rx-after{clip-path:inset(0 0 0 var(--pos))}
+.rx-cam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.3s cubic-bezier(.45,.05,.15,1)}
+.rx-cam img{position:absolute;max-width:none;object-fit:cover} /* posición y tamaño: CASE.ext */
+.rx-stage:not(.ready) .rx-cam img{opacity:0}
+.rx-layer.rx-before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.still .rx-cam{transition:none!important}
+.rx-cam svg{position:absolute;inset:0;width:100%;height:100%}
+.rx-zone{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:1 7;vector-effect:non-scaling-stroke;opacity:0;transition:opacity .8s var(--ease);filter:drop-shadow(0 0 1px rgba(35,20,28,.8))}
+@media (min-width:761px){.rx-zone{stroke-width:calc(3.4px*var(--k,1));stroke-dasharray:calc(.1px*var(--k,1)) calc(8.5px*var(--k,1))}}
+.ghost .rx-zone{opacity:.62}
+.rx-zone.on{opacity:.95}
+
+.rx-scrim{position:absolute;inset:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.62),rgba(37,23,29,0) 24%),radial-gradient(75% 75% at 0 8%,rgba(37,23,29,.78),rgba(37,23,29,.5) 45%,rgba(37,23,29,0) 100%)}
+.rx-scrim.rx-bottom{background:linear-gradient(0deg,rgba(37,23,29,.94),rgba(37,23,29,.82) 13%,rgba(37,23,29,.4) 22%,rgba(37,23,29,0) 32%)}
+
+.rx-line{position:absolute;top:0;bottom:0;left:var(--pos);width:0;pointer-events:none}
+.rx-line::before{content:"";position:absolute;top:0;bottom:0;left:0;width:1px;background:linear-gradient(180deg,transparent 8%,rgba(255,255,255,.9) 22%,rgba(255,255,255,.9) 68%,transparent 77%)}
+.dragging .rx-line::before{background:rgba(255,255,255,.9)}
+.rx-knob{position:absolute;top:62%;left:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.94);color:var(--plum);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px -6px rgba(35,20,28,.55)}
+.rx-knob svg{width:26px}
+.rx-knob .rx-hand{position:absolute;width:50px;left:calc(50% - 16px);top:calc(50% + 2px);opacity:0;transform:translate(8px,16px);transform-origin:33% 10%;transition:opacity .45s var(--ease),transform .45s var(--ease);filter:drop-shadow(0 5px 10px rgba(35,20,28,.45));pointer-events:none}
+.rx-knob .rx-hand.in{opacity:1;transform:none}.rx-knob .rx-hand.in.press{transform:scale(.88)}
+.rx-knob::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #fff;opacity:0}
+.rx-knob:has(.press)::before{animation:rxtap .8s var(--ease) 1}
+.rx-names{display:none}
+@media (max-width:760px){
+  .rx-names{display:block;position:absolute;inset:0;pointer-events:none;transition:opacity .45s var(--ease)}
+  .rx-name{position:absolute;transform:translateY(-50%);min-height:44px;padding:0;display:flex;align-items:center;gap:7px;white-space:nowrap;pointer-events:auto;font-size:12.5px;font-weight:500;letter-spacing:.02em;color:#fff;text-shadow:0 0 3px rgba(35,20,28,.75),0 1px 10px rgba(35,20,28,.85)}
+  .rx-name.izq{flex-direction:row-reverse}
+  .rx-name i{width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3.5px rgba(255,255,255,.28),0 1px 6px rgba(35,20,28,.6)}
+  .zoomed .rx-names,.busy .rx-names{display:none}
+}
+@keyframes rxtap{0%{opacity:.9;transform:none}100%{opacity:0;transform:scale(1.9)}}
+.rx-range{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.rx-range:focus-visible ~ .rx-line .rx-knob{outline:3px solid #fff;outline-offset:4px}
+
+.rx-head{position:absolute;left:0;right:0;top:calc(var(--header) + clamp(18px,4vh,44px));pointer-events:none}
+.rx-head h1{font-size:clamp(44px,5.1vw,78px);line-height:.98;margin-top:14px;max-width:7em}
+.rx-head em{display:block;width:fit-content;padding:0 .08em .12em 0;margin-bottom:-.12em;background:linear-gradient(120deg,#F7CBDC 0%,#DCC8F2 50%,#C9DBF5 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.zoomed .rx-head h1{opacity:0}
+.rx-head h1{transition:opacity .5s}
+.zoomed .rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.6),rgba(37,23,29,0) 17%)}
+.zoomed .hero-eyebrow,.zoomed .rx-head .rx-place{opacity:0}
+.rx-panel{position:absolute;left:0;right:0;bottom:0;padding-bottom:22px;pointer-events:none}
+.rx-panel .rx-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:clamp(20px,3vw,44px);align-items:center}
+.rx-txt{min-height:66px;display:flex;align-items:center}
+.rx-txt h3{font-size:clamp(25px,2.2vw,31px);text-wrap:balance}
+.rx-chips{display:flex;gap:8px;pointer-events:auto}
+.rx-chip{min-height:44px;padding:0 17px;border-radius:99px;border:1px solid rgba(255,255,255,.28);display:inline-flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;transition:background .3s,color .3s,border-color .3s}
+.rx-chip:hover{border-color:#fff}
+.rx-chip[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+.rx-cta{pointer-events:auto;min-height:48px;padding:0 24px;border-radius:99px;background:#fff;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap}
+.rx-cta:hover{background:#F4E6EC}
+.rx-foot{font-size:12.5px;color:rgba(255,255,255,.8);margin-top:10px}
+.rx-back{position:absolute;right:max(var(--gutter),calc((100vw - 1240px)/2 + var(--gutter)));top:calc(var(--header) + 18px);min-height:44px;padding:0 18px;border-radius:99px;background:rgba(37,23,29,.62);font-size:14px;opacity:0;pointer-events:none;transition:opacity .4s}
+.zoomed .rx-back{opacity:1;pointer-events:auto}
+#results :focus-visible{outline-color:#fff}
+
+/* Al mover la línea, todo se retira y queda solo la piel */
+.rx-row,.rx-base{transition:opacity .45s var(--ease)}
+/* Mientras la línea se mueve solo quedan la foto, la línea y Antes / Después. Todo lo demás se oculta aquí, de una vez:
+   .rx-ui son los bloques completos y sus hijos heredan la visibilidad. */
+@media (max-width:760px){.dragging .rx-ui{visibility:hidden}.dragging .rx-tag{visibility:visible}}
+/* Computadora: el mismo cambio, con fundido suave */
+@media (min-width:761px){
+  .rx-head,.rx-case,.rx-row,.rx-base{transition:opacity .45s var(--ease)}
+  .dragging .rx-ui:not(.rx-panel),.dragging .rx-row,.dragging .rx-base,.dragging .rx-view{opacity:0!important;transition-duration:.2s}
+  .dragging .rx-panel *{pointer-events:none}
+}
+.rx-stage,.rx-photo{touch-action:pan-y}
+.rx-knob{pointer-events:auto;touch-action:none}.rx-knob::after{content:"";position:absolute;inset:-14px}
+
+@media (max-width:1180px) and (min-width:761px){.rx-chips{gap:4px}.rx-chip{padding:0 10px;font-size:13px}.rx-panel .rx-row{gap:14px}}
+.rx-chip em{font-style:normal}
+@media (max-width:760px){
+  /* La foto mide la pantalla con la barra del navegador oculta; --sl es lo que ocupa esa barra.
+     Textos y botones se quedan pegados al borde visible, haya barra o no. */
+  .rx-stage{--sv:max(600px,100svh);--sl:calc(100lvh - 100svh);height:calc(var(--sv) + var(--sl));min-height:0;overflow:clip}
+  /* En iPhone la barra flota sobre la página y 100lvh no llega al borde real: la foto sigue por debajo */
+  .rx-photo{overflow:clip}
+  .rx-ptrack{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+  .rx-ptrack::before,.rx-strack::before{content:"";display:block;height:var(--sl)}
+  .rx-strack{position:absolute;left:0;right:0;bottom:calc(-1*var(--sl));height:calc(var(--pie,200px) + 90px + 2*var(--sl));pointer-events:none}
+  /* Foto a pantalla completa; los controles flotan encima de su parte baja */
+  .rx-panel{position:sticky;bottom:0;padding:0 0 14px}
+  .rx-panel .rx-row{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .rx-txt{min-height:32px}
+  .rx-txt h3{font-size:24px;white-space:nowrap}
+  .rx-chips{display:flex;justify-content:space-between;gap:0;border-top:1px solid rgba(255,255,255,.22)}
+  .rx-chip{position:relative;flex-direction:column;justify-content:flex-start;gap:0;justify-content:center;min-height:44px;padding:0;border:0;border-radius:0;font-size:13px;color:rgba(255,255,255,.86)}
+  .rx-chip::before{content:"";position:absolute;top:-1px;left:0;right:0;height:2px;background:#fff;transform:scaleX(0);transition:transform .5s var(--ease)}
+  .rx-chip[aria-pressed=true]{background:none;color:#fff}
+  .rx-chip[aria-pressed=true]::before{transform:none}
+  .rx-cta{position:absolute;right:var(--gutter);bottom:14px;min-height:44px;padding:0 17px;font-size:14px}
+  .rx-foot{margin:10px 186px 0 0;min-height:44px;display:flex;align-items:center;font-size:10.5px;line-height:1.3}
+  .rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.6),rgba(37,23,29,.32) 24%,rgba(37,23,29,0) 40%)}
+  .rx-scrim.rx-bottom{position:sticky;inset:auto;top:auto;bottom:calc(-1*var(--sl));height:calc(var(--pie,200px) + 90px + var(--sl));background:linear-gradient(0deg,rgba(37,23,29,.92) var(--sl),rgba(37,23,29,.8) calc(var(--pie,200px)*.55 + var(--sl)),rgba(37,23,29,.5) calc(var(--pie,200px) + var(--sl)),rgba(37,23,29,.18) calc(var(--pie,200px) + 45px + var(--sl)),rgba(37,23,29,0) calc(var(--pie,200px) + 90px + var(--sl)))}
+  .rx-head h1{font-size:clamp(29px,8.4vw,34px);margin-top:6px;line-height:1.04}
+  .rx-head{top:calc(var(--header) - 4px)}
+  .rx-back{top:calc(var(--header) + 2px);right:auto;left:var(--gutter)}
+  .rx-zone{stroke-dasharray:1 4.5}
+  .rx-knob{top:calc(var(--sv) - 162px);width:46px;height:46px;margin:-23px 0 0 -23px;transition:top .8s var(--ease)}
+  
+  .rx-line{bottom:calc(var(--pie,200px) + 8px + var(--sl))}
+  .dragging .rx-line{bottom:0}
+}
+@media (min-width:761px) and (max-height:760px){.rx-head h1{font-size:clamp(40px,4.5vw,60px)}}
+/* Antes / Después (fijos) y vistas del caso, en una sola línea */
+.rx-tags{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-bottom:clamp(6px,1.6vh,16px)}
+.rx-tag{font-size:12px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;text-shadow:0 0 14px rgba(35,20,28,.75),0 0 3px rgba(35,20,28,.45)}
+.rx-tag:last-child{justify-self:end;margin-right:-.24em}
+.rx-view{position:relative;display:flex;align-items:center;pointer-events:auto;transition:opacity .45s var(--ease);grid-column:2;grid-row:1}
+.rx-tag:last-child{grid-column:3;grid-row:1}
+.rx-view button{min-height:44px;padding:0 18px;font-size:14.5px;text-shadow:0 0 12px rgba(35,20,28,.6)}
+.rx-view[hidden]{display:none}
+.zoomed .rx-view{opacity:0;pointer-events:none}
+/* Cambio de caso: letras verticales en los bordes, sin fondo */
+.rx-case{position:absolute;z-index:1;top:44%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:14px;min-width:44px;padding:14px 12px;font-size:12px;letter-spacing:.16em;text-shadow:0 0 14px rgba(35,20,28,.8),0 0 3px rgba(35,20,28,.5)}
+.rx-case span{writing-mode:vertical-rl;white-space:nowrap}
+.rx-prev span{transform:rotate(180deg)}
+.rx-case svg{width:11px;overflow:visible;filter:drop-shadow(0 0 5px rgba(35,20,28,.7))}
+.rx-prev{left:max(6px,calc((100vw - 1440px)/2))}.rx-next{right:max(6px,calc((100vw - 1440px)/2))}
+.rx-case svg{transition:transform .35s var(--ease)}.rx-next:hover svg{transform:translateX(4px)}.rx-prev:hover svg{transform:translateX(-4px)}
+.zoomed .rx-photo::after,.dragging .rx-photo::after{opacity:0}
+.rx-photo::after{content:"";position:absolute;inset:0 0 0 auto;width:min(130px,17vw);pointer-events:none;background:linear-gradient(270deg,rgba(37,23,29,.42),rgba(37,23,29,0));transition:opacity .5s var(--ease)}
+.nudge .rx-next svg{animation:rxnudge 1.1s var(--ease) 2}
+@keyframes rxnudge{0%,100%{transform:none}45%{transform:translateX(7px)}}
+.zoomed .rx-case{opacity:0;pointer-events:none}
+.busy .rx-cam img{opacity:.55}.rx-cam img{transition:opacity .3s}
+.rx-head h1 b{font-weight:inherit}
+.rx-place{font-size:13.5px;color:rgba(255,255,255,.86);transition:opacity .45s var(--ease)}
+.rx-place strong{font-weight:500;color:#fff;margin-right:.3em}
+.rx-head .rx-place{display:none}
+.rx-base{display:flex;align-items:center;gap:clamp(18px,2.4vw,34px);margin-top:10px}
+.rx-base .rx-foot{margin:0;flex:1}
+.rx-base .rx-place{white-space:nowrap}
+.rx-cue{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:32px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.rx-cue i{display:block;width:1px;height:26px;background:linear-gradient(rgba(255,255,255,.95),rgba(255,255,255,.1));animation:cue 2.4s var(--ease) infinite;transform-origin:top}
+@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media (min-width:761px) and (max-width:1100px){.rx-base .rx-place{display:none}}
+@media (max-width:760px){
+  .rx-tags{grid-template-columns:1fr 1fr;min-height:0;margin:0 0 2px;row-gap:2px}
+  .rx-tag{font-size:11px;letter-spacing:.2em}
+  .rx-tag:last-child{grid-column:2;margin-right:-.2em}
+  .rx-view{grid-column:1/-1;grid-row:2;justify-self:center}
+  .rx-view button{padding:0 16px;font-size:14px}
+  .rx-prev{display:none}
+  .rx-next{right:0;top:calc(.37*var(--sv) + 8px);font-size:11px;gap:10px;padding:12px 8px}
+  .rx-head h1{max-width:none}
+  .hero-eyebrow{font-size:clamp(8.5px,2.62vw,11px);letter-spacing:.1em;gap:8px;flex-wrap:nowrap;white-space:nowrap}
+  .rx-head .rx-place{display:block;margin-top:9px;font-size:13px}
+  .rx-base{display:block;margin:0}.rx-base .rx-foot{display:flex;margin:10px 186px 0 0}
+  .rx-base .rx-place,.rx-cue{display:none}
+}
+@media (max-width:760px){
+  .rx-foot{font-size:10.5px}
+  /* Una sola línea con Antes, vistas (o la frase de la zona) y Después; las zonas van sobre el rostro */
+  .rx-tags{grid-template-columns:auto 1fr auto;min-height:44px;margin:0}
+  .rx-tags .rx-view{grid-column:2;grid-row:1}
+  .rx-tags .rx-tag:last-child{grid-column:3}
+  .rx-view button{padding:0 14px}
+  .rx-panel .rx-row{gap:0}
+  .rx-txt{position:absolute;left:0;right:0;top:0;height:44px;min-height:0;justify-content:center;opacity:0;transition:opacity .45s var(--ease);pointer-events:none}
+  .rx-txt h3{font-size:clamp(15px,4.25vw,18px)}
+  .zoomed .rx-txt,.rx-tags:has([hidden]) + .rx-row .rx-txt{opacity:1}
+  .rx-chips{display:none}
+  .rx-base .rx-foot{display:block;min-height:0;margin:0;height:44px;padding-top:8px;font-size:clamp(9.4px,2.67vw,10.5px);line-height:1.35;white-space:nowrap}
+  .rx-foot span{display:block}
+  .rx-cta{padding:0 15px}
+  .still .rx-txt{transition:none!important}
+}
+.rx-view button{position:relative;z-index:1;color:#fff;transition:color .45s var(--ease);white-space:nowrap}
+.rx-view button[aria-pressed=true]{background:none}
+.rx-thumb{position:absolute;left:0;top:5px;bottom:5px;border-radius:99px;background:rgba(255,255,255,.24);transition:transform .55s var(--ease),width .55s var(--ease)}
+.rx-view button.next::before{content:"";position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.22);box-shadow:0 0 0 0 rgba(255,255,255,.55);animation:rxpulse 1.3s var(--ease) 2}
+@keyframes rxpulse{0%{opacity:0;box-shadow:0 0 0 0 rgba(255,255,255,.6)}35%{opacity:1}100%{opacity:0;box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+
+/* Sobre esta sección el encabezado va transparente y el botón de agendar reemplaza al flotante */
+.over-results .brand-piel{color:#fff}
+.over-results .header:not(.scrolled) .nav a,.over-results .header:not(.scrolled) .lang-btn{color:#fff}
+.wa-float,.fab{visibility:visible}
+@media (max-width:900px){.over-results .fab{opacity:0;visibility:hidden;pointer-events:none}}
+@media (max-width:1320px){.over-results .wa-float{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#results *{transition:none!important}}
+
+/* ============================================================
+   04 · TEAM — editorial portraits
+   ============================================================ */
+.team{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,3vw,44px);align-items:start}
+.person{display:flex;flex-direction:column}
+.portrait{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--iris);display:flex;align-items:flex-end;justify-content:flex-start;padding:22px}
+.portrait::before{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;right:-15%;top:-25%;background:radial-gradient(circle,rgba(255,255,255,.85),transparent 70%)}
+.portrait .mono{position:absolute;right:22px;bottom:6px;font-family:var(--serif);font-style:italic;font-size:clamp(80px,9vw,128px);line-height:1;color:rgba(122,62,92,.18)}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.p-body{padding:clamp(20px,2.4vw,28px) clamp(20px,2.4vw,28px) 26px}
+.person h3{font-size:clamp(28px,2.6vw,34px)}
+.person .role{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--plum);margin-top:6px}
+.person .bio{margin-top:12px;font-size:15px;color:#4c4350}
+.creds{margin-top:16px;border-top:1px solid var(--line)}
+.creds li{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:8px 0;border-bottom:1px solid var(--line);color:#4c4350}
+.creds li span:last-child{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.person .li{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;text-decoration:none;color:var(--muted)}
+.person .li:hover{color:var(--ink)}
+.person .li svg{width:16px;height:16px}
+@media (max-width:900px){.team{grid-template-columns:1fr 1fr}.team-intro{grid-column:1 / -1}}
+@media (max-width:640px){.team{grid-template-columns:1fr}}
+
+/* ---------- Compact chapters for shorter laptop screens (e.g. 1366×768) ---------- */
+@media (min-width:901px) and (max-height:820px){
+  .snap{padding-top:calc(var(--header) + 14px);padding-bottom:18px}
+  .h2{font-size:clamp(32px,3.8vw,46px);margin-top:10px}
+  .lead{font-size:15.5px;margin-top:10px}
+  .manifesto h2{font-size:clamp(40px,4.8vw,62px)}.manifesto blockquote{font-size:clamp(22px,2vw,27px)}
+  .facts{margin-top:32px}.brands{margin-top:26px}
+  .t-grid{row-gap:16px}
+  .t-list button{padding:8px 0;font-size:clamp(20px,1.8vw,25px)}
+  .t-panel{padding:24px 30px}
+  .t-panel h3{font-size:clamp(26px,2.6vw,34px)}
+  .t-panel > p{font-size:15.5px;margin-top:8px}
+  .t-protocols{margin-top:14px}
+  .t-protocols li{padding:9px 0}
+  .t-protocols p{font-size:14px}
+  .t-note{margin-top:8px}
+  .t-actions{margin-top:14px}
+  .t-actions .btn{min-height:44px}
+  .menu-footer{margin-top:12px}
+  .goal-list li{padding:11px 4px;font-size:clamp(24px,2.6vw,32px)}
+  .advisory-actions{margin-top:22px}
+  .portrait{aspect-ratio:16/8;padding:16px}
+  .portrait .mono{font-size:88px}
+  .p-body{padding:16px 20px 18px}
+  .person .bio{font-size:14px;margin-top:8px}
+  .creds{margin-top:10px}
+  .creds li{padding:5px 0;font-size:13px}
+  .person .li{margin-top:8px}
+  .map{min-height:min(52svh,440px)}
+  .loc{margin-top:16px}
+  .addr-big{font-size:28px}
+  .mode-tabs{margin-top:16px}
+  .route{padding:9px 0}
+  .loc-actions{padding-top:14px}
+  .faq summary{padding:12px 0;font-size:16.5px}
+  .contact-ways{margin-top:16px}
+  .cway{padding:12px 18px}
+  form.cform{padding:22px 28px;gap:8px}
+  .field input{padding:8px 0}
+  .field textarea{min-height:60px}
+  .footer{margin-top:16px;padding-top:24px}
+  .footer .bottom{margin-top:14px;padding-top:12px}
+}
+
+/* ============================================================
+   05 · LOCATION — real map, quiet panel
+   ============================================================ */
+.loc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,3vw,44px);align-items:stretch;margin-top:clamp(22px,4vh,40px)}
+.map{min-height:min(56svh,520px);overflow:hidden;background:#EEE9EC}
+#leaflet-map{position:absolute;inset:0;background:#F4F1F2;z-index:0}
+.leaflet-container{font-family:var(--sans)}
+.leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.08)}
+#leaflet-map.esri .leaflet-tile-pane{filter:none}
+.leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.75)!important}
+.leaflet-control-zoom a{border-radius:0!important;color:var(--ink)!important}
+.route-anim{stroke-dasharray:.1 7;stroke-linecap:round;animation:routeflow 1.6s linear infinite}
+@keyframes routeflow{to{stroke-dashoffset:-7.1}}
+.mk{display:flex;align-items:center;gap:2px;transform:translate(-12px,-50%);width:max-content;filter:drop-shadow(0 2px 5px rgba(35,29,39,.22));cursor:pointer;transition:transform .3s var(--ease),opacity .3s}
+.mk.sel{transform:translate(-12px,-50%) scale(1.12)}
+.mk .b{width:17px;height:17px;font-size:9.5px;border:1.5px solid #fff}
+.mk-ic{width:26px;height:26px;border-radius:50%;background:#fff;color:var(--plum);display:flex;align-items:center;justify-content:center;border:1px solid rgba(122,62,92,.25)}
+.mk-ic svg{width:15px;height:15px}
+.mk-lbl{background:#fff;font-size:11px;font-weight:500;padding:3px 7px;margin-left:4px;white-space:nowrap;color:var(--ink)}
+.mk-home{position:relative;transform:translate(-8px,-8px)}
+.mk-home .dot{width:16px;height:16px;border-radius:50%;display:block;border:2px solid #fff;background:conic-gradient(from 0deg,#D97CA0,#B87CD1,#7CA3D9,#D97CA0);box-shadow:0 2px 8px rgba(35,29,39,.3);animation:homepulse 2.6s infinite,homespin 6s linear infinite}
+@keyframes homepulse{0%{box-shadow:0 0 0 0 rgba(184,124,209,.5),0 2px 8px rgba(35,29,39,.3)}70%{box-shadow:0 0 0 14px rgba(184,124,209,0),0 2px 8px rgba(35,29,39,.3)}100%{box-shadow:0 0 0 0 rgba(184,124,209,0),0 2px 8px rgba(35,29,39,.3)}}
+@keyframes homespin{to{filter:hue-rotate(40deg)}}
+.mk-home .card{position:absolute;left:24px;top:-12px;background:#fff;padding:7px 11px;white-space:nowrap;box-shadow:var(--shadow)}
+.mk-home .card strong{font-family:var(--serif);font-style:italic;font-weight:500;font-size:17px;display:block;line-height:1.1}
+.mk-home .card span{font-size:10.5px;color:var(--muted)}
+.route.pickable{cursor:pointer;transition:background .3s,padding .35s var(--ease);position:relative}
+.route.pickable:hover{background:rgba(246,217,227,.25)}
+.route.pickable::before{content:"";position:absolute;left:0;top:-1px;bottom:-1px;width:2px;background:var(--iris-text);transform:scaleY(0);transition:transform .4s var(--ease)}
+.route.sel{padding-left:12px}
+.route.sel::before{transform:scaleY(1)}
+
+.loc-info{display:flex;flex-direction:column}
+.addr-big{font-family:var(--serif);font-size:clamp(28px,2.8vw,38px);line-height:1.1}
+.addr-sub{font-size:14.5px;color:var(--muted);margin-top:6px}
+.hours{display:flex;gap:10px;align-items:center;font-size:14.5px;margin-top:14px;color:#4c4350}
+.hours i{width:7px;height:7px;border-radius:50%;background:var(--rose);display:inline-block}
+.mode-tabs{display:flex;gap:22px;margin-top:clamp(20px,3.5vh,32px);border-bottom:1px solid var(--line)}
+.mode-tabs button{padding:0 0 10px;font-size:14px;color:var(--muted);position:relative;transition:color .3s;display:inline-flex;align-items:center;gap:7px}
+.ico{width:17px;height:17px;flex:none}
+.walk{display:inline-flex;align-items:center;gap:5px}
+.walk .ico{width:14px;height:14px;opacity:.8}
+@media (max-width:520px){.mode-tabs{gap:0;justify-content:space-between}.mode-tabs button span{display:none}.mode-tabs .ico{width:21px;height:21px}}
+.mode-tabs button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--iris-text);transform:scaleX(0);transition:transform .45s var(--ease)}
+.mode-tabs button[aria-selected="true"]{color:var(--ink)}
+.mode-tabs button[aria-selected="true"]::after{transform:scaleX(1)}
+.mode-panel{display:none}
+.mode-panel.active{display:block;animation:fadeUp .45s var(--ease)}
+.route{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.bullets{display:flex;gap:3px;flex-wrap:wrap}
+.b{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:11px;color:#fff}
+.b.ace{background:#0039A6}.b.r123{background:#EE352E}.b.bdfm{background:#FF6319}.b.nqrw{background:#FCCC0A;color:#000}
+.tag-s{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--plum);font-weight:500}
+.route strong{font-weight:500}
+.route .sub{display:block;font-size:13px;color:var(--muted)}
+.walk{font-size:13px;color:var(--plum);white-space:nowrap;text-decoration:none}
+.loc-actions{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:auto;padding-top:22px}
+@media (max-width:900px){
+  .loc{grid-template-columns:1fr}
+  .map{min-height:300px;position:relative}
+  .route{grid-template-columns:84px 1fr auto}
+}
+
+/* ============================================================
+   06 · FAQ
+   ============================================================ */
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(32px,6vw,90px);align-items:center}
+.faq details{border-bottom:1px solid var(--line);position:relative}
+.faq details:first-child{border-top:1px solid var(--line)}
+.faq details::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:100%;background:var(--iris-text);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.faq details[open]::after{transform:scaleX(1)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:clamp(14px,2.2vh,22px) 0;font-size:17.5px;font-weight:400}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .plus{flex:none;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;transition:transform .4s var(--ease);color:var(--plum);font-size:20px}
+.faq details[open] summary .plus{transform:rotate(45deg)}
+.faq details p{padding:0 48px 20px 0;color:var(--muted);font-size:15.5px}
+@media (max-width:900px){.faq-grid{grid-template-columns:1fr}}
+
+/* ============================================================
+   07 · CONTACT + FOOTER (one chapter)
+   ============================================================ */
+.contact{background:#fff;flex-direction:column;align-items:stretch;justify-content:space-between;padding-bottom:0}
+.contact .wrap.top{flex:1;display:flex;align-items:center}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,90px);align-items:center;width:100%}
+.contact-ways{margin-top:28px}
+.cway{display:flex;align-items:center;gap:16px;padding:18px 22px;text-decoration:none}
+.cway + .cway{margin-top:8px}
+.cway .ic{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;color:var(--plum);flex:none}
+.cway .ic svg{width:22px;height:22px}
+.cway.wa .ic{color:#1a9e52}
+.cway strong{display:block;font-weight:500}
+.cway span{font-size:14px;color:var(--muted)}
+form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--bg)}
+.field{display:grid;gap:4px}
+.field label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.field input,.field textarea{width:100%;font:inherit;font-size:16px;font-weight:400;color:var(--ink);padding:12px 0;border:0;border-bottom:1px solid #d9cdd4;background:transparent;outline:none;transition:border-color .3s;border-radius:0}
+.field input:focus,.field textarea:focus{border-bottom-color:var(--plum)}
+.field textarea{resize:vertical;min-height:84px}
+.form-status{font-size:14.5px;min-height:1.4em}
+.form-status.ok{color:#1a7a45}.form-status.err{color:#b3261e}
+.footer{background:var(--ink);color:#EDE6EA;padding:40px 0 calc(28px + env(safe-area-inset-bottom));margin-top:clamp(28px,5vh,56px)}
+.footer .row{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.footer .brand{font-size:24px}.footer .brand-spa{color:#fff}
+.footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px}
+.footer a{text-decoration:none;color:rgba(237,230,234,.78);transition:color .3s}
+.footer a:hover{color:#fff}
+.socials{display:flex;gap:8px}
+.socials a{width:40px;height:40px;border:1px solid rgba(255,255,255,.18);display:inline-flex;align-items:center;justify-content:center}
+.socials a:hover{border-color:#fff}
+.socials svg{width:17px;height:17px}
+.footer .bottom{margin-top:26px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:12.5px;color:rgba(237,230,234,.45)}
+.footer .bottom a{color:rgba(237,230,234,.45)}
+@media (max-width:900px){.contact-grid{grid-template-columns:1fr}.contact{display:block}}
+
+/* ============================================================
+   FLOATING: WhatsApp (desktop) + bottom bar (mobile)
+   ============================================================ */
+.wa-float{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px -6px rgba(0,0,0,.3);transition:transform .3s var(--ease)}
+.wa-float:hover{transform:scale(1.07)}
+.wa-float svg{width:30px;height:30px}
+.mbar{display:none}
+/* Botón flotante (móvil): pequeño, semitransparente; al tocarlo despliega Agendar y WhatsApp */
+.fab{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:60;opacity:0;transform:translateY(20px) scale(.9);pointer-events:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.fab.show{opacity:1;transform:none;pointer-events:auto}
+.fab-btn{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(35,29,39,.62);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 10px 28px -8px rgba(35,29,39,.45);position:relative}
+.fab-btn::before{content:"";position:absolute;inset:0;border-radius:50%;padding:1.5px;background:linear-gradient(120deg,#F7CBDC,#DCC8F2,#C9DBF5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.fab-btn svg{width:23px;height:23px;transition:transform .4s var(--ease),opacity .3s;position:absolute}
+.fab-btn .x{opacity:0;transform:rotate(-90deg)}
+.fab.open .fab-btn .cal{opacity:0;transform:rotate(90deg)}
+.fab.open .fab-btn .x{opacity:1;transform:none}
+.fab-menu{position:absolute;right:0;bottom:66px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+.fab-item{display:inline-flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 8px 24px -10px rgba(35,29,39,.35);opacity:0;transform:translateY(12px);transition:opacity .35s var(--ease),transform .35s var(--ease);white-space:nowrap}
+.fab-item .fi{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:#fff}
+.fab-item .fi.wa{background:#25D366}
+.fab-item .fi svg{width:18px;height:18px}
+.fab.open .fab-menu{pointer-events:auto}
+.fab.open .fab-item{opacity:1;transform:none}
+.fab.open .fab-item:nth-child(2){transition-delay:.05s}
+@media (max-width:900px){
+  .wa-float{display:none}
+  .fab{display:block}
+  .footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+}
+
+/* ============================================================
+   AUTH MODAL (Portal / New patient intake)
+   ============================================================ */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(35,29,39,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+#auth-modal-panel{position:relative;background:#fff;border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.4);width:100%;max-width:440px;padding:28px;margin:auto;transition:max-width .2s ease}
+.modal-top{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin:14px 0 22px}
+.seg button{min-height:42px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);transition:all .3s}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button.on.np{background:var(--plum)}
+.login-title{font-size:30px;margin-bottom:6px}
+.login-sub{font-size:14.5px;color:var(--muted);margin-bottom:20px}
+#login-view .field input{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff}
+#login-view .field input:focus{border-color:var(--rose)}
+#login-view .field label{text-transform:none;letter-spacing:0;font-size:13px}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:48px !important}
+.pw-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;opacity:.5}
+.pw-eye:hover{opacity:.9}
+.forgot{font-size:13.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;justify-self:end}
+.forgot:hover{color:var(--plum)}
+#do-auth{width:100%;margin-top:6px}
+#spinner{width:18px;height:18px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#auth-modal.new-patient-mode #auth-modal-panel{max-width:1000px;width:95vw;height:90vh;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+#auth-modal.new-patient-mode #signup-view{flex:1;min-height:0;display:flex;flex-direction:column}
+#intake-frame{width:100%;border:0;border-radius:12px;display:block;flex:1;min-height:0}
+@media (max-width:767px){
+  #auth-modal.new-patient-mode{padding:0;align-items:stretch}
+  #auth-modal.new-patient-mode #auth-modal-panel{max-width:100%;width:100%;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
+}
+
+/* Hero en Safari de iPhone: la barra de Safari flota sobre la página y 100lvh no llega al borde real, así que la foto sigue 72px más.
+   Aquí nada va con position:sticky abajo: Safari pinta un bloque sólido tras su barra cuando algo se pega a ese borde. */
+@media (max-width:760px){
+  .barra-flota .rx-stage{--sl:calc(100lvh - 100svh + 72px)}
+  .barra-flota .rx-knob{top:calc(var(--sv) - 136px)}
+  .barra-flota .rx-ptrack{display:flex;flex-direction:column-reverse}
+  .barra-flota .rx-panel{position:relative;bottom:auto;width:100%}
+  .barra-flota .rx-scrim.rx-bottom{position:absolute;left:0;right:0;bottom:var(--sl);background:linear-gradient(0deg,rgba(37,23,29,.45),rgba(37,23,29,.8) var(--sl),rgba(37,23,29,.74) calc(var(--pie,200px)*.55 + var(--sl)),rgba(37,23,29,.46) calc(var(--pie,200px) + var(--sl)),rgba(37,23,29,.16) calc(var(--pie,200px) + 45px + var(--sl)),rgba(37,23,29,0))}
+  /* Arriba Safari reserva la franja de la hora: la foto nace del mismo color y no se ve el corte */
+  .barra-flota .rx-scrim.rx-top{background:linear-gradient(180deg,#25171D,rgba(37,23,29,.72) 7%,rgba(37,23,29,.4) 22%,rgba(37,23,29,0) 40%)}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="header" id="header">
+  <div class="wrap">
+    <a href="#top" class="brand" aria-label="Piel Spa"><span class="brand-piel">Piel</span><span class="brand-spa">spa</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#treatments" data-en="Treatments" data-es="Tratamientos">Tratamientos</a>
+      <a href="#results" data-en="Results" data-es="Resultados">Resultados</a>
+      <a href="#about" data-en="About us" data-es="Nosotros">Nosotros</a>
+      <a href="#location" data-en="Location" data-es="Ubicación">Ubicación</a>
+    </nav>
+    <div class="header-actions">
+      <button class="lang-btn js-lang" type="button" aria-label="Change language / Cambiar idioma"></button>
+      <button class="btn btn-ghost btn-sm portal-btn" type="button" onclick="openAuthModal('login')" data-en="Patient Portal" data-es="Portal del Paciente">Portal del Paciente</button>
+      <button class="menu-btn" type="button" aria-label="Menu" onclick="toggleMenu(true)"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile menu -->
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+  <div class="top">
+    <a href="#top" class="brand" style="font-size:20px" onclick="toggleMenu(false)"><span class="brand-piel">Piel</span><span class="brand-spa">spa</span></a>
+    <button class="close-x" type="button" aria-label="Close" onclick="toggleMenu(false)">&times;</button>
+  </div>
+  <nav>
+    <a href="#treatments" onclick="toggleMenu(false)" data-en="Treatments" data-es="Tratamientos">Tratamientos</a>
+    <a href="#results" onclick="toggleMenu(false)" data-en="Results" data-es="Resultados">Resultados</a>
+    <a href="#about" onclick="toggleMenu(false)" data-en="About us" data-es="Nosotros">Nosotros</a>
+    <a href="#location" onclick="toggleMenu(false)" data-en="Location" data-es="Ubicación">Ubicación</a>
+    <a href="#faq" onclick="toggleMenu(false)" data-en="FAQ" data-es="Preguntas">Preguntas</a>
+    <a href="#contact" onclick="toggleMenu(false)" data-en="Contact" data-es="Contacto">Contacto</a>
+  </nav>
+  <div class="bottom">
+    <button class="lang-btn js-lang" type="button" style="justify-self:start"></button>
+    <button class="btn btn-ghost" type="button" onclick="toggleMenu(false);openAuthModal('login')" data-en="Patient Portal" data-es="Portal del Paciente">Portal del Paciente</button>
+    <a class="btn btn-primary js-book" href="/agendar.html" data-en="Book an appointment" data-es="Agendar cita">Agendar cita</a>
+  </div>
+</div>
+
+<main id="top">
+
+<!-- ============ HERO = RESULTADOS ============ (casos, vistas y zonas: ver CASES en el script) -->
+<section class="rx-stage still" id="results" aria-label="Resultados">
+  <div class="rx-photo" id="rx-photo">
+    <div class="rx-layer rx-before"><div class="rx-cam"><img id="rx-imgA" alt="" fetchpriority="high" src="/images/results/p3-tc-antes-m.avif?3"></div></div>
+    <div class="rx-layer rx-after"><div class="rx-cam"><img id="rx-imgD" alt="" fetchpriority="high" src="/images/results/p3-tc-despues-m.avif?3"></div></div>
+    <div class="rx-layer rx-ui"><div class="rx-cam" id="rx-lines"></div></div>
+    <div class="rx-scrim rx-top rx-ui"></div><div class="rx-strack"><div class="rx-scrim rx-bottom rx-ui"></div></div>
+    <input class="rx-range" id="rx-range" type="range" min="0" max="100" value="50">
+    <div class="rx-line"><span class="rx-knob"><svg viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 3 7l5 5M18 2l5 5-5 5"/></svg><svg class="rx-hand" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="#5B2A45" stroke-width="1.1" d="M6 14V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82z"/><path fill="none" stroke="#5B2A45" stroke-width="1.1" d="M10 9v3M14 10v2M18 11v1.5"/></svg></span></div>
+    <div class="rx-head rx-ui"><div class="wrap"><div class="hero-eyebrow"><span data-en="Advanced Skin &amp; Aesthetics" data-es="Estética clínica avanzada">Estética clínica avanzada</span><span class="dot"></span><span>Midtown Manhattan</span></div><h1><b data-en="Subtle, perceptible," data-es="Cambios sutiles, perceptibles">Cambios sutiles, perceptibles</b> <em data-en="natural changes" data-es="y naturales">y naturales</em></h1><p class="rx-place"><strong>The New Yorker Hotel</strong> <span>481 8th Ave · <span data-en="By appointment" data-es="Solo con cita">Solo con cita</span></span></p></div></div>
+    <button type="button" class="rx-case rx-prev rx-ui" data-d="-1"><svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg><span data-en="Previous case" data-es="Caso anterior">Caso anterior</span></button>
+    <button type="button" class="rx-case rx-next rx-ui" data-d="1"><svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 6 6-6 6"/></svg><span data-en="Next case" data-es="Siguiente caso">Siguiente caso</span></button>
+    <div class="rx-names rx-ui" id="rx-names"></div>
+    <button class="rx-back rx-ui" id="rx-back" type="button" data-en="← See the full face" data-es="← Ver rostro completo">← Ver rostro completo</button>
+  </div>
+  <div class="rx-ptrack"><div class="rx-panel rx-ui"><div class="wrap">
+    <div class="rx-tags"><span class="rx-tag" data-en="Before" data-es="Antes">Antes</span><div class="rx-view" role="group"><button type="button" aria-pressed="true" data-en="Three-quarter" data-es="Tres cuartos">Tres cuartos</button><button type="button" aria-pressed="false" data-en="Profile" data-es="Perfil">Perfil</button><button type="button" aria-pressed="false" data-en="Front" data-es="De frente">De frente</button><i class="rx-thumb" aria-hidden="true"></i></div><span class="rx-tag" data-en="After" data-es="Después">Después</span></div>
+    <div class="rx-row">
+      <div class="rx-txt" aria-live="polite"><h3 id="rx-phrase"></h3></div>
+      <div class="rx-chips" id="rx-chips"></div>
+      <a class="rx-cta js-book" href="/agendar.html" data-en="Book an appointment" data-es="Agendar cita">Agendar cita</a>
+    </div>
+    <div class="rx-base"><p class="rx-foot" data-en="Real patient, shared with consent. Results vary from person to person." data-es="Paciente real publicado con su consentimiento. Los resultados varían con cada persona.">Paciente real publicado con su consentimiento. Los resultados varían con cada persona.</p><p class="rx-place"><strong>The New Yorker Hotel</strong> <span>481 8th Ave · <span data-en="By appointment" data-es="Solo con cita">Solo con cita</span></span></p><a href="#manifesto" class="rx-cue"><span data-en="Discover" data-es="Descubrir">Descubrir</span><i></i></a></div>
+  </div></div></div>
+</section>
+
+<!-- ============ MANIFESTO (quote + trust + brands) ============ -->
+<section class="snap manifesto" id="manifesto" aria-label="Why Piel Spa">
+  <div class="aura" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="eyebrow reveal" style="justify-content:center"><span data-en="Our philosophy" data-es="Nuestra filosofía">Nuestra filosofía</span></span>
+    <h2 class="reveal" data-delay="1"><span data-en="Aesthetics rooted in" data-es="Estética basada en">Estética basada en</span> <em data-en="clinical evidence" data-es="evidencia clínica">evidencia clínica</em></h2>
+    <blockquote class="reveal" data-delay="2">
+      <span data-en="We reject trends without evidence. We help you invest wisely in" data-es="Rechazamos las modas sin evidencia. Te ayudamos a invertir con inteligencia en">Rechazamos las modas sin evidencia. Te ayudamos a invertir con inteligencia en</span>
+      <em data-en="real results — without losing your essence." data-es="resultados reales, sin perder tu esencia.">resultados reales, sin perder tu esencia.</em>
+    </blockquote>
+    <ul class="facts">
+      <li class="reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span data-en="Founded by professionals with international medical training" data-es="Fundado por profesionales con formación médica internacional">Fundado por profesionales con formación médica internacional</span></li>
+      <li class="reveal" data-delay="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span data-en="NY State–licensed estheticians" data-es="Esteticistas licenciados en NY">Esteticistas licenciados en NY</span></li>
+      <li class="reveal" data-delay="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span data-en="Private studio at The New Yorker Hotel, steps from Penn Station" data-es="Estudio privado en The New Yorker Hotel, a pasos de Penn Station">Estudio privado en The New Yorker Hotel, a pasos de Penn Station</span></li>
+      <li class="reveal" data-delay="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3 20c1-3.5 3.4-5.5 6-5.5s5 2 6 5.5M14 15c2.6-.4 5 1.2 6.5 5"/></svg><span data-en="For women and men" data-es="Para mujeres y hombres">Para mujeres y hombres</span></li>
+    </ul>
+    <div class="brands reveal">
+      <span class="brands-label" data-en="Professional skincare we use" data-es="Productos profesionales que utilizamos">Productos profesionales que utilizamos</span>
+      <div class="rotator" aria-label="mesoestetic, Galderma, La Roche-Posay, Colorescience">
+        <span class="brand-word bw-meso">mesoestetic</span>
+        <span class="brand-word bw-gal">GALDERMA</span>
+        <span class="brand-word bw-lrp">La Roche-Posay</span>
+        <span class="brand-word bw-cs">Colorescience</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 · TREATMENTS ============ -->
+<section class="snap" id="treatments">
+  <div class="wrap t-grid">
+    <div class="t-head">
+      <span class="eyebrow reveal"><span class="num">01</span><span data-en="Treatments" data-es="Tratamientos">Tratamientos</span></span>
+      <h2 class="h2 reveal" id="treatments-title" data-delay="1"><span data-en="What would you like" data-es="¿Qué te gustaría">¿Qué te gustaría</span> <em data-en="to improve?" data-es="mejorar?">mejorar?</em></h2>
+    </div>
+
+    <ol class="t-list reveal" data-delay="2" role="tablist" aria-labelledby="treatments-title" id="concern-tabs">
+      <li><button role="tab" id="tab-c-glow" aria-controls="c-glow" aria-selected="true" data-panel="c-glow"><span class="n" aria-hidden="true">01</span><span data-en="Skin maintenance" data-es="Mantenimiento de mi piel">Mantenimiento de mi piel</span><span class="go" aria-hidden="true">→</span></button></li>
+      <li><button role="tab" id="tab-c-spots" aria-controls="c-spots" aria-selected="false" data-panel="c-spots"><span class="n" aria-hidden="true">02</span><span data-en="Dark spots &amp; melasma" data-es="Manchas y melasma">Manchas y melasma</span><span class="go" aria-hidden="true">→</span></button></li>
+      <li><button role="tab" id="tab-c-acne" aria-controls="c-acne" aria-selected="false" data-panel="c-acne"><span class="n" aria-hidden="true">03</span><span data-en="Acne &amp; breakouts" data-es="Acné y brotes">Acné y brotes</span><span class="go" aria-hidden="true">→</span></button></li>
+      <li><button role="tab" id="tab-c-texture" aria-controls="c-texture" aria-selected="false" data-panel="c-texture"><span class="n" aria-hidden="true">04</span><span data-en="Texture &amp; pores" data-es="Textura y poros">Textura y poros</span><span class="go" aria-hidden="true">→</span></button></li>
+      <li><button role="tab" id="tab-c-hair" aria-controls="c-hair" aria-selected="false" data-panel="c-hair"><span class="n" aria-hidden="true">05</span><span data-en="Unwanted hair" data-es="Vello no deseado">Vello no deseado</span><span class="go" aria-hidden="true">→</span></button></li>
+      <li><button role="tab" id="tab-c-relax" aria-controls="c-relax" aria-selected="false" data-panel="c-relax"><span class="n" aria-hidden="true">06</span><span data-en="Relaxation &amp; drainage" data-es="Relajación y drenaje">Relajación y drenaje</span><span class="go" aria-hidden="true">→</span></button></li>
+    </ol>
+
+    <div class="t-panels snap-sub">
+      <article class="t-panel lux active" id="c-glow" role="tabpanel" aria-labelledby="tab-c-glow">
+        <span class="kicker" data-en="Skin maintenance" data-es="Mantenimiento de mi piel">Mantenimiento de mi piel</span>
+        <h3 data-en="Your facial routine" data-es="Tu rutina facial">Tu rutina facial</h3>
+        <ul class="t-protocols">
+          <li><span class="i" aria-hidden="true">i.</span><h4 data-en="Essential Facial" data-es="Facial Esencial">Facial Esencial</h4><p data-en="Routine facial cleansing." data-es="Limpieza facial de rutina.">Limpieza facial de rutina.</p></li>
+          <li><span class="i" aria-hidden="true">ii.</span><h4 data-en="Piel Glow" data-es="Piel Glow">Piel Glow</h4><p data-en="Our signature facial with dermaplaning." data-es="Nuestro facial insignia con dermaplaning.">Nuestro facial insignia con dermaplaning.</p></li>
+          <li><span class="i" aria-hidden="true">iii.</span><h4 data-en="Glass Skin Facial" data-es="Facial Glass Skin">Facial Glass Skin</h4><p data-en="A radiance and hydration facial with mesoestetic® products." data-es="Facial de luminosidad e hidratación con productos mesoestetic®.">Facial de luminosidad e hidratación con productos mesoestetic®.</p></li>
+        </ul>
+        <div class="t-actions"><a href="/agendar.html?c=skin_maintenance" class="btn btn-primary js-book"><span data-en="Book this treatment" data-es="Agendar este tratamiento">Agendar este tratamiento</span><span class="arrow">→</span></a></div>
+      </article>
+
+      <article class="t-panel lux" id="c-spots" role="tabpanel" aria-labelledby="tab-c-spots">
+        <span class="kicker" data-en="Dark spots &amp; melasma" data-es="Manchas y melasma">Manchas y melasma</span>
+        <h3 data-en="A more even tone" data-es="Un tono más uniforme">Un tono más uniforme</h3>
+        <ul class="t-protocols">
+          <li><span class="i" aria-hidden="true">i.</span><h4 data-en="cosmelan® Depigmentation Protocol" data-es="Protocolo despigmentante cosmelan®">Protocolo despigmentante cosmelan®</h4><p data-en="In-studio treatment with guided home care." data-es="Tratamiento en cabina y cuidado guiado en casa.">Tratamiento en cabina y cuidado guiado en casa.</p></li>
+          <li><span class="i" aria-hidden="true">ii.</span><h4 data-en="Peels for dark spots" data-es="Peelings para manchas">Peelings para manchas</h4><p data-en="Depigmenting Peel and Mandelic Firming Peel for mild dark spots." data-es="Despigmentante y Mandélico Reafirmante para manchas leves.">Despigmentante y Mandélico Reafirmante para manchas leves.</p></li>
+        </ul>
+        <div class="t-actions"><a href="/agendar.html?c=dark_spots" class="btn btn-primary js-book"><span data-en="Book this treatment" data-es="Agendar este tratamiento">Agendar este tratamiento</span><span class="arrow">→</span></a></div>
+      </article>
+
+      <article class="t-panel lux" id="c-acne" role="tabpanel" aria-labelledby="tab-c-acne">
+        <span class="kicker" data-en="Acne &amp; breakouts" data-es="Acné y brotes">Acné y brotes</span>
+        <h3 data-en="Care for breakout-prone skin" data-es="Cuidado para piel con brotes">Cuidado para piel con brotes</h3>
+        <ul class="t-protocols">
+          <li><span class="i" aria-hidden="true">i.</span><h4 data-en="Purifying Acne Facial" data-es="Facial Purificante para Acné">Facial Purificante para Acné</h4><p data-en="Blue LED light included." data-es="Incluye luz LED azul.">Incluye luz LED azul.</p></li>
+          <li><span class="i" aria-hidden="true">ii.</span><h4 data-en="Clarifying Peel" data-es="Peeling Clarificante">Peeling Clarificante</h4><p data-en="Aesthetic care for breakout-prone skin, if suitable after consultation." data-es="Cuidado estético para piel con brotes, según valoración en consulta.">Cuidado estético para piel con brotes, según valoración en consulta.</p></li>
+        </ul>
+        <div class="t-actions"><a href="/agendar.html?c=acne" class="btn btn-primary js-book"><span data-en="Book this treatment" data-es="Agendar este tratamiento">Agendar este tratamiento</span><span class="arrow">→</span></a></div>
+      </article>
+
+      <article class="t-panel lux" id="c-texture" role="tabpanel" aria-labelledby="tab-c-texture">
+        <span class="kicker" data-en="Texture &amp; pores" data-es="Textura y poros">Textura y poros</span>
+        <h3 data-en="Smoother skin" data-es="Una piel más suave">Una piel más suave</h3>
+        <ul class="t-protocols">
+          <li><span class="i" aria-hidden="true">i.</span><h4 data-en="Microneedling" data-es="Microagujas (microneedling)">Microagujas (microneedling)</h4><p data-en="Uses fine needles to create tiny punctures in the skin." data-es="Utiliza agujas finas para crear pequeñas punciones en la piel.">Utiliza agujas finas para crear pequeñas punciones en la piel.</p></li>
+          <li><span class="i" aria-hidden="true">ii.</span><h4 data-en="Chemical peels" data-es="Peelings químicos">Peelings químicos</h4><p data-en="Exfoliation tailored to your skin." data-es="Exfoliación adaptada a tu piel.">Exfoliación adaptada a tu piel.</p></li>
+        </ul>
+        <div class="t-actions"><a href="/agendar.html?c=texture_pores" class="btn btn-primary js-book"><span data-en="Book this treatment" data-es="Agendar este tratamiento">Agendar este tratamiento</span><span class="arrow">→</span></a></div>
+      </article>
+
+      <article class="t-panel lux" id="c-hair" role="tabpanel" aria-labelledby="tab-c-hair">
+        <span class="kicker" data-en="Unwanted hair" data-es="Vello no deseado">Vello no deseado</span>
+        <h3 data-en="Laser hair removal" data-es="Depilación láser">Depilación láser</h3>
+        <p data-en="Four-wavelength diode laser for progressive hair reduction." data-es="Láser de diodo de cuatro longitudes de onda para reducir el vello progresivamente.">Láser de diodo de cuatro longitudes de onda para reducir el vello progresivamente.</p>
+        <ul class="t-protocols">
+          <li><span class="i" aria-hidden="true">i.</span><h4 data-en="Treatment areas" data-es="Zonas de tratamiento">Zonas de tratamiento</h4><p data-en="Face (including upper lip and chin), underarms, bikini, arms, legs, back and chest." data-es="Rostro (incluidos bozo y mentón), axilas, bikini, brazos, piernas, espalda y pecho.">Rostro (incluidos bozo y mentón), axilas, bikini, brazos, piernas, espalda y pecho.</p></li>
+        </ul>
+        <p class="t-note hair-status" data-en="Coming soon" data-es="Próximamente">Próximamente</p>
+        <div class="t-actions"></div>
+      </article>
+
+      <article class="t-panel lux" id="c-relax" role="tabpanel" aria-labelledby="tab-c-relax">
+        <span class="kicker" data-en="Relaxation &amp; drainage" data-es="Relajación y drenaje">Relajación y drenaje</span>
+        <h3 data-en="Gentle care" data-es="Cuidado suave">Cuidado suave</h3>
+        <ul class="t-protocols">
+          <li><span class="i" aria-hidden="true">i.</span><h4 data-en="Manual lymphatic drainage" data-es="Drenaje linfático manual">Drenaje linfático manual</h4><p data-en="A gentle manual technique for facial puffiness." data-es="Técnica manual suave para la hinchazón facial.">Técnica manual suave para la hinchazón facial.</p></li>
+        </ul>
+        <div class="t-actions"><a href="/agendar.html?c=relaxation_drainage" class="btn btn-primary js-book"><span data-en="Book this treatment" data-es="Agendar este tratamiento">Agendar este tratamiento</span><span class="arrow">→</span></a></div>
+      </article>
+
+      <div class="menu-footer">
+        <button type="button" class="text-link menu-open" onclick="document.getElementById('menu-dialog').showModal()"><span data-en="See the full service menu" data-es="Ver el menú completo de servicios">Ver el menú completo de servicios</span> <span aria-hidden="true">↗</span></button>
+        <p class="menu-note" data-en="Your consultation is included if you receive a treatment." data-es="La consulta está incluida si realizas un tratamiento.">La consulta está incluida si realizas un tratamiento.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<dialog class="menu-dialog" id="menu-dialog" aria-labelledby="service-menu-title">
+  <div class="inner">
+    <button class="close-x" type="button" id="menu-close" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button>
+    <span class="eyebrow" id="service-menu-title" data-en="Service menu" data-es="Menú de servicios">Menú de servicios</span>
+    <div class="menu-grid">
+      <div><h5 data-en="Skin maintenance" data-es="Mantenimiento de mi piel">Mantenimiento de mi piel</h5><ul>
+        <li data-en="Essential Facial" data-es="Facial Esencial">Facial Esencial</li>
+        <li data-en="Piel Glow" data-es="Piel Glow">Piel Glow</li>
+        <li data-en="Glass Skin Facial" data-es="Facial Glass Skin">Facial Glass Skin</li>
+        <li data-en="Radiance Peel" data-es="Peeling Luminosidad">Peeling Luminosidad</li>
+      </ul></div>
+      <div><h5 data-en="Dark spots &amp; melasma" data-es="Manchas y melasma">Manchas y melasma</h5><ul>
+        <li data-en="cosmelan® Depigmentation Protocol" data-es="Protocolo despigmentante cosmelan®">Protocolo despigmentante cosmelan®</li>
+        <li data-en="Depigmenting Peel" data-es="Peeling Despigmentante">Peeling Despigmentante</li>
+        <li data-en="Mandelic Firming Peel for mild dark spots" data-es="Peeling Mandélico Reafirmante para manchas leves">Peeling Mandélico Reafirmante para manchas leves</li>
+      </ul></div>
+      <div><h5 data-en="Acne &amp; breakouts" data-es="Acné y brotes">Acné y brotes</h5><ul>
+        <li data-en="Purifying Acne Facial" data-es="Facial Purificante para Acné">Facial Purificante para Acné</li>
+        <li data-en="Clarifying Peel" data-es="Peeling Clarificante">Peeling Clarificante</li>
+      </ul></div>
+      <div><h5 data-en="Texture &amp; pores" data-es="Textura y poros">Textura y poros</h5><ul>
+        <li data-en="Microneedling" data-es="Microagujas (microneedling)">Microagujas (microneedling)</li>
+        <li data-en="Chemical peels" data-es="Peelings químicos">Peelings químicos</li>
+      </ul></div>
+      <div><h5 data-en="Unwanted hair" data-es="Vello no deseado">Vello no deseado</h5><ul>
+        <li><span data-en="Laser hair removal" data-es="Depilación láser">Depilación láser</span><span class="hair-status" data-en="Coming soon" data-es="Próximamente">Próximamente</span></li>
+      </ul></div>
+      <div><h5 data-en="Relaxation &amp; drainage" data-es="Relajación y drenaje">Relajación y drenaje</h5><ul>
+        <li data-en="Manual lymphatic drainage" data-es="Drenaje linfático manual">Drenaje linfático manual</li>
+      </ul></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ 02 · ADVISORY ============ -->
+<section class="snap advisory" id="advisory">
+  <div class="aura" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <span class="eyebrow reveal"><span class="num">02</span><span data-en="Expert guidance" data-es="Asesoría experta">Asesoría experta</span></span>
+      <h2 class="h2 reveal" data-delay="1"><span data-en="Guidance for what" data-es="Asesoría según lo que">Asesoría según lo que</span> <em data-en="you're looking for" data-es="estás buscando">estás buscando</em></h2>
+      <p class="lead reveal" data-delay="2" data-en="Drawing on our international medical training, we help you understand which evidence-based options fit your goal. No pressure, and no trends without evidence." data-es="Con nuestra formación médica internacional te ayudamos a entender qué opciones con respaldo científico se ajustan a tu objetivo. Sin presión y sin modas sin evidencia.">Con nuestra formación médica internacional te ayudamos a entender qué opciones con respaldo científico se ajustan a tu objetivo. Sin presión y sin modas sin evidencia.</p>
+      <div class="advisory-actions reveal" data-delay="3">
+        <a href="/agendar.html" class="btn btn-primary js-book"><span data-en="Book a skin evaluation" data-es="Agendar evaluación de piel">Agendar evaluación de piel</span><span class="arrow">→</span></a>
+        <a id="advisory-whatsapp" class="text-link js-wa" href="https://wa.me/19295613388" target="_blank" rel="noopener" data-message-en="Hi, I’d like some guidance on which option might be right for me." data-message-es="Hola, me gustaría recibir asesoría para saber qué opción es adecuada para mí."><span data-en="Ask for guidance on WhatsApp" data-es="Pedir asesoría por WhatsApp">Pedir asesoría por WhatsApp</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <ul class="goal-list reveal snap-sub" data-delay="2">
+      <li><span data-en="Wrinkles" data-es="Arrugas">Arrugas</span><small>01</small></li>
+      <li><span data-en="Sagging" data-es="Flacidez">Flacidez</span><small>02</small></li>
+      <li><span data-en="Radiance &amp; hydration" data-es="Luminosidad e hidratación">Luminosidad e hidratación</span><small>03</small></li>
+      <li><span data-en="Volume loss" data-es="Pérdida de volumen">Pérdida de volumen</span><small>04</small></li>
+      <li><span data-en="Under-eye circles" data-es="Ojeras">Ojeras</span><small>05</small></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 04 · TEAM ============ -->
+<section class="snap" id="about">
+  <div class="wrap team">
+    <div class="team-intro">
+      <span class="eyebrow reveal"><span class="num">03</span><span data-en="About us" data-es="Nosotros">Nosotros</span></span>
+      <h2 class="h2 reveal" data-delay="1"><span data-en="The people" data-es="Las personas">Las personas</span> <em data-en="behind your skin" data-es="detrás de tu piel">detrás de tu piel</em></h2>
+      <p class="lead reveal" data-delay="2" data-en="Two founders with medical training abroad and years of clinical experience — now focused entirely on skin, for women and men." data-es="Dos fundadores con formación médica en el extranjero y años de experiencia clínica, hoy dedicados por completo a la piel de mujeres y hombres.">Dos fundadores con formación médica en el extranjero y años de experiencia clínica, hoy dedicados por completo a la piel de mujeres y hombres.</p>
+    </div>
+
+    <article class="person lux reveal snap-sub" data-delay="1">
+      <div class="portrait"><span class="mono" aria-hidden="true">FV</span></div>
+      <div class="p-body">
+        <h3>Freddy Vivas</h3>
+        <div class="role" data-en="Co-founder" data-es="Cofundador">Cofundador</div>
+        <p class="bio" data-en="Internationally trained physician (Venezuela) with a Master's in Clinical Dermatology. Brings a clinical eye to every skin evaluation and treatment plan." data-es="Médico con formación internacional (Venezuela) y Máster en Dermatología Clínica. Aporta una mirada clínica a cada evaluación de piel y plan de tratamiento.">Médico con formación internacional (Venezuela) y Máster en Dermatología Clínica. Aporta una mirada clínica a cada evaluación de piel y plan de tratamiento.</p>
+        <ul class="creds">
+          <li><span data-en="Master's in Clinical Dermatology" data-es="Máster en Dermatología Clínica">Máster en Dermatología Clínica</span><span>MSc</span></li>
+          <li><span data-en="Licensed Esthetician" data-es="Esteticista licenciado">Esteticista licenciado</span><span>NYS</span></li>
+          <li><span>Medical Assistant</span><span>MA</span></li>
+          <li><span data-en="International Medical Graduate" data-es="Médico graduado en el extranjero">Médico graduado en el extranjero</span><span>IMG</span></li>
+        </ul>
+        <a class="li js-linkedin" data-person="freddy" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-4.95c0-1.18-.02-2.7-1.65-2.7-1.65 0-1.9 1.29-1.9 2.62V21h-4z"/></svg>LinkedIn</a>
+      </div>
+    </article>
+
+    <article class="person lux reveal snap-sub" data-delay="2">
+      <div class="portrait"><span class="mono" aria-hidden="true">SG</span></div>
+      <div class="p-body">
+        <h3>Samuel Galviz</h3>
+        <div class="role" data-en="Co-founder" data-es="Cofundador">Cofundador</div>
+        <p class="bio" data-en="Internationally trained general surgeon (Venezuela) and credentialed sonographer. Precision and safety in every protocol." data-es="Cirujano general con formación internacional (Venezuela) y ecografista certificado. Precisión y seguridad en cada protocolo.">Cirujano general con formación internacional (Venezuela) y ecografista certificado. Precisión y seguridad en cada protocolo.</p>
+        <ul class="creds">
+          <li><span data-en="General Surgery (Venezuela)" data-es="Cirugía General (Venezuela)">Cirugía General (Venezuela)</span><span>IMG</span></li>
+          <li><span data-en="Diagnostic Medical Sonographer" data-es="Ecografista médico">Ecografista médico</span><span>RDMS · RVT</span></li>
+          <li><span data-en="Licensed Esthetician" data-es="Esteticista licenciado">Esteticista licenciado</span><span>NYS</span></li>
+          <li><span>Medical Assistant</span><span>MA</span></li>
+        </ul>
+        <a class="li js-linkedin" data-person="samuel" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-4.95c0-1.18-.02-2.7-1.65-2.7-1.65 0-1.9 1.29-1.9 2.62V21h-4z"/></svg>LinkedIn</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ NUESTRAS RAÍCES ============ (idioma y comunidad) -->
+<section class="snap roots" id="roots">
+  <div class="aura" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <span class="eyebrow reveal"><span data-en="Our roots" data-es="Nuestras raíces">Nuestras raíces</span></span>
+      <h2 class="reveal" data-delay="1"><span data-en="Latin roots," data-es="Tu piel,">Tu piel,</span> <em data-en="care for every skin" data-es="en tu idioma">en tu idioma</em></h2>
+    </div>
+    <div class="say reveal" data-delay="2">
+      <p data-en="We're Latino, and we grew up in a culture where looking after yourself is part of loving yourself. Here, that sensibility meets clinical evidence." data-es="Somos latinos y crecimos en una cultura donde cuidarse es parte de quererse. Aquí unimos esa sensibilidad con la evidencia clínica. Pregunta todo lo que quieras, en español y sin prisa.">Somos latinos y crecimos en una cultura donde cuidarse es parte de quererse. Aquí unimos esa sensibilidad con la evidencia clínica. Pregunta todo lo que quieras, en español y sin prisa.</p>
+      <p data-en="In English or Spanish, wherever you're from, you're welcome here." data-es="¿Prefieres inglés? También. Esta es tu casa, vengas de donde vengas.">¿Prefieres inglés? También. Esta es tu casa, vengas de donde vengas.</p>
+    </div>
+    <!-- guias:inicio (lo escribe tools/generar-es.py) -->
+    <nav class="guides es-only reveal" data-delay="3" aria-label="Guías de tratamientos en español">
+      <div class="g-wall">
+        <a href="/es/limpieza-facial/" data-g="p">Limpieza facial</a>
+        <a href="/es/acne/" data-g="p">Acné</a>
+        <a href="/es/manchas-y-melasma/" data-g="p">Manchas y melasma</a>
+        <a href="/es/peelings/" data-g="p">Peelings</a>
+        <a href="/es/microagujas/" data-g="p">Microagujas</a>
+        <a href="/es/drenaje-linfatico-facial/" data-g="p">Drenaje linfático</a>
+        <a href="/es/depilacion-laser/" data-g="p">Depilación láser<small>Próximamente</small></a>
+      </div>
+    </nav>
+    <!-- guias:fin -->
+  </div>
+</section>
+
+<!-- ============ 05 · LOCATION ============ -->
+<section class="snap" id="location">
+  <div class="wrap">
+    <span class="eyebrow reveal"><span class="num">04</span><span data-en="Location" data-es="Ubicación">Ubicación</span></span>
+    <h2 class="h2 reveal" data-delay="1"><span data-en="In the heart of" data-es="En el corazón de">En el corazón de</span> <em>New York City</em></h2>
+
+    <div class="loc">
+      <div class="map lux reveal snap-sub">
+        <div id="leaflet-map" role="img" aria-label="Map: Piel Spa at The New Yorker Hotel, 481 8th Ave, with nearby subway, train, bus and bike stations"></div>
+      </div>
+
+      <div class="loc-info reveal snap-sub" data-delay="1">
+        <div class="addr-big">481 8th Ave</div>
+        <div class="addr-sub" data-en="New York, NY 10001 · at W 34th St, across from Penn Station" data-es="New York, NY 10001 · en la calle 34 Oeste, frente a Penn Station">New York, NY 10001 · en la calle 34 Oeste, frente a Penn Station</div>
+        <div class="hours"><i></i><span data-en="By appointment only" data-es="Atención solo con cita">Atención solo con cita</span></div>
+
+        <div class="mode-tabs" role="tablist" aria-label="How to get here" id="mode-tabs">
+          <button role="tab" aria-selected="true" data-panel="m-subway" data-en="Subway" data-es="Metro">Metro</button>
+          <button role="tab" aria-selected="false" data-panel="m-train" data-en="Train" data-es="Tren">Tren</button>
+          <button role="tab" aria-selected="false" data-panel="m-bus">Bus</button>
+          <button role="tab" aria-selected="false" data-panel="m-car" data-en="Car" data-es="Auto">Auto</button>
+          <button role="tab" aria-selected="false" data-panel="m-bike" data-en="Bike" data-es="Bici">Bici</button>
+        </div>
+
+        <div class="mode-panel active" id="m-subway">
+          <div class="route"><div class="bullets"><span class="b ace">A</span><span class="b ace">C</span><span class="b ace">E</span></div><div><strong>34 St–Penn Station</strong><span class="sub">8th Ave</span></div><span class="walk">2 min</span></div>
+          <div class="route"><div class="bullets"><span class="b r123">1</span><span class="b r123">2</span><span class="b r123">3</span></div><div><strong>34 St–Penn Station</strong><span class="sub">7th Ave</span></div><span class="walk">5 min</span></div>
+          <div class="route"><div class="bullets"><span class="b bdfm">B</span><span class="b bdfm">D</span><span class="b bdfm">F</span><span class="b bdfm">M</span><span class="b nqrw">N</span><span class="b nqrw">Q</span><span class="b nqrw">R</span><span class="b nqrw">W</span></div><div><strong>34 St–Herald Sq</strong><span class="sub">6th Ave &amp; Broadway</span></div><span class="walk">9 min</span></div>
+        </div>
+        <div class="mode-panel" id="m-train">
+          <div class="route"><span class="tag-s">LIRR · NJT</span><div><strong>Penn Station · Moynihan Hall</strong><span class="sub">LIRR · NJ Transit · Amtrak</span></div><span class="walk">3 min</span></div>
+          <div class="route"><span class="tag-s">PATH</span><div><strong>33 St</strong><span class="sub" data-en="From Hoboken &amp; Jersey City" data-es="Desde Hoboken y Jersey City">Desde Hoboken y Jersey City</span></div><span class="walk">9 min</span></div>
+        </div>
+        <div class="mode-panel" id="m-bus">
+          <div class="route"><span class="tag-s">M34 SBS</span><div><strong data-en="34th St crosstown" data-es="Calle 34 (este–oeste)">Calle 34 (este–oeste)</strong><span class="sub" data-en="Stop at 8th Ave" data-es="Parada en 8th Ave">Parada en 8th Ave</span></div><span class="walk">1 min</span></div>
+          <div class="route"><span class="tag-s">M20</span><div><strong>8th Ave / 7th Ave</strong><span class="sub">Downtown · Uptown</span></div><span class="walk">1 min</span></div>
+          <div class="route"><span class="tag-s">PABT</span><div><strong>Port Authority</strong><span class="sub">42nd St &amp; 8th Ave</span></div><span class="walk">10 min</span></div>
+        </div>
+        <div class="mode-panel" id="m-car">
+          <div class="route"><span class="tag-s" data-en="Tunnel" data-es="Túnel">Túnel</span><div><strong>Lincoln Tunnel</strong><span class="sub" data-en="From New Jersey" data-es="Desde New Jersey">Desde New Jersey</span></div><span class="walk">~5 min</span></div>
+          <div class="route"><span class="tag-s">Parking</span><div><strong data-en="Public garages" data-es="Estacionamientos públicos">Estacionamientos públicos</strong><span class="sub" data-en="Within 1–2 blocks" data-es="A 1–2 cuadras">A 1–2 cuadras</span></div><a class="walk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/parking+near+481+8th+Ave+New+York+NY+10001" data-en="Find →" data-es="Buscar →">Buscar →</a></div>
+          <div class="route"><span class="tag-s">Ride</span><div><strong>Uber / Lyft</strong><span class="sub" data-en="Drop-off on 8th Ave" data-es="Te dejan en 8th Ave">Te dejan en 8th Ave</span></div><a class="walk" target="_blank" rel="noopener" href="https://m.uber.com/ul/?action=setPickup&amp;pickup=my_location&amp;dropoff%5Bformatted_address%5D=481%208th%20Ave%2C%20New%20York%2C%20NY%2010001" data-en="Ride →" data-es="Pedir →">Pedir →</a></div>
+        </div>
+        <div class="mode-panel" id="m-bike">
+          <div class="route"><span class="tag-s" data-en="Lane" data-es="Ciclovía">Ciclovía</span><div><strong data-en="8th Ave protected bike lane" data-es="Ciclovía protegida de 8th Ave">Ciclovía protegida de 8th Ave</strong><span class="sub" data-en="Ride up to our door" data-es="Llegas hasta la puerta">Llegas hasta la puerta</span></div><span class="walk">0 min</span></div>
+          <div class="route"><span class="tag-s">Citi Bike</span><div><strong data-en="Docks nearby" data-es="Estaciones cercanas">Estaciones cercanas</strong><span class="sub" data-en="A short walk away" data-es="A pocos pasos">A pocos pasos</span></div><a class="walk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/Citi+Bike+station+near+481+8th+Ave+New+York+NY" data-en="Find →" data-es="Buscar →">Buscar →</a></div>
+        </div>
+
+        <div class="loc-actions">
+          <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;destination=481+8th+Ave+New+York+NY+10001" data-en="Directions" data-es="Cómo llegar">Cómo llegar</a>
+          <a class="text-link" target="_blank" rel="noopener" href="https://maps.apple.com/?q=Piel+Spa&amp;address=481+8th+Ave,New+York,NY+10001">Apple Maps</a>
+          <a class="text-link js-book" href="/agendar.html" data-en="Book" data-es="Agendar">Agendar</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 · FAQ ============ -->
+<section class="snap" id="faq">
+  <div class="wrap faq-grid">
+    <div>
+      <span class="eyebrow reveal"><span class="num">05</span><span data-en="FAQ" data-es="Preguntas">Preguntas</span></span>
+      <h2 class="h2 reveal" data-delay="1"><span data-en="Good" data-es="Buenas">Buenas</span> <em data-en="questions" data-es="preguntas">preguntas</em></h2>
+      <p class="lead reveal" data-delay="2" data-en="Can't find yours? Write to us on WhatsApp — we reply in English or Spanish." data-es="¿No encuentras la tuya? Escríbenos por WhatsApp, respondemos en inglés o en español.">¿No encuentras la tuya? Escríbenos por WhatsApp, respondemos en inglés o en español.</p>
+    </div>
+    <div class="faq reveal snap-sub" data-delay="1">
+      <details name="faq"><summary><span data-en="Do I need an evaluation before my first treatment?" data-es="¿Necesito una evaluación antes de mi primer tratamiento?">¿Necesito una evaluación antes de mi primer tratamiento?</span><span class="plus">+</span></summary><p data-en="Every first visit starts with a skin assessment so we can recommend what will actually work for you. If you already know what you want, we confirm it's right for your skin before starting." data-es="Toda primera visita empieza con una evaluación de la piel para recomendarte lo que de verdad te funcionará. Si ya sabes lo que quieres, confirmamos que sea adecuado para tu piel antes de empezar.">Toda primera visita empieza con una evaluación de la piel para recomendarte lo que de verdad te funcionará. Si ya sabes lo que quieres, confirmamos que sea adecuado para tu piel antes de empezar.</p></details>
+      <details name="faq"><summary><span data-en="Do you treat men?" data-es="¿Atienden hombres?">¿Atienden hombres?</span><span class="plus">+</span></summary><p data-en="Yes. Our treatments are designed for women and men — from acne and texture to pigmentation and relaxing facials." data-es="Sí. Nuestros tratamientos están pensados para mujeres y hombres: desde acné y textura hasta manchas y faciales relajantes.">Sí. Nuestros tratamientos están pensados para mujeres y hombres: desde acné y textura hasta manchas y faciales relajantes.</p></details>
+      <details name="faq"><summary><span data-en="Is there any downtime?" data-es="¿Hay tiempo de recuperación?">¿Hay tiempo de recuperación?</span><span class="plus">+</span></summary><p data-en="Recovery time depends on the treatment you receive. Before we begin, we explain what to expect and how to care for your skin afterwards." data-es="El tiempo de recuperación depende del tratamiento que se realice. Antes de empezar te explicamos qué esperar y cómo cuidar tu piel después.">El tiempo de recuperación depende del tratamiento que se realice. Antes de empezar te explicamos qué esperar y cómo cuidar tu piel después.</p></details>
+      <details name="faq"><summary><span data-en="How many sessions will I need?" data-es="¿Cuántas sesiones voy a necesitar?">¿Cuántas sesiones voy a necesitar?</span><span class="plus">+</span></summary><p data-en="It depends on your skin and your goal. After your evaluation you'll receive a clear plan with the number of sessions and how often to come." data-es="Depende de tu piel y de tu objetivo. Después de tu evaluación recibes un plan claro con el número de sesiones y cada cuánto venir.">Depende de tu piel y de tu objetivo. Después de tu evaluación recibes un plan claro con el número de sesiones y cada cuánto venir.</p></details>
+      <details name="faq"><summary><span data-en="Where exactly are you?" data-es="¿Dónde están exactamente?">¿Dónde están exactamente?</span><span class="plus">+</span></summary><p data-en="Inside The New Yorker Hotel, 481 8th Ave, at W 34th St — across from Penn Station." data-es="Dentro de The New Yorker Hotel, 481 8th Ave, en la calle 34 Oeste, frente a Penn Station.">Dentro de The New Yorker Hotel, 481 8th Ave, en la calle 34 Oeste, frente a Penn Station.</p></details>
+      <details name="faq"><summary><span data-en="Do you speak Spanish?" data-es="¿Atienden en español?">¿Atienden en español?</span><span class="plus">+</span></summary><p data-en="Sí. Our whole team is bilingual — English and Spanish." data-es="Sí. Todo nuestro equipo habla español e inglés, y puedes elegir el idioma en el que te sientas mejor.">Sí. Todo nuestro equipo habla español e inglés, y puedes elegir el idioma en el que te sientas mejor.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 · CONTACT + FOOTER ============ -->
+<section class="snap contact" id="contact">
+  <div class="wrap top">
+    <div class="contact-grid">
+      <div>
+        <span class="eyebrow reveal"><span class="num">06</span><span data-en="Contact" data-es="Contacto">Contacto</span></span>
+        <h2 class="h2 reveal" data-delay="1"><span data-en="We're" data-es="Estamos">Estamos</span> <em data-en="here for you" data-es="para ti">para ti</em></h2>
+        <div class="contact-ways">
+          <a class="cway lux wa js-wa reveal" href="https://wa.me/19295613388?text=Hola%2C%20me%20gustar%C3%ADa%20obtener%20m%C3%A1s%20informaci%C3%B3n." target="_blank" rel="noopener">
+            <span class="ic"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 1.9 6.5L4 29l7.8-1.9A12 12 0 0 0 16 27c6.6 0 12-5.4 12-12S22.6 3 16 3zm6 16.7c-.3.8-1.6 1.5-2.2 1.6-.6.1-1.3.1-2-.1-.5-.2-1.1-.4-1.9-.7-3.3-1.4-5.4-4.7-5.6-5-.2-.2-1.3-1.8-1.3-3.4 0-1.6.8-2.4 1.1-2.7.3-.3.7-.4.9-.4h.6c.2 0 .5-.1.7.6.3.7.9 2.3 1 2.4.1.2.1.4 0 .6-.1.2-.2.4-.3.6l-.5.6c-.2.2-.3.3-.1.7.2.3.9 1.4 1.8 2.3 1.3 1.1 2.3 1.5 2.6 1.6.3.2.5.1.7-.1.2-.2.8-1 1-1.3.2-.3.4-.3.7-.2.3.1 1.9.9 2.2 1.1.3.2.6.2.6.4.1.1.1.8-.2 1.5z"/></svg></span>
+            <div><strong>WhatsApp</strong><span>+1 (929) 561-3388 · <span data-en="Fastest reply" data-es="Respuesta más rápida">Respuesta más rápida</span></span></div>
+          </a>
+          <a class="cway lux reveal" data-delay="1" href="mailto:info@piel-spa.com">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></svg></span>
+            <div><strong>Email</strong><span>info@piel-spa.com</span></div>
+          </a>
+          <a class="cway lux reveal" data-delay="2" href="https://www.instagram.com/pielspanyc/" target="_blank" rel="noopener">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></span>
+            <div><strong>Instagram</strong><span>@pielspanyc</span></div>
+          </a>
+        </div>
+      </div>
+      <form class="cform reveal snap-sub" data-delay="1" id="contact-form" novalidate>
+        <div class="field"><label for="contact-name" data-en="Name" data-es="Nombre">Nombre</label><input id="contact-name" autocomplete="name" required></div>
+        <div class="field"><label for="contact-email">Email</label><input id="contact-email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="contact-message" data-en="Message" data-es="Mensaje">Mensaje</label><textarea id="contact-message" rows="3" required></textarea></div>
+        <button id="contact-submit" type="submit" class="btn btn-primary" data-en="Send message" data-es="Enviar mensaje">Enviar mensaje</button>
+        <div class="form-status" id="contact-status" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="row">
+        <a href="#top" class="brand"><span class="brand-piel">Piel</span><span class="brand-spa">spa</span></a>
+        <nav aria-label="Footer">
+          <a href="/agendar.html" class="js-book" data-en="Book" data-es="Agendar">Agendar</a>
+          <a href="#" onclick="openAuthModal('signup');return false" data-en="New patient" data-es="Nuevo paciente">Nuevo paciente</a>
+          <a href="#" onclick="openAuthModal('login');return false" data-en="Patient Portal" data-es="Portal del Paciente">Portal del Paciente</a>
+          <a href="tel:+19295613388">+1 (929) 561-3388</a>
+        </nav>
+        <div class="socials">
+          <a href="https://www.instagram.com/pielspanyc/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a>
+          <a class="js-facebook hidden" href="#" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v9h4v-9H16l.5-4h-3V8.8c0-.5.3-.8.5-.8z"/></svg></a>
+          <a class="js-wa" href="https://wa.me/19295613388" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 1.9 6.5L4 29l7.8-1.9A12 12 0 0 0 16 27c6.6 0 12-5.4 12-12S22.6 3 16 3z"/></svg></a>
+        </div>
+      </div>
+      <div class="bottom">
+        <span>&copy; 2026 Piel Spa LLC · The New Yorker Hotel, 481 8th Ave, New York, NY 10001</span>
+        <span><a href="/privacidad.html" data-en="Privacy Policy" data-es="Política de Privacidad">Política de Privacidad</a> · <a href="/admin-login.html" data-en="Staff access" data-es="Acceso personal">Acceso personal</a> · <a href="/es/" lang="es" hreflang="es">Español</a></span>
+      </div>
+    </div>
+  </footer>
+</section>
+
+</main>
+
+<!-- Floating WhatsApp (desktop) -->
+<a class="wa-float js-wa" href="https://wa.me/19295613388?text=Hola%2C%20me%20gustar%C3%ADa%20obtener%20m%C3%A1s%20informaci%C3%B3n." target="_blank" rel="noopener" aria-label="WhatsApp">
+  <svg viewBox="0 0 32 32" fill="currentColor"><path d="M16.004 3C9.377 3 4 8.373 4 15c0 2.386.703 4.612 1.912 6.487L4 29l7.75-1.887A11.94 11.94 0 0 0 16.004 27C22.63 27 28 21.627 28 15S22.63 3 16.004 3zm0 21.75c-1.99 0-3.85-.55-5.44-1.5l-.39-.23-4.6 1.12 1.14-4.48-.25-.4A9.7 9.7 0 0 1 5.25 15c0-5.93 4.82-10.75 10.75-10.75S26.75 9.07 26.75 15 21.930 24.75 16 24.75zm5.98-8.06c-.33-.16-1.94-.96-2.24-1.07-.3-.11-.52-.16-.74.16-.22.33-.85 1.06-1.04 1.28-.19.22-.38.24-.71.08-.33-.16-1.380-.51-2.63-1.63-.97-.87-1.63-1.94-1.82-2.270-.19-.33-.02-.5.14-.67.14-.15.33-.38.49-.57.16-.19.22-.33.33-.55.11-.22.05-.41-.03-.57-.08-.16-.74-1.78-1.01-2.44-.27-.64-.55-.55-.74-.56-.19-.01-.41-.01-.63-.01-.22 0-.57.08-.87.41-.3.33-1.14 1.11-1.14 2.71 0 1.6 1.17 3.14 1.33 3.36.16.22 2.3 3.51 5.57 4.92.78.34 1.39.54 1.86.69.78.25 1.49.21 2.05.13.63-.09 1.94-.79 2.21-1.55.27-.76.27-1.42.19-1.55-.08-.14-.3-.22-.63-.38z"/></svg>
+</a>
+
+<!-- Botón flotante móvil (Agendar / WhatsApp) -->
+<div class="mbar" id="mbar" hidden></div>
+<div class="fab" id="fab">
+  <div class="fab-menu" id="fab-menu">
+    <a href="/agendar.html" class="fab-item js-book"><span data-en="Book an appointment" data-es="Agendar cita">Agendar cita</span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span></a>
+    <a class="fab-item js-wa" href="https://wa.me/19295613388?text=Hola%2C%20me%20gustar%C3%ADa%20obtener%20m%C3%A1s%20informaci%C3%B3n." target="_blank" rel="noopener"><span>WhatsApp</span><span class="fi wa"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16.004 3C9.377 3 4 8.373 4 15c0 2.386.703 4.612 1.912 6.487L4 29l7.75-1.887A11.94 11.94 0 0 0 16.004 27C22.63 27 28 21.627 28 15S22.63 3 16.004 3zm5.98 13.69c-.33-.16-1.94-.96-2.24-1.07-.3-.11-.52-.16-.74.16-.22.33-.85 1.06-1.04 1.28-.19.22-.38.24-.71.08-.33-.16-1.38-.51-2.63-1.63-.97-.87-1.63-1.94-1.82-2.27-.19-.33-.02-.5.14-.67.14-.15.33-.38.49-.57.16-.19.22-.33.33-.55.11-.22.05-.41-.03-.57-.08-.16-.74-1.78-1.01-2.44-.27-.64-.55-.55-.74-.56-.19-.01-.41-.01-.63-.01-.22 0-.57.08-.87.41-.3.33-1.14 1.11-1.14 2.71 0 1.6 1.17 3.14 1.33 3.36.16.22 2.3 3.51 5.57 4.92.78.34 1.39.54 1.86.69.78.25 1.49.21 2.05.13.63-.09 1.94-.79 2.21-1.55.27-.76.27-1.42.19-1.55-.08-.14-.3-.22-.63-.38z"/></svg></span></a>
+  </div>
+  <button type="button" class="fab-btn" id="fab-btn" aria-expanded="false" aria-controls="fab-menu" aria-label="Book or WhatsApp">
+    <svg class="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
+    <svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+</div>
+
+<!-- ============ AUTH MODAL (Portal / New Patient) ============ -->
+<div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Patient Portal">
+  <div id="auth-modal-panel">
+    <div class="modal-top">
+      <button id="modal-lang-toggle" class="lang-btn js-lang" type="button"></button>
+      <button class="close-x" type="button" onclick="closeAuthModal()" aria-label="Close">&times;</button>
+    </div>
+    <div class="seg">
+      <button id="tab-signin" class="on" type="button" onclick="setAuthTab('login')"><span data-en="Sign in" data-es="Iniciar sesión">Iniciar sesión</span></button>
+      <button id="tab-signup" type="button" onclick="setAuthTab('signup')"><span data-en="✦ New patient" data-es="✦ Nuevo paciente">✦ Nuevo paciente</span></button>
+    </div>
+
+    <div id="login-view" style="display:grid;gap:12px">
+      <h2 class="login-title" data-en="Welcome back" data-es="Bienvenido de nuevo">Bienvenido de nuevo</h2>
+      <p class="login-sub" data-en="Sign in with the phone number you registered with." data-es="Ingresa con el número de teléfono con el que te registraste.">Ingresa con el número de teléfono con el que te registraste.</p>
+      <div class="field"><label for="auth-phone-login" data-en="Phone" data-es="Teléfono">Teléfono</label><input type="tel" id="auth-phone-login" inputmode="tel" autocomplete="tel" placeholder="(555) 123-4567"></div>
+      <div class="field"><label for="auth-password" data-en="Password" data-es="Contraseña">Contraseña</label>
+        <div class="pw-wrap"><input type="password" id="auth-password" autocomplete="current-password">
+          <button type="button" class="pw-eye" tabindex="-1" onclick="togglePassword('auth-password','eye-password')" aria-label="Show password"><span id="eye-password"></span></button></div>
+      </div>
+      <button type="button" class="forgot" onclick="handleForgotPassword()" data-en="Forgot your password?" data-es="¿Olvidaste tu contraseña?">¿Olvidaste tu contraseña?</button>
+      <button id="do-auth" type="button" class="btn btn-primary">
+        <span id="btn-text" data-en="Sign in" data-es="Iniciar sesión">Iniciar sesión</span>
+        <svg id="spinner" class="hidden" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+      <div class="form-status" id="auth-status" role="status" aria-live="polite"></div>
+    </div>
+
+    <div id="signup-view" class="hidden">
+      <iframe id="intake-frame" title="New Patient Intake"></iframe>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ============================================================
+   CONFIG — rellenar cuando estén listos
+   ============================================================ */
+const CONFIG = {
+  GA4_ID: 'G-JWBGJ8ZY3P',          // Google Analytics 4 (flujo "Piel Spa Web")
+  META_PIXEL_ID: '1437146038079328', // Meta Pixel
+  FACEBOOK_URL: '',      // ej. 'https://www.facebook.com/pielspanyc'
+  LINKEDIN: { freddy: '', samuel: '' }
+};
+
+/* ============================================================
+   0. Scroll fix (mobile browsers restoring old position)
+   ============================================================ */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (!location.hash) { window.scrollTo(0, 0); window.addEventListener('pageshow', () => { if (!location.hash) window.scrollTo(0, 0); }); }
+
+/* ============================================================
+   1. ANALYTICS — solo en esta página de marketing (nunca en intake/portal)
+   ============================================================ */
+function track(event) {
+  try {
+    if (window.gtag) gtag('event', event);
+    if (window.fbq) {
+      if (event === 'book_click') fbq('track', 'Lead');
+      else if (event === 'whatsapp_click' || event === 'contact_form') fbq('track', 'Contact');
+    }
+  } catch (_) {}
+}
+(function loadAnalytics() {
+  if (CONFIG.GA4_ID) {
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + CONFIG.GA4_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', CONFIG.GA4_ID);
+  }
+  if (CONFIG.META_PIXEL_ID) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', CONFIG.META_PIXEL_ID); fbq('track', 'PageView');
+  }
+})();
+function bindTracking(root) {
+  root.querySelectorAll('.js-book:not([data-t])').forEach(a => { a.dataset.t = 1; a.addEventListener('click', () => track('book_click')); });
+  root.querySelectorAll('.js-wa:not([data-t])').forEach(a => { a.dataset.t = 1; a.addEventListener('click', () => track('whatsapp_click')); });
+}
+
+/* Enlaces opcionales */
+if (CONFIG.FACEBOOK_URL) document.querySelectorAll('.js-facebook').forEach(a => { a.href = CONFIG.FACEBOOK_URL; a.classList.remove('hidden'); });
+document.querySelectorAll('.js-linkedin').forEach(a => {
+  const url = CONFIG.LINKEDIN[a.dataset.person];
+  if (url) a.href = url; else a.classList.add('hidden');
+});
+
+/* ============================================================
+   2. LANGUAGE — guardado > idioma del dispositivo (es si empieza por es) > inglés
+   ============================================================ */
+const PAGE_ES = /^\/es(\/|$)/.test(location.pathname); // /es/ siempre abre en español
+function detectLang() {
+  if (PAGE_ES) return 'es';
+  try { const saved = localStorage.getItem('preferredLang'); if (saved === 'en' || saved === 'es') return saved; } catch (_) {}
+  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+  for (const l of langs) {
+    const code = String(l).toLowerCase().slice(0, 2);
+    if (code === 'en') return 'en';
+    if (code === 'es') return 'es';
+  }
+  return 'en';
+}
+let currentLang = detectLang();
+try { localStorage.setItem('preferredLang', currentLang); } catch (_) {} // agendar/intake leen esta misma clave
+const WA_BASE = 'https://wa.me/19295613388?text=';
+
+const treatmentMessages = {
+  'c-glow': {
+    en: 'Hi, I’d like to know the prices for your maintenance facials.',
+    es: 'Hola, me gustaría conocer los precios de los faciales para el mantenimiento de mi piel.'
+  },
+  'c-spots': {
+    en: 'Hi, I’d like to know the prices for treatments for dark spots and melasma.',
+    es: 'Hola, me gustaría conocer los precios de los tratamientos para manchas y melasma.'
+  },
+  'c-acne': {
+    en: 'Hi, I’d like to know the prices for treatments for acne and breakouts.',
+    es: 'Hola, me gustaría conocer los precios de los tratamientos para acné y brotes.'
+  },
+  'c-texture': {
+    en: 'Hi, I’d like to know the prices for treatments to improve my skin texture and the appearance of my pores.',
+    es: 'Hola, me gustaría conocer los precios de los tratamientos para mejorar la textura de mi piel y la apariencia de mis poros.'
+  },
+  'c-hair': {
+    en: 'Hi, I’d like to know when laser hair removal will be available and how much it will cost.',
+    es: 'Hola, me gustaría saber cuándo estará disponible la depilación láser y conocer sus precios.'
+  },
+  'c-relax': {
+    en: 'Hi, I’d like to know how much manual lymphatic drainage costs.',
+    es: 'Hola, me gustaría saber el precio del drenaje linfático manual.'
+  }
+};
+
+document.querySelectorAll('.t-panel .t-actions').forEach(actions => {
+  const panelId = actions.closest('.t-panel').id;
+  const a = document.createElement('a');
+  a.className = 'price-link js-wa';
+  a.target = '_blank'; a.rel = 'noopener';
+  a.dataset.messageEn = treatmentMessages[panelId].en;
+  a.dataset.messageEs = treatmentMessages[panelId].es;
+  a.innerHTML = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 1.9 6.5L4 29l7.8-1.9A12 12 0 0 0 16 27c6.6 0 12-5.4 12-12S22.6 3 16 3z"/></svg><span data-en="Message us for our prices" data-es="Escríbenos para conocer nuestros precios">Escríbenos para conocer nuestros precios</span>';
+  if (panelId === 'c-hair') {
+    const label = a.querySelector('span');
+    label.dataset.en = 'Ask about availability and prices';
+    label.dataset.es = 'Consultar disponibilidad y precios';
+    label.textContent = label.dataset.en;
+  }
+  actions.appendChild(a);
+});
+
+function applyLanguage() {
+  document.documentElement.lang = currentLang;
+  document.getElementById('menu-close').setAttribute('aria-label', currentLang === 'es' ? 'Cerrar' : 'Close');
+  document.querySelectorAll('[data-en]').forEach(el => {
+    const v = el.getAttribute('data-' + currentLang);
+    if (v != null) el.textContent = v;
+  });
+  document.querySelectorAll('.js-lang').forEach(b => {
+    b.textContent = currentLang === 'en' ? 'ES' : 'EN';
+    b.setAttribute('aria-label', currentLang === 'en' ? 'Ver en español' : 'View in English');
+  });
+  document.querySelectorAll('.js-wa[data-message-en][data-message-es]').forEach(a => {
+    a.href = WA_BASE + encodeURIComponent(a.getAttribute('data-message-' + currentLang));
+  });
+  renderResults();
+}
+function setLanguage(lang) {
+  currentLang = lang;
+  try { localStorage.setItem('preferredLang', lang); } catch (_) {}
+  applyLanguage();
+  const frame = document.getElementById('intake-frame');
+  if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'set-lang', lang }, window.location.origin);
+}
+// Cada idioma tiene su dirección (/ y /es/). En la ventana de registro se cambia sin salir, para no perder lo escrito.
+document.querySelectorAll('.js-lang').forEach(b => b.addEventListener('click', () => {
+  const to = currentLang === 'en' ? 'es' : 'en';
+  if (b.id === 'modal-lang-toggle' || PAGE_ES === (to === 'es')) return setLanguage(to);
+  try { localStorage.setItem('preferredLang', to); } catch (_) {}
+  location.href = to === 'es' ? '/es/' : '/';
+}));
+
+/* ============================================================
+   3. UI: header, menu, reveal, hero video, map
+   ============================================================ */
+const header = document.getElementById('header');
+const fab = document.getElementById('fab');
+let fabY = 0;
+function setFab(open) { fab.classList.toggle('open', open); document.getElementById('fab-btn').setAttribute('aria-expanded', String(open)); fabY = window.scrollY; }
+document.getElementById('fab-btn').addEventListener('click', () => setFab(!fab.classList.contains('open')));
+document.addEventListener('click', e => { if (fab.classList.contains('open') && !fab.contains(e.target)) setFab(false); });
+const resultsEl = document.getElementById('results'), heroEl = resultsEl, themeMeta = document.querySelector('meta[name=theme-color]');
+function onScroll() {
+  const y = window.scrollY;
+  const rr = resultsEl.getBoundingClientRect(), over = rr.top < 40 && rr.bottom > 76;
+  document.body.classList.toggle('over-results', over);
+  header.classList.toggle('scrolled', y > heroEl.offsetHeight - 120 && !over);
+  const onHero = y < heroEl.offsetHeight / 2;
+  document.documentElement.classList.toggle('on-hero', onHero);
+  themeMeta.content = onHero ? '#25171D' : '#FBF9F8';
+  fab.classList.toggle('show', y > heroEl.offsetHeight * 0.7);
+  if (fab.classList.contains('open') && Math.abs(y - fabY) > 60) setFab(false);
+}
+window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+/* Celular: parada al final de las secciones más altas que la pantalla (Nosotros ya para en cada tarjeta) */
+(() => {
+  const ro = new ResizeObserver(es => es.forEach(({ target: s }) => s.classList.toggle('tall', s.id !== 'about' && s.offsetHeight > Math.max(innerHeight, document.documentElement.clientHeight) + 110)));
+  document.querySelectorAll('.snap').forEach(s => ro.observe(s));
+  // Al escribir, el teclado cambia la pantalla: se suelta el ajuste para que el campo no se esconda
+  let t = 0; const field = e => e.target.matches('input:not([type=range]),textarea,select');
+  document.addEventListener('focusin', e => { if (field(e)) { clearTimeout(t); document.documentElement.classList.add('typing'); } });
+  document.addEventListener('focusout', e => { if (field(e)) t = setTimeout(() => document.documentElement.classList.remove('typing'), 400); });
+})();
+
+function toggleMenu(open) {
+  const m = document.getElementById('mobile-menu');
+  m.classList.toggle('open', open);
+  m.setAttribute('aria-hidden', String(!open));
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+
+/* Enlace directo a una sección (/es/#roots): se vuelve a llevar allí cuando las letras y fotos ya fijaron las alturas */
+if (location.hash.length > 1) addEventListener('load', () => document.fonts.ready.then(() => requestAnimationFrame(() => {
+  const el = document.getElementById(location.hash.slice(1));
+  if (el && window.scrollY < 10) el.scrollIntoView({ behavior: 'instant' });
+})));
+/* Muro de tratamientos: el filtro atenúa los que no son de esa familia */
+document.querySelectorAll('.g-tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.g-tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.querySelectorAll('.g-wall a').forEach(a => a.classList.toggle('off', !!b.dataset.g && a.dataset.g !== b.dataset.g));
+}));
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { rootMargin: '0px 0px -6% 0px' });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Mapa interactivo (Leaflet + mapa base CARTO Positron sobre datos de OpenStreetMap).
+// Coordenadas reales de estaciones/paradas tomadas de OpenStreetMap. La ruta animada aparece solo al elegir una estación.
+(function transitMap() {
+  const el = document.getElementById('leaflet-map');
+  const HOME = [40.75298, -73.99362];           // The New Yorker Hotel, 481 8th Ave
+  const DOOR = [40.75290, -73.99362];
+  const C8_34 = [40.75232, -73.99347];           // 8th Ave & W 34th St
+  const C7_34 = [40.75121, -73.99079];           // 7th Ave & W 34th St
+  const C6_34 = [40.74985, -73.98818];           // 6th Ave/Broadway & W 34th St
+  const svgI = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+  const bullets = (cls, letters) => letters.split('').map(l => `<span class="b ${cls}">${l}</span>`).join('');
+  // rows[i] = estaciones (índices de marks) que corresponden a la fila i de la leyenda
+  const getModes = () => ({
+    'm-subway': {
+      marks: [
+        { at: [40.75243, -73.99369], html: bullets('ace', 'ACE'), route: [[40.75243, -73.99369], DOOR] },
+        { at: [40.75101, -73.99062], html: bullets('r123', '123'), route: [C7_34, C8_34, DOOR] },
+        { at: [40.74972, -73.98782], html: bullets('bdfm', 'BDFM') + bullets('nqrw', 'NQRW'), route: [[40.74972, -73.98782], C6_34, C7_34, C8_34, DOOR] }
+      ],
+      rows: [[0], [1], [2]]
+    },
+    'm-train': {
+      marks: [
+        { at: [40.75024, -73.99281], html: `<span class="mk-ic">${svgI('m-train')}</span><span class="mk-lbl">Penn Station</span>`, route: [[40.75144, -73.99355], DOOR] },
+        { at: [40.75104, -73.99470], html: `<span class="mk-ic">${svgI('m-train')}</span><span class="mk-lbl">Moynihan</span>`, route: [[40.75144, -73.99441], C8_34, DOOR] },
+        { at: [40.74854, -73.98870], html: `<span class="mk-ic">${svgI('m-train')}</span><span class="mk-lbl">PATH 33 St</span>`, route: [[40.74854, -73.98870], C6_34, C7_34, C8_34, DOOR] }
+      ],
+      rows: [[0, 1], [2]]
+    },
+    'm-bus': {
+      marks: [
+        { at: [40.75190, -73.99288], html: `<span class="mk-ic">${svgI('m-bus')}</span><span class="mk-lbl">M34 SBS</span>`, route: [[40.75190, -73.99288], C8_34, DOOR] },
+        { at: [40.75241, -73.99316], html: `<span class="mk-ic">${svgI('m-bus')}</span><span class="mk-lbl">M20</span>`, route: [[40.75241, -73.99316], [40.75298, -73.99340]] },
+        { at: [40.75731, -73.98973], html: `<span class="mk-ic">${svgI('m-bus')}</span><span class="mk-lbl">Port Authority</span>`, route: [[40.75731, -73.98973], [40.75394, -73.99205], [40.75300, -73.99340]] }
+      ],
+      rows: [[0], [1], [2]]
+    },
+    'm-car': { marks: [], rows: [] },
+    'm-bike': {
+      marks: [
+        { at: [40.75274, -73.99281], html: `<span class="mk-ic">${svgI('m-bike')}</span><span class="mk-lbl">Citi Bike</span>`, route: [[40.75274, -73.99281], [40.75298, -73.99340]] },
+        { at: [40.75169, -73.99370], html: `<span class="mk-ic">${svgI('m-bike')}</span>`, route: [[40.75169, -73.99370], DOOR] },
+        { at: [40.75451, -73.99188], html: `<span class="mk-ic">${svgI('m-bike')}</span>`, route: [[40.75451, -73.99188], [40.75300, -73.99340]] }
+      ],
+      rows: [[], [0, 1, 2]],
+      lane: [[40.75010, -73.99490], [40.75540, -73.99110]]
+    }
+  });
+  let MODES = null, LF, map, layer, routeLayer, current = null, ready = false;
+
+  function arrowDefs() {
+    const svg = el.querySelector('.leaflet-overlay-pane svg');
+    if (!svg || svg.querySelector('#route-arrow')) return;
+    svg.insertAdjacentHTML('afterbegin', '<defs><marker id="route-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#7A3E5C"/></marker></defs>');
+  }
+  function rowsOf(id) { return [...document.querySelectorAll('#' + id + ' .route')]; }
+
+  // Dibuja la ruta animada solo de las estaciones elegidas
+  function pick(id, markIdx) {
+    const m = MODES[id]; if (!m) return;
+    routeLayer.clearLayers();
+    const pts = [HOME];
+    markIdx.forEach(i => {
+      const k = m.marks[i]; if (!k) return;
+      const line = LF.polyline(k.route, { color: '#7A3E5C', weight: 2.5, opacity: .95, className: 'route-anim', interactive: false }).addTo(routeLayer);
+      arrowDefs();
+      if (line.getElement()) line.getElement().setAttribute('marker-end', 'url(#route-arrow)');
+      pts.push(...k.route);
+    });
+    document.querySelectorAll('#leaflet-map .mk').forEach(n => n.classList.toggle('sel', markIdx.includes(Number(n.dataset.i))));
+    rowsOf(id).forEach((r, ri) => r.classList.toggle('sel', (m.rows[ri] || []).some(i => markIdx.includes(i)) && markIdx.length > 0));
+    if (pts.length > 1) map.flyToBounds(LF.latLngBounds(pts).pad(.25), { duration: .7, maxZoom: 17 });
+  }
+
+  window.showMode = function (id) {
+    if (!ready) return;
+    MODES = MODES || getModes();
+    current = id;
+    layer.clearLayers(); routeLayer.clearLayers();
+    const m = MODES[id] || MODES['m-car'];
+    const pts = [HOME];
+    if (m.lane) LF.polyline(m.lane, { color: '#B76E88', weight: 5, opacity: .25, interactive: false }).addTo(layer);
+    m.marks.forEach((k, i) => {
+      const mk = LF.marker(k.at, { icon: LF.divIcon({ className: '', html: `<div class="mk" data-i="${i}">${k.html}</div>`, iconSize: null }), keyboard: false }).addTo(layer);
+      mk.on('click', () => pick(id, [i]));
+      pts.push(k.at);
+    });
+    rowsOf(id).forEach(r => r.classList.remove('sel'));
+    if (pts.length > 1) map.flyToBounds(LF.latLngBounds(pts).pad(.18), { duration: .8, maxZoom: 17 });
+    else map.flyTo(HOME, 16, { duration: .8 });
+  };
+
+  function init() {
+    LF = window.L;
+    map = LF.map(el, { zoomControl: true, scrollWheelZoom: false, dragging: !LF.Browser.mobile, tap: false }).setView(HOME, 16);
+    // Mosaicos de OpenStreetMap (en gris por CSS). Si OSM los bloquea (p. ej. al abrir el archivo localmente), se usa el mapa gris de Esri.
+    const osm = LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    let fails = 0;
+    osm.on('tileerror', () => {
+      if (++fails !== 3) return;
+      map.removeLayer(osm);
+      el.classList.add('esri');
+      LF.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    });
+    map.attributionControl.setPrefix(false);
+    LF.marker(HOME, { icon: LF.divIcon({ className: '', html: '<div class="mk-home"><span class="dot"></span><div class="card"><strong>Piel Spa</strong><span>The New Yorker Hotel</span></div></div>', iconSize: null }), zIndexOffset: 1000, interactive: false }).addTo(map);
+    layer = LF.layerGroup().addTo(map);
+    routeLayer = LF.layerGroup().addTo(map);
+    ready = true;
+    const active = document.querySelector('#mode-tabs [aria-selected="true"]');
+    showMode(active ? active.dataset.panel : 'm-subway');
+    document.querySelectorAll('#mode-tabs [role=tab]').forEach(t => t.addEventListener('click', () => showMode(t.dataset.panel)));
+    // Filas de la leyenda: al elegir una estación se dibuja su recorrido
+    document.querySelectorAll('.mode-panel').forEach(panel => {
+      rowsOf(panel.id).forEach((row, ri) => {
+        const idx = (MODES[panel.id] || {}).rows?.[ri] || [];
+        if (!idx.length) return;
+        row.classList.add('pickable'); row.tabIndex = 0; row.setAttribute('role', 'button');
+        const go = () => pick(panel.id, idx);
+        row.addEventListener('click', e => { if (!e.target.closest('a')) go(); });
+        row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      });
+    });
+  }
+  function load() {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = init; document.head.appendChild(js);
+  }
+  let requested = false;
+  const go = () => { if (requested) return; requested = true; mo.disconnect(); window.removeEventListener('scroll', near); load(); };
+  const near = () => { const r = el.getBoundingClientRect(); if (r.top < innerHeight + 600 && r.bottom > -600) go(); };
+  const mo = new IntersectionObserver(es => { if (es[0].isIntersecting) go(); }, { rootMargin: '600px' });
+  mo.observe(el);
+  window.addEventListener('scroll', near, { passive: true });
+  document.querySelectorAll('#mode-tabs [role=tab]').forEach(t => t.addEventListener('click', go, { once: true }));
+})();
+
+
+// Cursor propio: solo un punto ciruela (solo con mouse). Desactivar: ?cursor=off
+(function customCursor() {
+  if (!matchMedia('(pointer:fine)').matches || new URLSearchParams(location.search).get('cursor') === 'off') return;
+  const dot = document.createElement('div'); dot.className = 'cur-dot';
+  document.body.append(dot);
+  window.addEventListener('pointermove', e => {
+    document.documentElement.classList.add('has-cursor');
+    dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    const t = e.target;
+    dot.classList.toggle('on-dark', !!(t.closest && t.closest('.advisory,.rx-stage,.footer,.mobile-menu') && !t.closest('.mobile-menu')));
+    dot.style.opacity = (t.closest && t.closest('input,textarea,select')) ? '0' : '';
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => document.documentElement.classList.remove('has-cursor'));
+})();
+
+/* ============================================================
+   4. TABS (concerns + mobility)
+   ============================================================ */
+function setupTabs(listId) {
+  const list = document.getElementById(listId);
+  const tabs = [...list.querySelectorAll('[role=tab]')];
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(o => {
+      const on = o === t;
+      o.setAttribute('aria-selected', String(on));
+      document.getElementById(o.dataset.panel).classList.toggle('active', on);
+    });
+    if (list.scrollWidth > list.clientWidth) t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }));
+}
+// Íconos Lucide (lucide.dev, licencia ISC) para la sección de ubicación
+const ICONS = {
+  'm-subway': '<rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/>',
+  'm-train': '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+  'm-bus': '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  'm-car': '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  'm-bike': '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+  walk: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>'
+};
+const icon = (k) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+document.querySelectorAll('#mode-tabs button').forEach(b => {
+  const label = document.createElement('span');
+  label.dataset.en = b.dataset.en || b.textContent; label.dataset.es = b.dataset.es || b.textContent;
+  label.textContent = b.textContent;
+  delete b.dataset.en; delete b.dataset.es;
+  b.innerHTML = icon(b.dataset.panel); b.appendChild(label);
+});
+document.querySelectorAll('#location span.walk').forEach(s => { s.insertAdjacentHTML('afterbegin', icon('walk')); });
+
+setupTabs('concern-tabs');
+setupTabs('mode-tabs');
+
+// FAQ: solo una pregunta abierta a la vez (respaldo para navegadores sin <details name>)
+document.querySelectorAll('.faq details').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('.faq details[open]').forEach(o => { if (o !== d) o.open = false; });
+}));
+
+/* ============================================================
+   5. RESULTADOS — antes/después a pantalla completa
+   ============================================================ */
+const renderResults = (() => {
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* Cada vista: archivo, medidas de la foto (en unidades de 1000 px), encuadres y zonas en %. */
+const N=[['Nasolagrimal','Surco nasolagrimal más suave','Surco nasolagrimal más suave','Tear trough','Softer tear trough','Softer tear trough'],
+ ['Pómulo','Arco cigomático más definido','Arco cigomático más definido','Cheekbone','More defined cheekbone','More defined cheekbone'],
+ ['Nasogeniano','Surco nasogeniano más suave','Surco nasogeniano más suave','Smile line','Softer nasolabial fold','Softer nasolabial fold'],
+ ['Sienes','Zona temporal más llena','Zona temporal más llena','Temples','Fuller temples','Fuller temples']];
+const mk=(o,z)=>({es:'Un rostro más descansado',en:'A more rested face',corto:{es:'Un rostro más descansado',en:'A more rested face'},...o,
+  zones:z.map((q,i)=>({...q,es:(q.n||N[i]).slice(0,3),en:(q.n||N[i]).slice(3)}))});
+const at0=(X,Y)=>(x,y,w,f)=>({x:(x-X)/10,y:(y-Y)/10,w:w/10,...(f?{f}:{})});
+const q=at0(1200,200), p=at0(1720,488), f=at0(910,44), S=v=>[v.x,v.y];
+const CASES=[
+ mk({file:'p3-tc',names:[[3390,2030,'izq'],[2890,2230,'izq'],[3475,2400,'der'],[2710,1565,'der']],ext:[0,4.25,0,3.43],o:[1200,200],home:{d:q(3325,2330,4250),m:{...q(3440,1330,1900),k:1}},
+  paths:['M3532 1862C3508 1950 3440 2015 3290 2095','M2480 2010C2680 2010 2900 2060 3130 2190','M3592 2150C3560 2215 3500 2310 3470 2385C3450 2430 3420 2470 3398 2510','M2840 1370A115 195 0 1 1 2839 1370']},
+  [{s:S(q(3460,2075)),d:q(3400,2000,1500),m:q(3400,2000,860)},{s:S(q(2850,2080)),d:q(2870,2060,1800),m:q(2880,2080,1050)},{s:S(q(3390,2380)),d:q(3500,2300,1700),m:q(3480,2300,980)},{s:S(q(2840,1570)),d:q(2850,1600,1700),m:q(2850,1600,1050)}]),
+ mk({file:'p3-pf',names:[[3655,2055,'izq'],[3150,2130,'izq'],[3745,2405,'der'],[3190,1640,'der']],ext:[0,3.22,0,2.909],o:[1720,488],home:{d:p(3340,2150,3280),m:{...p(3600,1590,1800),k:1,t:.253}},
+  paths:['M3697 1950C3694 2030 3665 2088 3585 2142','M2800 2080C3000 2075 3200 2110 3430 2230','M3782 2200C3775 2290 3760 2370 3728 2440C3705 2490 3690 2540 3680 2580','M3250 1440A120 195 0 1 1 3249 1440']},
+  [{s:S(p(3650,2170)),d:p(3600,2080,1500),m:p(3600,2080,860)},{s:S(p(3170,2110)),d:p(3160,2120,1800),m:p(3170,2120,1050)},{s:S(p(3740,2290)),d:p(3700,2380,1700),m:p(3680,2380,980)},{s:S(p(3250,1640)),d:p(3260,1680,1700),m:p(3280,1680,1050)}]),
+ /* De frente: patas de gallo en lugar de sienes, que el cabello tapa */
+ mk({file:'p3-fr',names:[[3290,1655,'der'],[3770,1900,'izq'],[2560,2140,'izq'],[2330,1650,'der']],ext:[0,4.25,0,3.596],o:[910,44],home:{d:f(3030,1700,4250),m:{...f(3030,1330,1900),k:1}},
+  paths:['M2815 1590C2790 1650 2710 1700 2600 1725M3235 1570C3265 1630 3345 1680 3460 1700','M2240 1700C2330 1730 2440 1790 2530 1870M3880 1660C3780 1700 3670 1760 3580 1840','M2770 1830C2700 1890 2590 1980 2550 2060C2535 2100 2535 2130 2545 2170M3330 1810C3410 1880 3510 1980 3550 2050C3570 2090 3570 2130 3560 2170','M2470 1590C2415 1582 2360 1582 2300 1592M2470 1622C2420 1632 2370 1648 2320 1674M3670 1524C3730 1518 3790 1504 3850 1482M3670 1562C3730 1572 3790 1588 3845 1612']},
+  [{s:S(f(3345,1690)),d:f(3345,1690,1500),m:f(3345,1690,860)},{s:S(f(3690,1800)),d:f(3640,1770,1700),m:f(3640,1770,980)},{s:S(f(3545,2060)),d:f(3440,2000,1700),m:f(3460,2000,980)},{s:S(f(3800,1560)),d:f(2440,1600,1500),m:f(2420,1610,860),n:['Patas de gallo','Patas de gallo más suaves','Patas de gallo más suaves','Crow’s feet','Softer crow’s feet','Softer crow’s feet']}])
+,
+ { file:'p2-hd',names:[[94,90.5,'izq'],[49,69,'der'],[55,47,'der'],[80,54,'der']], wp:'p2-amplia', grid:1080, fade:true, ext:[-.3,1.3,-.15,1.22], o:[0,0], paths:['M986 911C1004 902 1026 886 1046 875M976 941C1000 933 1022 922 1048 911M962 951C988 947 1014 943 1042 942M111 913C98 903 82 896 62 890M121 939C104 930 90 923 68 921M127 946C104 949 80 950 54 951','M489 706C481 738 483 782 468 822M592 712C587 745 592 785 604 818','M244 476C360 466 560 470 716 481','M798 525A74 76 0 1 1 797 525'],
+  es:'Un rostro superior más terso y luminoso', en:'A smoother, more luminous upper face',
+  corto:{es:'Más terso y luminoso',en:'Smoother, more luminous'},
+  home:{ d:{x:50,b:100,w:100}, m:{x:72,y:84,w:62,f:.66} },
+  zones:[
+    { s:[94,82],  d:{x:93.5,y:85,w:50}, m:{x:93.5,y:85,w:36}, es:['Patas de gallo','Patas de gallo menos marcadas'], en:["Crow's feet","Softer crow's feet"] },
+    { s:[49.2,69], sm:[51,69],d:{x:49.5,y:69,w:50}, m:{x:49.5,y:69,w:36}, es:['Entrecejo','Líneas del entrecejo más suaves'], en:['Frown lines','Softer lines between the brows'] },
+    { s:[65,52], sm:[60,46],  d:{x:51,y:49,w:74}, m:{x:54,y:47,w:62}, es:['Frente','Líneas de la frente más suaves'], en:['Forehead','Softer forehead lines'] },
+    { s:[80,53], sm:[80,52],  d:{x:74,y:56,w:50}, m:{x:74,y:56,w:36}, es:['Calidad de piel','Piel con más luz'], en:['Skin quality','More luminous skin'] }
+  ]
+}
+];
+let CASE=CASES[0];
+/* Pacientes y las vistas de cada quien (posiciones en CASES) */
+const PEOPLE=[[0,1,2],[3]];
+const stage=$('#results'), photo=$('#rx-photo'), range=$('#rx-range'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+let lang='en', active=null, full=innerWidth*devicePixelRatio>2400&&!(navigator.connection||{}).saveData, pos=50, raf=0, lineT=0;
+
+function lines(){ $('#rx-lines').innerHTML=`<svg viewBox="0 0 ${CASE.grid||1000} ${CASE.grid||1000}" style="overflow:visible" aria-hidden="true"><g transform="translate(${-CASE.o[0]} ${-CASE.o[1]})">${CASE.paths.map(d=>`<path class="rx-zone" d="${d}"/>`).join('')}</g></svg>`;
+  const [a,b,c,e]=CASE.ext; ['#rx-imgA','#rx-imgD'].forEach(k=>Object.assign($(k).style,{left:a*100+'%',top:c*100+'%',width:(b-a)*100+'%',height:(e-c)*100+'%'})); }
+lines();
+$('#rx-chips').innerHTML=CASE.zones.map((_,i)=>`<button type="button" class="rx-chip" data-z="${i}" aria-pressed="false"><em></em></button>`).join('');
+
+const SIDES=['antes','despues'];
+/* Baja y descifra el par completo antes de mostrarlo. AVIF conserva los poros; el WebP es respaldo para navegadores antiguos */
+const pair=(c,q)=>Promise.all(SIDES.map(n=>{ const h=new Image(); h.src=`/images/results/${c.file}-${n}${q}.avif?3`; return h.decode().then(()=>h,()=>{ const w=new Image(); w.src=`/images/results/${c.wp||c.file}-${n}.webp?3`; return w.decode().then(()=>w,()=>w); }); }));
+/* Se cambia el elemento entero, ya descifrado: así la foto anterior nunca se ve estirada en el marco de la nueva */
+const put=u=>['rx-imgA','rx-imgD'].forEach((id,i)=>{ const o=document.getElementById(id), h=u[i]; h.style.cssText=o.style.cssText; h.alt=o.alt; o.removeAttribute('id'); h.id=id; o.replaceWith(h); stage.classList.add('ready'); });
+function images(){ const c=CASE; return pair(c,full?'':'-m').then(u=>{ if(CASE===c) put(u); }); }
+/* Nombres de las zonas sobre el rostro: siguen a la foto y nunca se salen de la pantalla */
+function names(tx,ty,size,W){ const hd=$('.rx-head'), tope=hd.offsetTop+hd.offsetHeight+20;
+  $$('.rx-name').forEach((b,i)=>{ const [x,y,lado]=CASE.names[i], u=CASE.grid?.01:.001, w=b.offsetWidth, X=tx+(x-CASE.o[0])*u*size;
+  b.style.left=Math.min(W-w-10,Math.max(10,lado==='der'?X-3:X-w+3))+'px'; b.style.top=Math.max(tope,ty+(y-CASE.o[1])*u*size)+'px'; }); }
+function setPos(p){ pos=Math.min(100,Math.max(0,p)); stage.style.setProperty('--pos',pos+'%'); range.value=pos; }
+function frame(){
+  /* t: cuánto se recorta de arriba para subir el rostro */
+  const W=photo.clientWidth, H=photo.clientHeight, m=innerWidth<=760, V=m?H-($('.rx-ptrack').offsetHeight-$('.rx-panel').offsetHeight):H, k=m?'m':'d';
+  const v=active===null?CASE.home[k]:CASE.zones[active][k];
+  /* ext: hasta dónde llega la foto; f = altura de la pantalla donde cae el punto */
+  const hd=$('.rx-head'), pn=$('.rx-panel').offsetHeight; /* v.k: foto completa, de borde a borde */
+  stage.style.setProperty('--pie',pn+'px');
+  const corta=bajoBarra&&CASE.fade&&active===null, ojo=V-pn-90; /* foto corta: se acerca lo justo para llegar al borde */
+  const size=corta?Math.max(W/(v.w/100),(H-ojo)/(CASE.ext[3]-v.y/100)):v.k?Math.max(W/(CASE.ext[1]-CASE.ext[0]),(alto||bajoBarra?H:V)/(CASE.ext[3]-(v.t||0))):Math.max(W/(v.w/100),W/(CASE.ext[1]-CASE.ext[0]),H/(CASE.ext[3]-CASE.ext[2])), lim=(t,l,a,b)=>Math.min(-a*size,Math.max(l-b*size,t));
+  stage.style.setProperty('--k',W/size); const tx=lim(W/2-v.x/100*size,W,CASE.ext[0],CASE.ext[1]), ty=v.k?-(v.t||0)*size:lim(v.b?H-v.b/100*size:(v.f?(corta?ojo:CASE.fade?Math.min(V*v.f,ojo):V*v.f):V*(m?.42:.44))-v.y/100*size,m&&active===null&&!alto&&!bajoBarra?V:H,CASE.ext[2],CASE.ext[3]);
+  $$('.rx-cam').forEach(c=>{ c.style.width=c.style.height=W+'px'; c.style.transform=`translate(${tx}px,${ty}px) scale(${size/W})`; });
+  if(m&&active===null) names(tx,ty,size,W);
+}
+/* Al entrar a cada vista, las líneas se insinúan unos segundos y se desvanecen */
+const bajoBarra=document.documentElement.classList.contains('barra-flota'); /* Safari de iPhone: la barra es transparente y la foto debe llegar hasta el borde */
+let alto=false; /* true si el visitante mira el hero con la barra del navegador ya oculta */
+let ghostT=0; function ghost(){ clearTimeout(ghostT); stage.classList.remove('ghost'); ghostT=setTimeout(()=>{ if(active!==null) return; stage.classList.add('ghost'); ghostT=setTimeout(()=>stage.classList.remove('ghost'),3200); },700); }
+function stop(){ cancelAnimationFrame(raf); raf=0; }
+/* Manita que enseña a deslizar: una sola vez por visitante; se retira en cuanto toca la línea */
+const hand=$('.rx-hand'), seen=()=>{ try{ return localStorage.getItem('rx-manita'); }catch(e){ return null; } };
+function taught(){ hand.classList.remove('in','press'); stage.classList.remove('demo'); try{ localStorage.setItem('rx-manita','1'); }catch(e){} }
+function teach(end){ if(seen()||calm){ end(); return; }
+  stage.classList.add('demo'); const t0=performance.now()+(innerWidth<=760?2300:1000), amp=innerWidth<=760?26:14;
+  const f=t=>{ const u=(t-t0)/1000; if(u>0) hand.classList.toggle('in',u<4.7); hand.classList.toggle('press',u>.7&&u<4.4);
+    if(u>1&&u<4.3) (innerWidth<=760?mover:setPos)(50+amp*Math.sin((u-1)/3.3*2*Math.PI)); if(u>=4.3) setPos(50);
+    if(u>5.2){ raf=0; taught(); end(); return; } raf=requestAnimationFrame(f); }; raf=requestAnimationFrame(f); }
+function pick(i){
+  stage.classList.remove('still','ghost'); clearTimeout(ghostT); active=i; clearTimeout(lineT);
+  if(i!==null && !full){ full=true; images(); }
+  stage.classList.toggle('zoomed',i!==null);
+  $$('.rx-chip').forEach((c,n)=>c.setAttribute('aria-pressed',String(n===i)));
+  $$('.rx-zone').forEach(z=>z.classList.remove('on'));
+  words(); setPos(50); frame();
+  if(i!==null){ lineT=setTimeout(()=>{ const z=$$('.rx-zone')[i]; z.classList.add('on'); lineT=setTimeout(()=>z.classList.remove('on'),2200); },900); } stop();
+}
+function words(){
+  lang=currentLang;
+  const m=innerWidth<=760, z=active===null?null:CASE.zones[active][lang];
+  $('#rx-phrase').textContent=z?(m&&z[2]||z[1]):m?CASE.corto[lang]:CASE[lang];
+  $$('.rx-chip').forEach((c,i)=>{ c.querySelector('em').textContent=CASE.zones[i][lang][0]; c.setAttribute('aria-label',CASE.zones[i][lang][0]); });
+  $('#rx-names').innerHTML=CASE.zones.map((q,i)=>`<button type="button" class="rx-name ${CASE.names[i][2]}" data-z="${i}"><i aria-hidden="true"></i>${q[lang][0]}</button>`).join('');
+  $('.rx-foot').innerHTML=$('.rx-foot').dataset[lang].split('. ').map((t,i)=>`<span>${t}${i?'':'.'}</span>`).join(' ');
+  if(m){ vb[0].textContent='3/4'; vb[2].textContent=lang==='es'?'Frente':'Front'; } else { vb[0].textContent=vb[0].dataset[lang]; vb[2].textContent=vb[2].dataset[lang]; }
+  [0,2].forEach(i=>vb[i].setAttribute('aria-label',vb[i].dataset[lang]));
+  stage.setAttribute('aria-label',lang==='es'?'Resultados de pacientes, antes y después':'Patient results, before and after');
+  range.setAttribute('aria-label',lang==='es'?'Comparar antes y después':'Compare before and after');
+  $('#rx-imgA').alt=lang==='es'?'Antes':'Before'; $('#rx-imgD').alt=lang==='es'?'Después':'After';
+}
+$$('.rx-chip').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.z; pick(active===i?null:i); }));
+$('#rx-names').addEventListener('click',e=>{ const b=e.target.closest('.rx-name'); if(b) pick(+b.dataset.z); });
+$('#rx-back').addEventListener('click',()=>pick(null));
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&active!==null) pick(null); });
+
+/* Mover la línea y ocultar los textos es una sola acción, venga del dedo, del ratón, de un toque, del teclado o de la manita.
+   Vuelven 0,7 s después del último movimiento, y nunca mientras el dedo siga apoyado. */
+let held=false, fin=0;
+const reposo=()=>{ clearTimeout(fin); fin=setTimeout(()=>{ if(held||raf) reposo(); else stage.classList.remove('dragging'); },700); }; /* raf: la manita está en marcha */
+function mover(p){ setPos(p); stage.classList.add('dragging'); reposo(); }
+const pct=x=>(x-photo.getBoundingClientRect().left)/photo.clientWidth*100;
+
+/* Dedo: se puede empezar en cualquier punto, también sobre un nombre o un botón. Horizontal mueve la línea; vertical baja la página. */
+let ini=null, modo='', ultimo=0;
+stage.addEventListener('touchstart',e=>{ if(e.touches.length>1){ ini=null; return; } const t=e.touches[0]; ini=[t.clientX,t.clientY]; modo=''; stop();
+  if(e.target.closest('.rx-knob')){ modo='linea'; held=true; taught(); mover(pos); } },{passive:true});
+stage.addEventListener('touchmove',e=>{ if(!ini||modo==='pagina') return; const t=e.touches[0], dx=Math.abs(t.clientX-ini[0]), dy=Math.abs(t.clientY-ini[1]);
+  if(!modo){ if(Math.max(dx,dy)<4) return; if(dy>dx*1.2){ modo='pagina'; return; } modo='linea'; held=true; taught(); }
+  if(e.cancelable) e.preventDefault(); ultimo=Date.now(); mover(pct(t.clientX)); },{passive:false});
+const soltar=()=>{ ini=null; held=false; if(modo==='linea') reposo(); modo=''; };
+stage.addEventListener('touchend',soltar); stage.addEventListener('touchcancel',soltar);
+/* Si el gesto movió la línea, no cuenta además como toque en el botón de debajo */
+stage.addEventListener('click',e=>{ if(Date.now()-ultimo<350){ e.preventDefault(); e.stopPropagation(); } },true);
+
+/* Ratón: un clic lleva la línea a ese punto; arrastrar oculta los textos */
+let arrastro=false, x0=0;
+photo.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch'||e.button||e.target.closest('button')) return; e.preventDefault(); stop(); taught(); held=true; arrastro=false; x0=e.clientX; photo.setPointerCapture(e.pointerId); });
+photo.addEventListener('pointermove',e=>{ if(!held||e.pointerType==='touch'||!arrastro&&Math.abs(e.clientX-x0)<4) return; arrastro=true; mover(pct(e.clientX)); });
+['pointerup','pointercancel'].forEach(n=>photo.addEventListener(n,e=>{ if(e.pointerType!=='touch'&&held){ held=false; if(arrastro) reposo(); else if(n==='pointerup') setPos(pct(e.clientX)); } }));
+range.addEventListener('input',()=>{ stop(); mover(+range.value); });
+
+/* Si un navegador informa mal su altura máxima, la foto crece hasta cubrir la pantalla */
+let wide=innerWidth;
+addEventListener('resize',()=>{ if(innerWidth!==wide){ wide=innerWidth; stage.style.removeProperty('--sl'); }
+  if(innerWidth<=760&&innerHeight>stage.offsetHeight+1) stage.style.setProperty('--sl',`calc(${innerHeight}px - 100svh)`); });
+let altoT=0; const mirar=()=>{ clearTimeout(altoT); altoT=setTimeout(()=>{ if(innerWidth>760||Math.abs(stage.getBoundingClientRect().top)>30) return;
+  const a=innerHeight>photo.clientHeight-20; if(a!==alto){ alto=a; stage.classList.remove('still'); frame(); } },450); };
+addEventListener('resize',mirar); addEventListener('scroll',mirar,{passive:true});
+new ResizeObserver(()=>{ stage.classList.add('still'); words(); frame(); setPos(pos); }).observe(photo);
+let greeted=false;
+new IntersectionObserver(([e])=>{ if(e.intersectionRatio>.6&&!greeted){ greeted=true; teach(()=>{ ghost(); if(!calm) setTimeout(()=>stage.classList.add('nudge'),1500); }); } },{threshold:[0,.6,.7]}).observe(stage);
+const vb=$$('.rx-view button'), thumb=$('.rx-thumb'), box=$('.rx-view'); let vista=0, tips=0, touched=false;
+function place(n=vista){ thumb.style.transform=`translateX(${vb[n].offsetLeft}px)`; thumb.style.width=vb[n].offsetWidth+'px'; }
+let asked=0;
+function view(n){ const c=CASES[n], id=++asked, who=PEOPLE.findIndex(l=>l.includes(n)); vista=n;
+  vb.forEach((x,i)=>x.setAttribute('aria-pressed',String(i===n))); box.hidden=PEOPLE[who].length<2; if(!box.hidden) place();
+  stage.classList.add('busy');
+  pair(c,'-m').then(u=>{ if(id!==asked) return; put(u); CASE=c; stage.classList.remove('busy'); lines(); pick(null); stage.classList.add('still'); frame(); ghost(); if(full) images(); }); }
+const who=()=>PEOPLE.findIndex(l=>l.includes(vista));
+$$('.rx-case').forEach(b=>b.addEventListener('click',()=>{ const t=PEOPLE.length; quietHint(); view(PEOPLE[(who()+ +b.dataset.d+t)%t][0]); }));
+const quietHint=()=>{ touched=true; vb.forEach(x=>x.classList.remove('next')); };
+vb.forEach((b,n)=>b.addEventListener('click',()=>{ quietHint(); if(n!==vista) view(n); }));
+/* Invitación: la ficha se asoma hacia la siguiente vista y esta late. Hasta 4 veces, y nunca más si ya la tocó */
+setInterval(()=>{ if(touched||calm||tips>=4||stage.classList.contains('demo')||box.hidden||active!==null||held||document.hidden) return; const q=stage.getBoundingClientRect(); if(Math.abs(q.top)>q.height*.3) return;
+  tips++; const nx=vb[(vista+1)%vb.length]; nx.classList.add('next'); setTimeout(()=>{ nx.classList.remove('next'); },2600); },5500);
+new ResizeObserver(()=>{ if(!box.hidden) place(); }).observe(box);
+new ResizeObserver(()=>frame()).observe($('.rx-panel'));
+document.fonts.ready.then(()=>frame());
+if(full) images(); else pair(CASE,'-m').then(put);
+frame(); setPos(50);
+return ()=>{ words(); frame(); };
+})();
+
+applyLanguage();
+bindTracking(document);
+
+/* ============================================================
+   6. SUPABASE + CONTACT FORM (inline status, no alerts)
+   ============================================================ */
+const SUPABASE_URL = 'https://qkjmrnqkoipdltauweub.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFram1ybnFrb2lwZGx0YXV3ZXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1MTkyMjgsImV4cCI6MjA4OTA5NTIyOH0.EGqgJ9RNY9vYfuVeeEcGoMu_cIaygRq0hnyT-iE7zTw';
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const L = (en, es) => currentLang === 'en' ? en : es;
+function setStatus(id, msg, kind) { const el = document.getElementById(id); el.textContent = msg; el.className = 'form-status' + (kind ? ' ' + kind : ''); }
+
+document.getElementById('contact-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const btn = document.getElementById('contact-submit');
+  const name = document.getElementById('contact-name').value.trim();
+  const email = document.getElementById('contact-email').value.trim();
+  const message = document.getElementById('contact-message').value.trim();
+  if (!name || !email || !message) return setStatus('contact-status', L('Please complete all fields.', 'Por favor completa todos los campos.'), 'err');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setStatus('contact-status', L('Please enter a valid email.', 'Por favor escribe un correo válido.'), 'err');
+  const original = btn.textContent;
+  btn.disabled = true; btn.textContent = L('Sending…', 'Enviando…'); setStatus('contact-status', '');
+  try {
+    const { error } = await _supabase.functions.invoke('send-contact-message', { body: { name, email, message, source: 'index_contact_section' } });
+    if (error) return setStatus('contact-status', L('Could not send your message. Please try WhatsApp.', 'No se pudo enviar el mensaje. Intenta por WhatsApp.'), 'err');
+    event.target.reset(); track('contact_form');
+    setStatus('contact-status', L('Message sent — we\'ll reply soon. ✦', 'Mensaje enviado, te responderemos pronto. ✦'), 'ok');
+  } finally { btn.disabled = false; btn.textContent = original; }
+});
+
+/* ============================================================
+   7. PATIENT PORTAL MODAL (login por teléfono + intake de nuevo paciente)
+   ============================================================ */
+const EYE_OPEN = `<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`;
+const EYE_OFF = `<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+document.getElementById('eye-password').innerHTML = EYE_OPEN;
+function togglePassword(inputId, iconId) {
+  const input = document.getElementById(inputId), icon = document.getElementById(iconId);
+  if (input.type === 'password') { input.type = 'text'; icon.innerHTML = EYE_OFF; }
+  else { input.type = 'password'; icon.innerHTML = EYE_OPEN; }
+}
+
+let isSignUp = false;
+// Must match create-patient-account's syntheticEmail()
+function syntheticEmail(phoneDigits) { return `${phoneDigits}@patients.piel-spa.internal`; }
+
+function closeAuthModal() {
+  const ok = isSignUp ? confirm(L('If you leave now, any unsaved progress on the intake form will be lost. Do you want to continue?', 'Si sales ahora, el progreso no guardado del formulario se perderá. ¿Deseas continuar?')) : true;
+  if (!ok) return;
+  document.getElementById('auth-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+  resetIntakeFrame();
+}
+function resetIntakeFrame() {
+  const oldFrame = document.getElementById('intake-frame');
+  const fresh = document.createElement('iframe');
+  fresh.id = 'intake-frame'; fresh.title = oldFrame.title;
+  oldFrame.replaceWith(fresh);
+}
+function ensureIntakeFrameLoaded() {
+  const frame = document.getElementById('intake-frame');
+  if (!frame.getAttribute('src')) {
+    frame.addEventListener('load', () => frame.contentWindow && frame.contentWindow.postMessage({ type: 'set-lang', lang: currentLang }, window.location.origin), { once: true });
+    frame.src = '/intake.html#mode=new';
+  }
+}
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (event.data?.type === 'close-intake-modal' || event.data?.type === 'intake-complete') {
+    document.getElementById('auth-modal').classList.add('hidden');
+    document.body.style.overflow = '';
+    resetIntakeFrame();
+  }
+});
+function openAuthModal(tab) {
+  document.getElementById('auth-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  setAuthTab(tab === 'signup' ? 'signup' : 'login');
+  if (isSignUp) ensureIntakeFrameLoaded();
+}
+function setAuthTab(mode) {
+  const goSignUp = mode === 'signup';
+  if (goSignUp === isSignUp) return;
+  isSignUp = goSignUp;
+  document.getElementById('login-view').classList.toggle('hidden', isSignUp);
+  document.getElementById('signup-view').classList.toggle('hidden', !isSignUp);
+  document.getElementById('auth-modal').classList.toggle('new-patient-mode', isSignUp);
+  if (isSignUp) ensureIntakeFrameLoaded();
+  const a = document.getElementById('tab-signin'), b = document.getElementById('tab-signup');
+  a.className = isSignUp ? '' : 'on';
+  b.className = isSignUp ? 'on np' : '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.getElementById('mobile-menu').classList.contains('open')) toggleMenu(false);
+  else if (!document.getElementById('auth-modal').classList.contains('hidden')) closeAuthModal();
+});
+
+document.getElementById('do-auth').addEventListener('click', async () => {
+  const phone = document.getElementById('auth-phone-login').value.replace(/\D/g, '');
+  const password = document.getElementById('auth-password').value;
+  const btnText = document.getElementById('btn-text'), spinner = document.getElementById('spinner'), authBtn = document.getElementById('do-auth');
+  if (!phone || !password) return setStatus('auth-status', L('Please enter your phone number and password.', 'Por favor escribe tu teléfono y contraseña.'), 'err');
+  btnText.classList.add('hidden'); spinner.classList.remove('hidden'); authBtn.disabled = true; setStatus('auth-status', '');
+  try {
+    const result = await _supabase.auth.signInWithPassword({ email: syntheticEmail(phone), password });
+    if (result.error) return setStatus('auth-status', L('Phone or password is incorrect.', 'Teléfono o contraseña incorrectos.'), 'err');
+    window.location.href = '/dashboard.html';
+  } finally { btnText.classList.remove('hidden'); spinner.classList.add('hidden'); authBtn.disabled = false; }
+});
+document.getElementById('auth-password').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('do-auth').click(); });
+
+async function handleForgotPassword() {
+  const phone = document.getElementById('auth-phone-login').value.replace(/\D/g, '');
+  if (!phone) return setStatus('auth-status', L('Enter your phone number first.', 'Primero escribe tu número de teléfono.'), 'err');
+  const { error } = await _supabase.functions.invoke('request-password-reset', { body: { phone, redirect_to: window.location.origin + '/reset-password.html' } });
+  if (error) setStatus('auth-status', 'Error: ' + error.message, 'err');
+  else setStatus('auth-status', L('If that phone is registered, a reset link was sent to the email on file (check spam). No email after a few minutes? Message us on WhatsApp.', 'Si ese número está registrado, enviamos un enlace al correo de tu cuenta (revisa el spam). ¿No llega en unos minutos? Escríbenos por WhatsApp.'), 'ok');
+}
+</script>
+</body>
+</html>

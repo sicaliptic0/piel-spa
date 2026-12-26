@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Piel Spa | Advanced Skin &amp; Aesthetics in Midtown Manhattan</title>
-<meta name="description" content="Piel Spa: evidence-based facials, pigmentation, acne and skin treatments for women and men in Midtown Manhattan (The New Yorker Hotel, by Penn Station). Founded by professionals with international medical training. Bilingual EN/ES.">
+<meta name="description" content="Piel Spa: evidence-based facials, pigmentation, acne and skin treatments for women and men in Midtown Manhattan (The New Yorker Hotel, by Penn Station). Founded by professionals with international medical training. Care in English or Spanish.">
 <link rel="canonical" href="https://piel-spa.com/">
+<!-- La versión en español (/es/) se genera con: python tools/generar-es.py -->
+<link rel="alternate" hreflang="en" href="https://piel-spa.com/">
+<link rel="alternate" hreflang="es" href="https://piel-spa.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://piel-spa.com/">
 <meta name="theme-color" content="#25171D">
 <script>
 /* Solo Safari de iPhone (versión 26 o más) tiene la barra transparente que flota sobre la foto. Chrome y las demás apps no. */
@@ -252,6 +256,44 @@ html.on-hero:not(:has(.mobile-menu.open)),html.on-hero:not(:has(.mobile-menu.ope
   .facts li{font-size:14.5px}
   .facts li:nth-child(3){border-left:0}
 }
+
+/* ---------- Nuestras raíces ---------- */
+html:not([lang="es"]) .es-only{display:none !important}
+.roots{overflow:hidden;background:#fff}
+.roots .aura{position:absolute;width:1100px;height:1100px;right:-380px;top:50%;translate:0 -50%;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--iris-1),transparent 58%),radial-gradient(circle at 65% 45%,var(--iris-2),transparent 58%),radial-gradient(circle at 50% 72%,var(--iris-3),transparent 58%);-webkit-mask:radial-gradient(closest-side,#000 35%,transparent);mask:radial-gradient(closest-side,#000 35%,transparent);animation:raices 22s ease-in-out infinite alternate}
+@keyframes raices{to{transform:translate(-240px,60px) rotate(40deg)}}
+.roots .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vh,44px) clamp(40px,7vw,110px);align-items:end}
+.roots h2{font-size:clamp(46px,6.2vw,92px);line-height:.96;margin-top:16px}
+.roots h2 em{color:var(--plum);display:block}
+.roots .say p{font-family:var(--serif);font-size:clamp(21px,1.8vw,26px);line-height:1.32;color:#4c4350;font-weight:400}
+.roots .say p + p{font-family:var(--sans);font-size:16px;line-height:1.6;color:var(--muted);font-weight:300;margin-top:12px}
+.guides{grid-column:1 / -1}
+.g-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(35,29,39,.08);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.g-tabs::-webkit-scrollbar{display:none}
+.g-tabs button{flex:none;min-height:44px;padding:0 20px;border-radius:99px;font-size:14.5px;color:var(--muted);transition:background-color .35s,color .35s}
+.g-tabs button:hover{color:var(--ink)}
+.g-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.g-wall{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(20px,2.4vw,38px);margin-top:clamp(12px,2.4vh,26px)}
+.g-wall a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:clamp(2px,.5vh,6px) 0;font-family:var(--serif);font-weight:500;font-size:clamp(30px,3.5vw,52px);line-height:1.08;letter-spacing:-.01em;text-decoration:none;transition:opacity .5s var(--ease),color .3s}
+.g-wall a::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--iris-text);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.g-wall a:hover{color:var(--plum)}
+.g-wall a:hover::after{transform:scaleX(1)}
+.g-wall a.off{opacity:.2}
+.g-wall a.off:hover,.g-wall a.off:focus-visible{opacity:1}
+.g-wall small{align-self:flex-start;font-family:var(--sans);font-size:12px;font-weight:400;letter-spacing:0;color:var(--plum);margin:.5em 0 0 .5em}
+@media (hover:hover){.g-wall:hover a:not(:hover):not(.off){opacity:.42}}
+@media (max-width:900px){
+  .roots{display:flex;align-items:center}
+  .roots .aura{width:760px;height:760px;right:-420px;top:62%}
+  .roots .wrap{grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
+  .roots h2{font-size:44px;margin-top:12px}
+  .roots .say p{font-size:19px}.roots .say p + p{font-size:15px;margin-top:8px}
+  .guides{margin-top:6px;min-width:0}
+  .g-tabs button{padding:0 15px;font-size:14px}
+  .g-wall{gap:0 18px}.g-wall a{font-size:27px;padding:0}
+}
+@media (max-height:760px) and (min-width:901px){.g-wall a{font-size:clamp(28px,2.9vw,40px)}.roots h2{font-size:clamp(44px,5vw,70px)}}
+@media (prefers-reduced-motion:reduce){.roots .aura{animation:none}}
 
 /* ============================================================
    01 · TREATMENTS — editorial index + panel
@@ -1067,6 +1109,34 @@ form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--b
   </div>
 </section>
 
+<!-- ============ NUESTRAS RAÍCES ============ (idioma y comunidad) -->
+<section class="snap roots" id="roots">
+  <div class="aura" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <span class="eyebrow reveal"><span data-en="Our roots" data-es="Nuestras raíces">Our roots</span></span>
+      <h2 class="reveal" data-delay="1"><span data-en="Latin roots," data-es="Tu piel,">Latin roots,</span> <em data-en="care for every skin" data-es="en tu idioma">care for every skin</em></h2>
+    </div>
+    <div class="say reveal" data-delay="2">
+      <p data-en="We're Latino, and we grew up in a culture where looking after yourself is part of loving yourself. Here, that sensibility meets clinical evidence." data-es="Somos latinos y crecimos en una cultura donde cuidarse es parte de quererse. Aquí unimos esa sensibilidad con la evidencia clínica. Pregunta todo lo que quieras, en español y sin prisa.">We're Latino, and we grew up in a culture where looking after yourself is part of loving yourself. Here, that sensibility meets clinical evidence.</p>
+      <p data-en="In English or Spanish, wherever you're from, you're welcome here." data-es="¿Prefieres inglés? También. Esta es tu casa, vengas de donde vengas.">In English or Spanish, wherever you're from, you're welcome here.</p>
+    </div>
+    <!-- guias:inicio (lo escribe tools/generar-es.py) -->
+    <nav class="guides es-only reveal" data-delay="3" aria-label="Guías de tratamientos en español">
+      <div class="g-wall">
+        <a href="/es/limpieza-facial/" data-g="p">Limpieza facial</a>
+        <a href="/es/acne/" data-g="p">Acné</a>
+        <a href="/es/manchas-y-melasma/" data-g="p">Manchas y melasma</a>
+        <a href="/es/peelings/" data-g="p">Peelings</a>
+        <a href="/es/microagujas/" data-g="p">Microagujas</a>
+        <a href="/es/drenaje-linfatico-facial/" data-g="p">Drenaje linfático</a>
+        <a href="/es/depilacion-laser/" data-g="p">Depilación láser<small>Próximamente</small></a>
+      </div>
+    </nav>
+    <!-- guias:fin -->
+  </div>
+</section>
+
 <!-- ============ 05 · LOCATION ============ -->
 <section class="snap" id="location">
   <div class="wrap">
@@ -1139,7 +1209,7 @@ form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--b
       <details name="faq"><summary><span data-en="Is there any downtime?" data-es="¿Hay tiempo de recuperación?">Is there any downtime?</span><span class="plus">+</span></summary><p data-en="Recovery time depends on the treatment you receive. Before we begin, we explain what to expect and how to care for your skin afterwards." data-es="El tiempo de recuperación depende del tratamiento que se realice. Antes de empezar te explicamos qué esperar y cómo cuidar tu piel después.">Recovery time depends on the treatment you receive. Before we begin, we explain what to expect and how to care for your skin afterwards.</p></details>
       <details name="faq"><summary><span data-en="How many sessions will I need?" data-es="¿Cuántas sesiones voy a necesitar?">How many sessions will I need?</span><span class="plus">+</span></summary><p data-en="It depends on your skin and your goal. After your evaluation you'll receive a clear plan with the number of sessions and how often to come." data-es="Depende de tu piel y de tu objetivo. Después de tu evaluación recibes un plan claro con el número de sesiones y cada cuánto venir.">It depends on your skin and your goal. After your evaluation you'll receive a clear plan with the number of sessions and how often to come.</p></details>
       <details name="faq"><summary><span data-en="Where exactly are you?" data-es="¿Dónde están exactamente?">Where exactly are you?</span><span class="plus">+</span></summary><p data-en="Inside The New Yorker Hotel, 481 8th Ave, at W 34th St — across from Penn Station." data-es="Dentro de The New Yorker Hotel, 481 8th Ave, en la calle 34 Oeste, frente a Penn Station.">Inside The New Yorker Hotel, 481 8th Ave, at W 34th St — across from Penn Station.</p></details>
-      <details name="faq"><summary><span data-en="Do you speak Spanish?" data-es="¿Atienden en inglés?">Do you speak Spanish?</span><span class="plus">+</span></summary><p data-en="Sí. Our whole team is bilingual — English and Spanish." data-es="Yes. Todo nuestro equipo es bilingüe: inglés y español.">Sí. Our whole team is bilingual — English and Spanish.</p></details>
+      <details name="faq"><summary><span data-en="Do you speak Spanish?" data-es="¿Atienden en español?">Do you speak Spanish?</span><span class="plus">+</span></summary><p data-en="Sí. Our whole team is bilingual — English and Spanish." data-es="Sí. Todo nuestro equipo habla español e inglés, y puedes elegir el idioma en el que te sientas mejor.">Sí. Our whole team is bilingual — English and Spanish.</p></details>
     </div>
   </div>
 </section>
@@ -1194,7 +1264,7 @@ form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--b
       </div>
       <div class="bottom">
         <span>&copy; 2026 Piel Spa LLC · The New Yorker Hotel, 481 8th Ave, New York, NY 10001</span>
-        <span><a href="privacidad.html" data-en="Privacy Policy" data-es="Política de Privacidad">Privacy Policy</a> · <a href="admin-login.html" data-en="Staff access" data-es="Acceso personal">Staff access</a></span>
+        <span><a href="privacidad.html" data-en="Privacy Policy" data-es="Política de Privacidad">Privacy Policy</a> · <a href="admin-login.html" data-en="Staff access" data-es="Acceso personal">Staff access</a> · <a href="/es/" lang="es" hreflang="es">Español</a></span>
       </div>
     </div>
   </footer>
@@ -1313,7 +1383,9 @@ document.querySelectorAll('.js-linkedin').forEach(a => {
 /* ============================================================
    2. LANGUAGE — guardado > idioma del dispositivo (es si empieza por es) > inglés
    ============================================================ */
+const PAGE_ES = /^\/es(\/|$)/.test(location.pathname); // /es/ siempre abre en español
 function detectLang() {
+  if (PAGE_ES) return 'es';
   try { const saved = localStorage.getItem('preferredLang'); if (saved === 'en' || saved === 'es') return saved; } catch (_) {}
   const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
   for (const l of langs) {
@@ -1394,7 +1466,13 @@ function setLanguage(lang) {
   const frame = document.getElementById('intake-frame');
   if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'set-lang', lang }, window.location.origin);
 }
-document.querySelectorAll('.js-lang').forEach(b => b.addEventListener('click', () => setLanguage(currentLang === 'en' ? 'es' : 'en')));
+// Cada idioma tiene su dirección (/ y /es/). En la ventana de registro se cambia sin salir, para no perder lo escrito.
+document.querySelectorAll('.js-lang').forEach(b => b.addEventListener('click', () => {
+  const to = currentLang === 'en' ? 'es' : 'en';
+  if (b.id === 'modal-lang-toggle' || PAGE_ES === (to === 'es')) return setLanguage(to);
+  try { localStorage.setItem('preferredLang', to); } catch (_) {}
+  location.href = to === 'es' ? '/es/' : '/';
+}));
 
 /* ============================================================
    3. UI: header, menu, reveal, hero video, map
@@ -1436,6 +1514,16 @@ function toggleMenu(open) {
   document.body.style.overflow = open ? 'hidden' : '';
 }
 
+/* Enlace directo a una sección (/es/#roots): se vuelve a llevar allí cuando las letras y fotos ya fijaron las alturas */
+if (location.hash.length > 1) addEventListener('load', () => document.fonts.ready.then(() => requestAnimationFrame(() => {
+  const el = document.getElementById(location.hash.slice(1));
+  if (el && window.scrollY < 10) el.scrollIntoView({ behavior: 'instant' });
+})));
+/* Muro de tratamientos: el filtro atenúa los que no son de esa familia */
+document.querySelectorAll('.g-tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.g-tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.querySelectorAll('.g-wall a').forEach(a => a.classList.toggle('off', !!b.dataset.g && a.dataset.g !== b.dataset.g));
+}));
 const io = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
 }, { rootMargin: '0px 0px -6% 0px' });
