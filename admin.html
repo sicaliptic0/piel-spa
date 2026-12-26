@@ -73,6 +73,7 @@
     <link rel="stylesheet" href="admin-dark.css">
     <link rel="stylesheet" href="admin-encounter.css?v=20261212">
     <link rel="stylesheet" href="admin-history.css?v=20261212">
+    <link rel="stylesheet" href="admin-calm.css">
 </head>
 <body class="flex h-screen overflow-hidden">
 
@@ -200,40 +201,31 @@
                     <p class="text-[11px] opacity-50 mt-4">Consejo: el menú <b>⋮</b> al lado de cada nombre tiene todas las acciones (ver historia, mensaje, cita, editar).</p>
                 </div>
 
-                <!-- Numbers that link to the section behind them -->
-                <div id="home-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-                    <!-- Upcoming appointments, by day -->
-                    <section class="home-card lg:col-span-2 overflow-hidden">
-                        <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-3">
-                            <div>
-                                <h3 class="home-card-title">Citas de la semana</h3>
-                                <p class="text-[10px] uppercase tracking-widest opacity-40">Hoy y los próximos 6 días · por hora</p>
-                            </div>
-                            <div id="home-clinic-filter" class="flex gap-1 flex-wrap"></div>
-                        </div>
-                        <div id="home-week" class="pb-2"><p class="px-5 py-8 text-sm opacity-40 text-center">Cargando…</p></div>
+                <div class="hm-main">
+                    <div class="hm-col">
+                    <section class="hm-card" aria-labelledby="hm-todo-h">
+                        <div class="hm-h"><h3 id="hm-todo-h">Por hacer</h3><span id="home-todo-count" class="hm-sub"></span></div>
+                        <div id="home-todo"><p class="hm-empty">Cargando…</p></div>
                     </section>
-
-                    <div class="space-y-5">
-                        <!-- Unread WhatsApp chats -->
-                        <section class="home-card overflow-hidden">
-                            <div class="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
-                                <h3 class="home-card-title">Mensajes sin leer</h3>
-                                <button onclick="openAllMessages()" class="text-[9px] uppercase tracking-widest font-bold text-[#B76E88] hover:underline">Ver todos →</button>
-                            </div>
-                            <div id="home-messages"><p class="px-5 py-6 text-sm opacity-40 text-center">Cargando…</p></div>
-                        </section>
-
-                        <!-- Things to do -->
-                        <section class="home-card overflow-hidden">
-                            <div class="px-5 pt-5 pb-3">
-                                <h3 class="home-card-title">Pendientes</h3>
-                                <p class="text-[10px] uppercase tracking-widest opacity-40">Cosas que requieren tu atención</p>
-                            </div>
-                            <div id="home-todo"><p class="px-5 py-6 text-sm opacity-40 text-center">Cargando…</p></div>
-                        </section>
+                    <section class="hm-card" aria-labelledby="hm-msg-h">
+                        <div class="hm-h"><h3 id="hm-msg-h">Mensajes sin leer</h3><button type="button" class="hm-link" onclick="openAllMessages()">Ver todos</button></div>
+                        <div id="home-messages"><p class="hm-empty">Cargando…</p></div>
+                    </section>
+                    </div>
+                    <div class="hm-col">
+                    <section class="hm-card" aria-labelledby="hm-week-h">
+                        <div class="hm-h"><h3 id="hm-week-h">Citas</h3><span id="home-week-count" class="hm-sub"></span><button type="button" class="hm-link" onclick="goToView('appointments-view', 'nav-appointments')">Ver agenda</button></div>
+                        <div id="home-days" class="hm-days" role="group" aria-label="Día"></div>
+                        <div id="home-week" class="hm-scroll" tabindex="0" role="region" aria-label="Todas las próximas citas"><p class="hm-empty">Cargando…</p></div>
+                    </section>
+                    <section class="hm-card" aria-labelledby="hm-money-h">
+                        <div class="hm-h"><h3 id="hm-money-h">Hoy</h3><button type="button" class="hm-link" onclick="goToView('today-view', 'nav-today')">Ver atendidos</button></div>
+                        <div id="home-stats"></div>
+                    </section>
+                    <section class="hm-card" aria-labelledby="hm-stock-h">
+                        <div class="hm-h"><h3 id="hm-stock-h">Inventario</h3><button type="button" class="hm-link" onclick="openHomeStock('')">Ver todo</button></div>
+                        <div id="home-stock"></div>
+                    </section>
                     </div>
                 </div>
             </div>
@@ -267,9 +259,9 @@
                         </tr>
                     </thead>
                     <tbody id="today-table-body"></tbody>
-                    <tfoot id="today-table-foot" class="sticky bottom-0 z-10 bg-[#FBF0F3] shadow-[0_-1px_0_#EDE1E7]"></tfoot>
                 </table>
             </div>
+            <div id="today-table-foot"></div>
         </div>
 
         <!-- Patients View -->
@@ -1221,29 +1213,29 @@
                             <div class="e-steps">
 
                                 <section class="e-card" aria-labelledby="enc-h1">
-                                    <div class="e-step-h"><span class="e-num">1</span><h5 id="enc-h1">Visita</h5></div>
-                                    <div class="e-grid3">
-                                        <div><label class="e-label" for="soap-date">Fecha</label><input type="date" id="soap-date" required></div>
-                                        <div><label class="e-label" for="soap-time">Hora</label><input type="time" id="soap-time" required></div>
-                                        <div class="wide"><span class="e-label">Lugar</span>
+                                    <div class="e-step-h e-visit"><span class="e-num">1</span><h5 id="enc-h1">Visita</h5>
+                                        <div class="e-visit-fields">
+                                            <input type="date" id="soap-date" required aria-label="Fecha">
+                                            <input type="time" id="soap-time" required aria-label="Hora">
                                             <select id="enc-clinic" data-seg="full" aria-label="Lugar de la visita">
-                                                <option value="piel_spa">Piel Spa</option>
-                                                <option value="divine_bliss">Divine Bliss</option>
-                                            </select></div>
+                                                <option value="piel_spa">Piel Spa · NY</option>
+                                                <option value="divine_bliss">Divine Bliss · NJ</option>
+                                            </select>
+                                        </div>
                                     </div>
                                 </section>
 
                                 <section class="e-card" aria-labelledby="enc-h2">
-                                    <div class="e-step-h"><span class="e-num">2</span><h5 id="enc-h2">Tratamientos</h5><span class="e-hint">Busca o elige por categoría</span></div>
-                                    <input type="search" id="enc-search" placeholder="Buscar tratamiento…" autocomplete="off" aria-label="Buscar tratamiento">
+                                    <div class="e-step-h"><span class="e-num">2</span><h5 id="enc-h2">Tratamientos y productos</h5>
+                                        <input type="search" id="enc-search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar tratamiento o producto"></div>
                                     <div id="enc-cats" class="e-cats" role="group" aria-label="Categorías"></div>
                                     <div id="enc-results" class="e-results"></div>
                                     <div id="enc-service-catalog" class="e-lines"></div>
-                                    <p id="enc-lines-empty" class="e-empty">Toca un tratamiento para agregarlo. Aquí ajustas la cantidad y el precio.</p>
+                                    <div id="enc-product-lines" class="e-lines"></div>
+                                    <p id="enc-lines-empty" class="e-sub">Busca o elige una categoría para agregar.</p>
                                     <div class="e-auto">
-                                        <span aria-hidden="true">📝</span>
                                         <div class="flex-1 min-w-0">
-                                            <div id="enc-summary-view">Resumen para el historial: <b id="enc-summary-text"></b> <button type="button" id="enc-summary-edit" class="e-link">Editar</button></div>
+                                            <div id="enc-summary-view">En el historial: <b id="enc-summary-text"></b> <button type="button" id="enc-summary-edit" class="e-link">Editar</button></div>
                                             <div id="enc-summary-box" class="hidden">
                                                 <div class="flex items-center justify-between gap-2"><label for="enc-summary" class="e-label">Resumen para el historial</label>
                                                     <button type="button" id="enc-summary-regen" onclick="regenerateEncounterSummary()" class="hidden e-link">↻ Volver al automático</button></div>
@@ -1252,10 +1244,18 @@
                                         </div>
                                     </div>
                                     <div class="e-total-row">
-                                        <label for="enc-amount" id="enc-amount-label" class="font-medium">Total a cobrar</label>
-                                        <div class="e-money"><span>$</span><input type="text" id="enc-amount" inputmode="decimal" placeholder="0.00"></div>
-                                        <span class="e-sub">Se suma solo; puedes ajustarlo a mano.</span>
+                                        <span id="enc-total-text" class="e-sub"></span>
+                                        <button type="button" id="enc-amount-edit" class="e-link">Ajustar el total</button>
+                                        <div id="enc-amount-box" class="hidden">
+                                            <label for="enc-amount" id="enc-amount-label" class="e-sub">Total de tratamientos</label>
+                                            <div class="e-money"><span>$</span><input type="text" id="enc-amount" inputmode="decimal" placeholder="0.00"></div>
+                                        </div>
+                                        <p id="enc-amount-note" class="hidden e-hand"></p>
                                     </div>
+                                    <label id="enc-charge-row" class="admin-only e-ask">
+                                        <span class="e-ask-t"><strong>Cobrar al guardar</strong><span id="enc-charge-note" class="e-sub"></span></span>
+                                        <span class="e-switch"><input type="checkbox" id="enc-charge-after" role="switch" class="sr-only" checked onchange="updateSaveAndSendButton()"><span aria-hidden="true" class="enc-switch"></span></span>
+                                    </label>
                                     <details id="enc-legacy-procedures" class="e-more">
                                         <summary>Pérdida de peso, Botox por zonas y otros registros clínicos</summary>
                                         <div id="enc-procedures" class="space-y-2 mt-3"></div>
@@ -1263,67 +1263,64 @@
                                 </section>
 
                                 <section class="e-card" aria-labelledby="enc-h3">
-                                    <div class="e-step-h"><span class="e-num">3</span><h5 id="enc-h3">Notas y fotos</h5></div>
-                                    <label for="enc-notes" class="e-label">Notas y seguimiento</label>
-                                    <textarea id="enc-notes" rows="6" class="resize-y"></textarea>
+                                    <div class="e-step-h"><span class="e-num">3</span><h5 id="enc-h3">Notas y fotos</h5>
+                                        <button type="button" id="enc-prev-open" class="hidden e-link e-end">Ver visita anterior</button></div>
+                                    <textarea id="enc-notes" rows="2" class="e-grow" aria-label="Notas y seguimiento" placeholder="Notas y seguimiento"></textarea>
                                     <details id="enc-legacy" class="hidden e-more">
                                         <summary>Notas anteriores (formato SOAP, solo lectura)</summary>
                                         <div id="enc-legacy-body" class="pt-2 space-y-2 text-xs"></div>
                                     </details>
-                                    <p class="e-label" style="margin-top:14px">Fotos · <span id="enc-photos-count">0 / 10</span></p>
-                                    <div id="enc-photos" class="flex flex-wrap gap-2.5"></div>
+                                    <div id="enc-photos" class="e-photos"></div>
                                     <input type="file" id="enc-photos-input" accept="image/*" multiple class="hidden">
-                                    <p class="e-sub" style="margin-top:8px">Toca una foto para verla en grande, dibujar encima o compararla.</p>
-                                    <button type="button" id="enc-prev-open" class="hidden e-link" style="margin-top:10px">🖼️ Ver la visita anterior al lado</button>
+                                    <p class="e-sub" style="margin-top:6px"><span id="enc-photos-count">0 / 10</span> fotos · toca una para ampliarla, dibujar o comparar</p>
                                 </section>
 
                                 <section class="e-card" aria-labelledby="enc-h4">
-                                    <div class="e-step-h"><span class="e-num">4</span><h5 id="enc-h4">Después de la visita</h5><span class="e-hint">Lo que sale hacia el paciente</span></div>
+                                    <div class="e-step-h"><span class="e-num">4</span><h5 id="enc-h4">Después de la visita</h5></div>
                                     <div id="enc-rec">
-                                        <p class="e-label">Cuidados y recomendaciones · los del tratamiento se eligen solos; los demás son opcionales</p>
-                                        <div id="enc-rec-sent" class="hidden rounded-xl border border-green-200 bg-green-50 px-3 py-2 mb-3 text-xs text-green-900" aria-live="polite"></div>
-                                        <div id="enc-rec-options" class="e-rec-options"></div>
-                                        <p id="enc-care-missing" class="hidden e-sub" style="margin-top:8px"></p>
-                                        <button type="button" onclick="addEncounterRecommendationCard(null)" class="e-link" style="margin-top:8px">✍️ Escribir una nueva</button>
-                                        <div id="enc-rec-cards" class="space-y-2.5 mt-2"></div>
-                                        <div id="enc-rec-editor" class="hidden e-send">
-                                            <div id="enc-send-recs-row" class="hidden flex items-center gap-3">
-                                                <label class="e-switch"><input type="checkbox" id="enc-send-recs" role="switch" aria-label="Enviar recomendaciones al guardar" class="sr-only" onchange="updateSaveAndSendButton()"><span aria-hidden="true" class="enc-switch"></span></label>
-                                                <span class="font-medium">Enviar al guardar</span></div>
-                                            <div class="flex items-center gap-2">
+                                        <div class="e-ask" id="enc-care-row">
+                                            <div class="e-ask-t"><strong>Cuidados</strong><p id="enc-save-summary" aria-live="polite"></p></div>
+                                            <button type="button" id="enc-rec-more" class="e-link" aria-expanded="false" aria-controls="enc-rec-picker">+ Agregar</button>
+                                            <div id="enc-send-channels" class="hidden e-extra flex flex-wrap gap-2">
                                                 <label class="e-rec-chip"><input type="checkbox" id="enc-rec-whatsapp" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>WhatsApp</span></label>
                                                 <label id="enc-rec-pdf-chip" class="e-rec-chip" title="El PDF va adjunto en el WhatsApp"><input type="checkbox" id="enc-rec-pdf" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>+ PDF</span></label>
                                                 <label class="e-rec-chip"><input type="checkbox" id="enc-rec-email" class="sr-only" checked onchange="updateSaveAndSendButton()"><span>Correo</span></label>
                                             </div>
-                                            <p id="enc-save-summary" class="e-sub w-full" aria-live="polite"></p>
                                         </div>
+                                        <div id="enc-rec-picker" class="hidden e-panel">
+                                            <div id="enc-rec-options" class="e-rec-options"></div>
+                                            <button type="button" onclick="addEncounterRecommendationCard(null)" class="e-link">✍️ Escribir una nueva</button>
+                                        </div>
+                                        <div id="enc-rec-cards" class="e-lines"></div>
+                                        <div id="enc-rec-sent" class="hidden" aria-live="polite"></div>
+                                        <p id="enc-care-missing" class="hidden e-sub" style="margin-top:8px"></p>
                                     </div>
-                                    <div style="margin-top:18px">
-                                        <div class="e-toggle">
-                                            <span class="e-ico" aria-hidden="true">💬</span>
-                                            <div><strong>WhatsApp «¿cómo te has sentido?»</strong><p id="enc-wb-note"></p></div>
-                                            <label class="e-switch"><input type="checkbox" id="enc-wb-check" role="switch" aria-label="Enviar WhatsApp preguntando cómo se ha sentido" class="sr-only"><span aria-hidden="true" class="enc-switch"></span></label>
-                                            <div class="e-extra">
-                                                <select id="enc-wb-days" data-seg class="hidden" aria-label="Días después del encuentro">
-                                                    <option value="1" selected>1 día</option>
-                                                    <option value="2">2 días</option>
-                                                    <option value="3">3 días</option>
-                                                    <option value="7">7 días</option>
-                                                </select></div>
-                                        </div>
-                                        <div class="e-toggle">
-                                            <span class="e-ico" aria-hidden="true">📅</span>
-                                            <div><strong>Recordarme contactar a este paciente</strong><p id="enc-fu-note"></p></div>
-                                            <label class="e-switch"><input type="checkbox" id="enc-fu-check" role="switch" aria-label="Recordarme contactar a este paciente" class="sr-only"><span aria-hidden="true" class="enc-switch"></span></label>
-                                            <div id="enc-fu-fields" class="hidden e-extra flex flex-wrap gap-2.5">
-                                                <div><label for="enc-fu-date" class="e-label">Fecha para contactar</label><input type="date" id="enc-fu-date"></div>
-                                                <div class="flex-1 min-w-[12rem]"><label for="enc-fu-reason" class="e-label">Motivo</label><input type="text" id="enc-fu-reason" placeholder="Ej: avisarle cuando haya citas disponibles"></div>
-                                            </div>
-                                        </div>
-                                        <div id="enc-charge-row" class="admin-only e-toggle">
-                                            <span class="e-ico" aria-hidden="true">💳</span>
-                                            <div><strong>Cobrar al guardar</strong><p id="enc-charge-note"></p></div>
-                                            <label class="e-switch"><input type="checkbox" id="enc-charge-after" role="switch" aria-label="Cobrar al guardar" class="sr-only" checked onchange="updateSaveAndSendButton()"><span aria-hidden="true" class="enc-switch"></span></label>
+                                    <div class="e-ask" id="enc-wb-row">
+                                        <div class="e-ask-t"><strong>WhatsApp «¿cómo te has sentido?»</strong><p id="enc-wb-note"></p>
+                                            <label id="enc-wb-photo-chip" class="e-rec-chip hidden" style="margin-top:6px" title="Le pide una foto de frente, con flash o con buena luz"><input type="checkbox" id="enc-wb-photo" class="sr-only"><span>📷 Pedir foto de frente</span></label></div>
+                                        <input type="checkbox" id="enc-wb-check" class="hidden">
+                                        <select id="enc-wb-days" data-seg aria-label="Cuándo preguntarle cómo se ha sentido">
+                                            <option value="1" selected>1 día</option>
+                                            <option value="2">2 días</option>
+                                            <option value="3">3 días</option>
+                                            <option value="7">7 días</option>
+                                            <option value="0">No enviar</option>
+                                        </select>
+                                    </div>
+                                    <!-- One question, three answers: no visit needed, book it now, or a reminder to call. -->
+                                    <div class="e-ask" id="enc-next-row">
+                                        <div class="e-ask-t"><strong>¿Necesita otra cita?</strong><p id="enc-next-note" aria-live="polite"></p></div>
+                                        <select id="enc-next" data-seg aria-label="Próxima cita">
+                                            <option value="none">No necesita</option>
+                                            <option value="book">Agendar cita</option>
+                                            <option value="remind">Recordarme después</option>
+                                        </select>
+                                        <input type="checkbox" id="enc-fu-check" class="hidden">
+                                        <div id="enc-next-when" class="hidden e-extra e-when"></div>
+                                        <div id="enc-fu-fields" class="hidden e-extra flex flex-wrap gap-2.5">
+                                            <div><label for="enc-fu-date" class="e-label">Fecha para contactar</label><input type="date" id="enc-fu-date"></div>
+                                            <div class="flex-1 min-w-[12rem]"><label for="enc-fu-reason" class="e-label">Motivo</label><input type="text" id="enc-fu-reason" placeholder="Ej: avisarle cuando haya citas disponibles"></div>
+                                            <p id="enc-fu-note" class="e-sub" style="flex-basis:100%"></p>
                                         </div>
                                     </div>
                                 </section>
@@ -1333,20 +1330,21 @@
                                 <div class="e-card e-summary-card">
                                     <h5>Resumen del encuentro</h5>
                                     <div id="enc-sum-lines" style="margin-top:8px"></div>
+                                    <div id="enc-sum-split"></div>
                                     <div class="e-sum-total"><span id="enc-sum-label">Total</span><b id="enc-sum-total">$0</b></div>
-                                    <p class="e-label" style="margin:16px 0 0">Al guardar</p>
-                                    <ul id="enc-will" class="e-will"></ul>
+                                    <p id="enc-sum-stock" class="e-sub" style="margin-top:8px"></p>
                                 </div>
                                 <div id="enc-prev-card" class="e-card hidden"></div>
                             </aside>
                         </div>
 
-                        <!-- The main button does what is switched on above; "Solo guardar" skips sending and charging.
+                        <!-- The main button does what is switched on above; the second one skips sending and charging.
                              The main one goes first so Enter uses it (CSS puts it last). -->
                         <div class="e-bar-wrap"><div class="e-bar">
-                            <div class="e-bar-info" aria-live="polite"><b id="enc-bar-total">$0</b><span id="enc-bar-sub"></span></div>
+                            <b id="enc-bar-total">$0</b>
+                            <div id="enc-bar-steps" class="e-bar-steps" role="group" aria-label="Lo que pasará al guardar"></div>
                             <button type="submit" id="enc-save-only" class="e-btn primary">Guardar</button>
-                            <button type="submit" id="enc-save-plain" class="e-btn ghost hidden">Solo guardar</button>
+                            <button type="submit" id="enc-save-plain" class="e-btn ghost hidden">Guardar sin enviar</button>
                         </div></div>
                     </form>
                     <aside id="enc-drawer" class="e-drawer hidden" aria-label="Visita anterior"></aside>
@@ -1931,7 +1929,7 @@
                           </select>
                           <label data-enc-manual-wrap class="e-manual ${mode === 'manual' ? '' : 'hidden'}"><input type="text" data-enc-service-amount inputmode="decimal" aria-label="Precio por unidad de ${escapeHtml(s.name)}" placeholder="$ por unidad" value="${escapeHtml(manual ?? '')}"></label>
                         </div>`}
-                      </div></div>`;
+                      </div><p class="e-hand hidden" data-enc-hand></p></div>`;
                 }).join('');
             root.querySelectorAll('[data-enc-service]').forEach(row => {
                 const service = list.find(item => item.code === row.dataset.encService);
@@ -1992,7 +1990,7 @@
         }
 
         function showEncounterCategory(category) {
-            encPickerCategory = category;
+            encPickerCategory = category === encPickerCategory && !document.getElementById('enc-search').value ? '' : category; // a second tap closes the list
             document.getElementById('enc-search').value = '';
             renderEncounterPicker();
         }
@@ -2010,22 +2008,28 @@
         function renderEncounterPicker() {
             const query = encSearchText(document.getElementById('enc-search').value.trim());
             const categories = [...new Set(encounterCatalog.map(s => s.category || 'Otros'))];
-            if (!categories.includes(encPickerCategory)) encPickerCategory = '';
+            // Nothing is listed until it is searched or asked for: '' closed, '*' everything.
+            if (!['*', 'Productos', ...categories].includes(encPickerCategory)) encPickerCategory = '';
             const pickedIn = {};
             document.querySelectorAll('#enc-service-catalog [data-enc-service]:not(.hidden)').forEach(row => { pickedIn[row.dataset.cat] = (pickedIn[row.dataset.cat] || 0) + 1; });
-            document.getElementById('enc-cats').innerHTML = ['', ...categories].map(c =>
-                `<button type="button" class="e-cat ${pickedIn[c] ? 'has' : ''}" style="--h:${encCategoryHue(c)}" data-cat="${escapeHtml(c)}" aria-pressed="${!query && c === encPickerCategory}">${escapeHtml(c || 'Todos')}${pickedIn[c] ? `<span class="e-count" aria-label="${pickedIn[c]} elegidos">${pickedIn[c]}</span>` : ''}</button>`).join('');
-            const rows = encounterCatalog.filter(s => query
+            if (encProducts.length) pickedIn.Productos = encProducts.length;
+            document.getElementById('enc-cats').innerHTML = [['*', 'Todos'], ['Productos', 'Productos'], ...categories.map(c => [c, c])].map(([c, label]) =>
+                `<button type="button" class="e-cat ${pickedIn[c] ? 'has' : ''}" data-cat="${escapeHtml(c)}" aria-pressed="${!query && c === encPickerCategory}">${escapeHtml(label)}${pickedIn[c] ? `<span class="e-count" aria-label="${pickedIn[c]} elegidos">${pickedIn[c]}</span>` : ''}</button>`).join('');
+            const rows = !query && ['', 'Productos'].includes(encPickerCategory) ? [] : encounterCatalog.filter(s => query
                 ? encSearchText([s.name, s.short_name, s.billing_code, s.category].join(' ')).includes(query)
-                : !encPickerCategory || (s.category || 'Otros') === encPickerCategory);
-            document.getElementById('enc-results').innerHTML = rows.map(s => {
-                const picked = !!encounterServiceRow(s.code)?.querySelector('[data-enc-pick]').checked;
+                : encPickerCategory === '*' || (s.category || 'Otros') === encPickerCategory);
+            const products = query || encPickerCategory === 'Productos' ? retailGroups().filter(p => !query || encSearchText([p.brand, p.name, p.category].join(' ')).includes(query)) : [];
+            const item = (attr, picked, name, note, price) => `<button type="button" class="e-svc" ${attr} aria-pressed="${picked}"><span><b>${escapeHtml(name)}</b>${note ? ` <small>${escapeHtml(note)}</small>` : ''}</span><em>${escapeHtml(price)}</em><i aria-hidden="true">${picked ? '✓' : '+'}</i></button>`;
+            const results = document.getElementById('enc-results');
+            results.classList.toggle('hidden', !query && !encPickerCategory);
+            results.innerHTML = rows.map(s => {
                 const price = s.unit_price ?? s.sale_price;
                 const active = encounterPackages.find(p => p.service_catalog_code === s.code && p.purchased > p.used);
-                return `<button type="button" class="e-svc" style="--h:${encCategoryHue(s.category || 'Otros')}" data-code="${escapeHtml(s.code)}" aria-pressed="${picked}"><span><b>${escapeHtml(s.name)}</b>
-                    <small>${escapeHtml(`${Number(price) > 0 ? formatAmount(price) : 'Precio a definir'} / ${s.unit || 'servicio'}`)}</small>
-                    ${active ? `<small class="pkg">Paquete: ${active.purchased - active.used} disponibles</small>` : ''}</span><i aria-hidden="true">${picked ? '✓' : '+'}</i></button>`;
-            }).join('') || `<p class="e-empty" style="grid-column:1/-1">${encounterCatalogError ? 'No se pudo cargar el catálogo.' : 'No hay tratamientos con ese nombre.'}</p>`;
+                return item(`data-code="${escapeHtml(s.code)}"`, !!encounterServiceRow(s.code)?.querySelector('[data-enc-pick]').checked, s.name,
+                    active ? `Paquete: ${active.purchased - active.used} disponibles` : '', Number(price) > 0 ? shortMoney(price) : 'A definir');
+            }).join('') + products.map(p => item(`data-product-key="${escapeHtml(p.key)}"`, encProducts.some(line => line.key === p.key), p.name,
+                `${p.brand} · NY ${stockAt(p.key, 'piel_spa')} · NJ ${stockAt(p.key, 'divine_bliss')}`, shortMoney(p.sale_price ?? p.suggested_price) || 'A definir')).join('')
+                || `<p class="e-sub">${encounterCatalogError ? 'No se pudo cargar el catálogo.' : 'No hay nada con ese nombre.'}</p>`;
         }
 
         document.getElementById('enc-cats').addEventListener('click', e => {
@@ -2038,6 +2042,8 @@
         document.getElementById('enc-results').addEventListener('click', e => {
             const card = e.target.closest('[data-code]');
             if (card) toggleEncounterService(card.dataset.code);
+            const product = e.target.closest('[data-product-key]');
+            if (product) { toggleEncounterProduct(product.dataset.productKey); refreshEncounterSummary(); renderEncounterPicker(); }
         });
         // The search isn't part of the record: it never marks the encounter as changed.
         document.getElementById('enc-search').addEventListener('input', e => { e.stopPropagation(); renderEncounterPicker(); });
@@ -2053,7 +2059,8 @@
                 : saved?.mode === mode ? saved.unit_price : mode === 'promo' ? service.promo_price : regular;
             if (selected == null) return null;
             const regularPrice = mode === 'promo' ? (saved?.mode === mode ? saved.regular_unit_price : regular) : selected;
-            return { mode, unit_price: Number(selected), regular_unit_price: Number(regularPrice) };
+            return { mode, unit_price: Number(selected), regular_unit_price: Number(regularPrice),
+                ...(mode === 'manual' && regular != null ? { list_unit_price: Number(saved?.list_unit_price ?? regular) } : {}) };
         }
 
         function encounterPricedFigures(service, quantity, pricing, courtesyRequested = false) {
@@ -2079,6 +2086,7 @@
             const lineTotal = row.querySelector('[data-enc-line-total]');
             if (usePackage) {
                 lineTotal.textContent = 'Prepagada';
+                row.querySelector('[data-enc-hand]').classList.add('hidden');
                 display.textContent = row.querySelector('[data-enc-package-label]').textContent;
                 return;
             }
@@ -2086,8 +2094,12 @@
             const pricing = readEncounterServicePrice(row);
             const figures = encounterPricedFigures(row.catalogService, Number(row.querySelector('[data-enc-service-qty]').value), pricing);
             lineTotal.textContent = figures ? formatAmount(figures.amount - figures.discount) : '—';
-            display.textContent = figures ? `${figures.quantity} × ${formatAmount(pricing.unit_price)}`
+            display.textContent = figures ? (figures.quantity > 1 ? `${figures.quantity} × ${formatAmount(pricing.unit_price)}` : '')
                 + (figures.volume ? ` · Descuento por volumen ${formatAmount(figures.volume)}` : '') : 'Indica la cantidad y el precio para calcular el monto.';
+            const hand = row.querySelector('[data-enc-hand]');
+            const changed = !!pricing && pricing.list_unit_price != null && pricing.list_unit_price !== pricing.unit_price;
+            hand.classList.toggle('hidden', !changed);
+            hand.textContent = changed ? `✎ Este monto se modificó a mano · precio regular ${formatAmount(pricing.list_unit_price)}` : '';
         }
 
         function getEncounterCatalogProcedures() {
@@ -2510,10 +2522,15 @@
             return Number.isFinite(n) && n > 0 ? n : null;
         }
 
+        // The rest of procedures_detail are the older clinical forms (weight loss, Botox by zone…).
+        const isClinicalRecordKey = key => !['catalog_services', 'products', 'supplies', 'treatments_override', 'next_visit'].includes(key);
         function getEncounterProcedures() {
             const detail = {};
             const catalog = getEncounterCatalogProcedures();
             if (Object.keys(catalog).length) detail.catalog_services = catalog;
+            if (encProducts.length) detail.products = getEncounterProducts();
+            const supplies = Object.fromEntries(Object.entries(encSupplies).filter(([, uses]) => uses.length));
+            if (Object.keys(supplies).length) detail.supplies = supplies;
             document.querySelectorAll('#enc-procedures .enc-cat').forEach(catEl => {
                 if (!catEl.querySelector('.enc-cat-check').checked) return;
                 const catId = catEl.dataset.cat;
@@ -2568,9 +2585,9 @@
             }
             renderEncounterCatalog(safe.catalog_services || {});
             document.getElementById('enc-legacy-procedures').open = encounterCatalogError
-                || Object.keys(safe).some(key => key !== 'catalog_services');
+                || Object.keys(safe).some(isClinicalRecordKey);
             Object.entries(safe).forEach(([catId, entry]) => {
-                if (catId === 'catalog_services') return;
+                if (!isClinicalRecordKey(catId)) return;
                 const catEl = document.querySelector(`#enc-procedures .enc-cat[data-cat="${catId}"]`);
                 if (!catEl) return;
                 catEl.querySelector('.enc-cat-check').checked = true;
@@ -2656,7 +2673,7 @@
 
         // e.g. "Consulta · Botox 40 unidades (Perfilado Nasal, Cuello) · Sculptra 2 ampollas"
         function buildProceduresSummary(detail) {
-            const parts = Object.values(detail.catalog_services || {}).map(item =>
+            const parts = Object.values(detail.catalog_services || {}).concat((detail.products || []).map(line => ({ name: line.name, qty: line.qty, unit: 'producto' }))).map(item =>
                 [item.name, item.package_id ? 'Sesión prepagada' : item.qty ? `${item.qty} ${item.qty === 1 ? item.unit || 'unidad' : pluralUnit(item.unit || 'unidad')}` : ''].filter(Boolean).join(' · '));
             ENCOUNTER_CATEGORIES.forEach(cat => {
                 const entry = detail[cat.id];
@@ -2952,7 +2969,7 @@
 
         // Title and one-line explanation shown in the header for each section.
         const ADMIN_VIEWS = {
-            'home-view': ['Inicio', 'Lo que tienes esta semana: citas, mensajes y pendientes.'],
+            'home-view': ['Inicio', 'Lo que hay que hacer hoy, las citas y el dinero del día.'],
             'today-view': ['Pacientes atendidos', 'Quién vino cada día, qué se le hizo y cuánto se cobró. Usa ‹ › para cambiar de día.'],
             'patients-view': ['Pacientes', 'Toca un nombre para ver su historia clínica; ⋮ para más acciones.'],
             'appointments-view': ['Citas', 'Agenda de la clínica. Confirma, modifica o cancela con ⋮ junto al nombre.'],
@@ -3600,24 +3617,18 @@
                 return { ...r, procedures_realized_ids: procedureIds };
             });
 
-            // Divine Bliss Studio charges its own patients: not part of "a cobrar".
-            const ours = (visits || []).filter(v => v.clinic !== 'divine_bliss');
-            const divineVisits = (visits || []).filter(v => v.clinic === 'divine_bliss');
-            const total = ours.reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
-            const withoutAmount = ours.filter(v => v.amount === null || v.amount === undefined).length;
-            summaryEl.innerHTML = visits.length
-                ? `<span class="font-semibold">${visits.length} paciente${visits.length === 1 ? '' : 's'}</span>`
-                    + (ours.length ? ` · Total a cobrar <span class="font-semibold">${escapeHtml(formatAmount(total))}</span>${withoutAmount ? ` <span class="text-amber-700">· ${withoutAmount} sin monto</span>` : ''}` : '')
-                    + (divineVisits.length ? ` · <span class="text-violet-800">${divineVisits.length} en Divine Bliss (los cobra Divine Bliss)</span>` : '')
-                : '';
+            // Each clinic's money on its own: what Divine Bliss charges is never our income.
+            const sums = visits.map(encounterSplit).reduce((all, s) => ({ piel_spa: all.piel_spa + s.piel_spa, divine_bliss: all.divine_bliss + s.divine_bliss }), { piel_spa: 0, divine_bliss: 0 });
+            const withoutAmount = visits.filter(v => v.amount === null || v.amount === undefined).length;
+            const missing = withoutAmount ? `<span class="t-missing">${withoutAmount} sin monto</span>` : '';
+            summaryEl.innerHTML = visits.length ? `${visits.length} paciente${visits.length === 1 ? '' : 's'} ${missing}` : '';
 
-            // Fixed total row at the bottom of the sheet, under the Monto column.
+            // Fixed totals at the bottom of the sheet.
             document.getElementById('today-table-foot').innerHTML = visits.length ? `
-                <tr class="text-sm">
-                    <td colspan="8" class="px-4 py-3 text-right text-[10px] uppercase tracking-widest font-bold text-[#B76E88]">Total del día${withoutAmount ? ` <span class="normal-case tracking-normal font-semibold text-amber-700">(${withoutAmount} sin monto)</span>` : ''}</td>
-                    <td class="px-4 py-3 text-right font-bold text-base whitespace-nowrap">${escapeHtml(formatAmount(total))}</td>
-                    <td></td>
-                </tr>` : '';
+                <div class="t-totals">
+                    <span>Piel Spa <b>${escapeHtml(formatAmount(sums.piel_spa))}</b></span>
+                    <span>Divine Bliss <b>${escapeHtml(formatAmount(sums.divine_bliss))}</b></span>
+                    <span class="all">Total del día <b>${escapeHtml(formatAmount(sums.piel_spa + sums.divine_bliss))}</b></span></div>` : '';
 
             if (!visits.length) {
                 body.innerHTML = `<tr><td colspan="10" class="px-4 py-12 text-center text-sm opacity-40 italic">${isToday ? 'Todavía no hay pacientes atendidos hoy.' : 'No hubo pacientes atendidos este día.'}</td></tr>`;
@@ -3637,7 +3648,7 @@
                     <td class="px-4 py-3 text-xs">${escapeHtml(locations[v.patient_id] || '—')}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(formatVisitTime(v.visit_time) || '—')}</td>
                     <td class="px-4 py-3 text-xs min-w-[14rem]">${escapeHtml(encounterSummaryText(v) || '—')}</td>
-                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${v.clinic === 'divine_bliss' ? '<span class="clinic-badge-divine">Divine Bliss</span> ' : ''}${v.amount !== null && v.amount !== undefined ? escapeHtml(formatAmount(v.amount)) : v.clinic === 'divine_bliss' ? '—' : '<span class="text-[9px] uppercase tracking-widest font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Pendiente</span>'}<div data-pay-state="${escapeHtml(v.id)}"></div></td>
+                    <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">${v.amount !== null && v.amount !== undefined ? escapeHtml(formatAmount(v.amount)) : '<span class="t-missing">Sin monto</span>'}${todaySplitHtml(v)}<div data-pay-state="${escapeHtml(v.id)}"></div></td>
                     <td class="px-4 py-3 min-w-[15rem]">
                         <textarea class="today-notes resize-y" rows="2" data-id="${v.id}" style="padding:6px 8px;font-size:12px;" placeholder="Observaciones">${escapeHtml(v.frontdesk_notes || '')}</textarea>
                         <p class="today-notes-status text-[9px] uppercase tracking-widest font-bold mt-0.5 h-3"></p>
@@ -3657,6 +3668,13 @@
                     if (cell) cell.innerHTML = payStateHtml(v, paid.get(v.id), v.patient_id);
                 });
             }
+        }
+
+        // Who charges the visit, or each part when a product goes to the other clinic.
+        function todaySplitHtml(v) {
+            const s = encounterSplit(v);
+            if (s.piel_spa > 0 && s.divine_bliss > 0) return `<div class="t-split">Piel Spa ${escapeHtml(formatAmount(s.piel_spa))}<br>Divine Bliss ${escapeHtml(formatAmount(s.divine_bliss))}</div>`;
+            return `<div class="t-split">${PAYEES[s.divine_bliss > 0 || (!s.piel_spa && v.clinic === 'divine_bliss') ? 'divine_bliss' : 'piel_spa']}</div>`;
         }
 
         // Observations save on their own when the field loses focus.
@@ -3693,7 +3711,8 @@
         // list: bookings to confirm, tomorrow's unconfirmed visits, missing health
         // histories, follow-ups and birthdays. Every number links to its section.
         let homeData = null;
-        let homeClinicFilter = 'all';
+        let homeDay = null; // the day shown in Citas
+        let homeTodoAll = false;
         let homeLoading = null;
         const homeActions = {};
         let homeActionSeq = 0;
@@ -3727,33 +3746,36 @@
             document.getElementById('home-greeting').innerText = hour < 12 ? 'Buenos días ☀️' : hour < 19 ? 'Buenas tardes 🌸' : 'Buenas noches 🌙';
 
             const apptSelect = '*, profiles(first_name, last_name, phone)';
-            const [, weekRes, pendingRes, followRes, dayRes] = await Promise.all([
+            const [, weekRes, pendingRes, followRes, dayRes, recentRes, stockRes, goneRes] = await Promise.all([
                 loadClinics(),
-                _supabase.from('appointments').select(apptSelect).gte('appointment_date', today).lte('appointment_date', end)
-                    .neq('status', 'cancelled').order('appointment_date').order('appointment_time'),
+                _supabase.from('appointments').select(apptSelect).gte('appointment_date', today)
+                    .neq('status', 'cancelled').order('appointment_date').order('appointment_time').limit(400),
                 _supabase.from('appointments').select(apptSelect).eq('status', 'pending').gte('appointment_date', today)
                     .order('appointment_date').order('appointment_time'),
                 // Overdue ones stay for a week, since there's no "done" mark.
                 _supabase.from('follow_ups').select('id, patient_id, contact_date, reason')
                     .gte('contact_date', clinicDateIso(-7)).lte('contact_date', end).order('contact_date'),
                 _supabase.rpc('day_sheet', { p_date: localIsoDate() }),
+                _supabase.from('clinical_history').select('id, patient_id, visit_date, amount, pending_recommendations, no_charge_reason').gte('visit_date', clinicDateIso(-7)).lte('visit_date', today).order('visit_date', { ascending: false }),
+                _supabase.from('sale_products').select('*').neq('active', false),
+                _supabase.from('home_dismissed').select('key'),
             ]);
             if (weekRes.error) console.error('Home week error:', weekRes.error.message);
             if (followRes.error) console.warn('Home follow-ups:', followRes.error.message);
-            const week = weekRes.data || [];
+            const upcoming = weekRes.data || [], week = upcoming.filter(a => a.appointment_date <= end);
             const pending = pendingRes.data || [];
-            [...week, ...pending].forEach(a => { appointmentsById[a.id] = a; });
+            [...upcoming, ...pending].forEach(a => { appointmentsById[a.id] = a; });
 
-            const ids = [...new Set([...week, ...pending].map(a => a.patient_id).filter(Boolean))];
+            const ids = [...new Set([...upcoming, ...pending].map(a => a.patient_id).filter(Boolean))];
             const intakeDone = new Set();
             if (ids.length) {
                 const { data } = await _supabase.from('admission_history').select('patient_id, intake_completed_at').in('patient_id', ids);
                 (data || []).forEach(i => { if (i.intake_completed_at) intakeDone.add(String(i.patient_id)); });
             }
 
-            const followUps = followRes.data || [];
+            const followUps = followRes.data || [], recent = recentRes.data || [];
             const followNames = {};
-            const missing = followUps.map(f => f.patient_id).filter(id => !allPatients.some(p => p.id === id));
+            const missing = [...followUps, ...recent].map(f => f.patient_id).filter(id => !allPatients.some(p => p.id === id));
             if (missing.length) {
                 const { data } = await _supabase.from('profiles').select('id, first_name, last_name').in('id', [...new Set(missing)]);
                 (data || []).forEach(p => { followNames[p.id] = `${p.first_name || ''} ${p.last_name || ''}`.trim(); });
@@ -3764,10 +3786,10 @@
             const unpaid = await loadUnpaidEncounters(clinicDateIso(-30), today);
             homeData = {
                 unpaid,
-                today, end, week, pending, followUps, followNames,
+                today, end, upcoming, week, pending, gone: new Set((goneRes.data || []).map(row => row.key)), followUps, followNames, recent, stock: homeStock(stockRes.data || []),
                 intakeMissing: new Set(ids.filter(id => !intakeDone.has(String(id)))),
                 attendedToday: visits.length,
-                attendedTotal: visits.filter(v => v.clinic !== 'divine_bliss').reduce((sum, v) => sum + (Number(v.amount) || 0), 0),
+                attendedSplit: visits.map(encounterSplit).reduce((all, s) => ({ piel_spa: all.piel_spa + s.piel_spa, divine_bliss: all.divine_bliss + s.divine_bliss }), { piel_spa: 0, divine_bliss: 0 }),
             };
             renderHome();
         }
@@ -3777,168 +3799,206 @@
             renderHomeWeek();
             renderHomeMessages();
             renderHomeTodo();
+            renderHomeStock();
         }
 
+        // `more`: the other ways to settle it, [text, what it does], written under the row.
+        const homeRow = (title, sub, button, fn, tone = '', more = []) => `
+            <div class="hm-row ${tone}"><div class="hm-t"><span>${title}</span>${sub ? `<small>${sub}</small>` : ''}
+                ${more.length ? `<div class="hm-more">${more.map(([text, run]) => `<button type="button" onclick="runHomeAction('${homeAction(run)}')">${text}</button>`).join('')}</div>` : ''}</div>
+                ${button ? `<button type="button" class="hm-btn" onclick="runHomeAction('${homeAction(fn)}')">${button}</button>` : ''}</div>`;
+
+        // What was just taken off the list, with a way back.
+        let homeToastTimer = null;
+        function homeToast(text, undo) {
+            let el = document.getElementById('home-toast');
+            if (!el) {
+                document.body.insertAdjacentHTML('beforeend', '<div id="home-toast" class="hm-toast" role="status"></div>');
+                el = document.getElementById('home-toast');
+            }
+            el.innerHTML = `<span>${escapeHtml(text)}</span>${undo ? '<button type="button">Deshacer</button>' : ''}`;
+            el.classList.add('on');
+            clearTimeout(homeToastTimer);
+            homeToastTimer = setTimeout(() => el.classList.remove('on'), 8000);
+            el.querySelector('button')?.addEventListener('click', async () => { el.classList.remove('on'); await undo(); homeReload(); });
+        }
+        // A load already on its way may have read the old data.
+        async function homeReload() { await homeLoading; await loadHome(); }
+        // Runs a change, says so and offers to undo it.
+        async function homeSettle(change, text, undo) {
+            const { error } = await change();
+            if (error) { alert('No se pudo guardar: ' + error.message); return; }
+            await homeReload();
+            homeToast(text, undo);
+        }
+        const homeDismiss = key => () => homeSettle(() => _supabase.from('home_dismissed').insert({ key }), 'Quitado de la lista.',
+            () => _supabase.from('home_dismissed').delete().eq('key', key));
+
+        // Small question on top of Inicio. Resolves with what was chosen, or null.
+        function homeAsk(title, body, buttons) {
+            return new Promise(resolve => {
+                document.body.insertAdjacentHTML('beforeend', `<dialog class="inv-dlg" aria-label="${escapeHtml(title)}"><form method="dialog"><h3>${escapeHtml(title)}</h3>${body}
+                    <div class="acts"><button value="" formnovalidate class="inv-btn">Volver</button>${buttons.map(([value, text], i) => `<button value="${value}" class="inv-btn ${i === buttons.length - 1 ? 'main' : ''}">${text}</button>`).join('')}</div></form></dialog>`);
+                const dlg = document.body.lastElementChild;
+                dlg.onclose = () => { const input = dlg.querySelector('input:checked, input[type=date]'); dlg.remove(); resolve(dlg.returnValue ? input?.value || dlg.returnValue : null); };
+                dlg.showModal();
+            });
+        }
+        async function homeNoCharge(encounterId, who) {
+            const reason = await homeAsk(`Quitar el cobro de ${who}`, `<p class="hm-ask">El encuentro y su monto se quedan en la historia. ¿Por qué no se cobra?</p>
+                ${['Ya se cobró por fuera', 'Cortesía', 'No se cobra'].map((text, i) => `<label class="opt"><input type="radio" name="why" value="${text}" ${i ? '' : 'checked'} class="accent-[#A85C78]"> ${text}</label>`).join('')}`, [['ok', 'Quitar cobro']]);
+            if (reason && await setNoCharge(encounterId, reason)) homeToast(`Cobro quitado · ${reason}`, () => setNoCharge(encounterId, null));
+        }
+        async function homeMoveFollowUp(f) {
+            const date = await homeAsk('Cambiar la fecha', `<label class="hm-ask">Recordarme el <input type="date" required min="${clinicDateIso(0)}" value="${f.contact_date > clinicDateIso(0) ? f.contact_date : clinicDateIso(7)}"></label>`, [['ok', 'Guardar']]);
+            if (date) homeSettle(() => _supabase.from('follow_ups').update({ contact_date: date, reminder_sent_at: null }).eq('id', f.id), `Te lo recordamos el ${formatDayShortEs(date).toLowerCase()}.`,
+                () => _supabase.from('follow_ups').update({ contact_date: f.contact_date }).eq('id', f.id));
+        }
+
+        // Money of the day, each clinic on its own.
         function renderHomeStats() {
-            const el = document.getElementById('home-stats');
+            const el = document.getElementById('home-stats'), d = homeData;
             if (!el) return;
-            const d = homeData;
-            const unreadChats = waConversations.filter(c => c.unread_count > 0).length;
-            const todayCount = d ? d.week.filter(a => a.appointment_date === d.today).length : 0;
-            const tile = (onclick, value, label, sub, tone) => `
-                <button onclick="${onclick}" class="home-card home-stat p-4">
-                    <div class="text-3xl font-semibold ${tone}">${value}</div>
-                    <div class="text-[10px] uppercase tracking-widest font-bold mt-1">${label}</div>
-                    <div class="text-[11px] opacity-50 mt-0.5">${sub}</div>
-                </button>`;
-            el.innerHTML = [
-                tile("document.getElementById('home-week').scrollIntoView({ behavior: 'smooth' })", d ? d.week.length : '…', 'Citas esta semana', d ? `${todayCount} hoy` : '', 'text-[#2A2330]'),
-                tile("goToView('appointments-view', 'nav-appointments')", d ? d.pending.length : '…', 'Por confirmar', d && d.pending.length ? 'Toca para revisarlas' : 'Todo confirmado', d && d.pending.length ? 'text-amber-600' : 'text-[#2A2330]'),
-                tile('openUnreadMessages()', unreadChats, 'Chats sin leer', unreadChats ? 'Toca para responder' : 'Todo leído', unreadChats ? 'text-[#128C7E]' : 'text-[#2A2330]'),
-                tile("goToView('today-view', 'nav-today')", d ? d.attendedToday : '…', 'Atendidos hoy', d ? `Total ${escapeHtml(formatAmount(d.attendedTotal))}` : '', 'text-[#B76E88]'),
-            ].join('');
+            if (!d) { el.innerHTML = '<p class="hm-empty">Cargando…</p>'; return; }
+            const s = d.attendedSplit, line = (label, value, cls = '') => `<div class="hm-money ${cls}"><span>${label}</span><b>${escapeHtml(value)}</b></div>`;
+            el.innerHTML = line('Pacientes atendidos', String(d.attendedToday)) + line('Piel Spa', formatAmount(s.piel_spa)) + line('Divine Bliss', formatAmount(s.divine_bliss))
+                + line('Total del día', formatAmount(s.piel_spa + s.divine_bliss), 'all');
         }
 
-        function setHomeClinicFilter(id) { homeClinicFilter = id; renderHomeWeek(); }
+        // One product per name, both places together, as in the inventory sheet.
+        function homeStock(rows) {
+            const groups = {};
+            rows.forEach(p => (groups[stockKey(p)] ||= []).push(p));
+            const units = items => items.reduce((n, p) => n + Number(p.stock_qty || 0), 0);
+            const all = Object.values(groups).map(items => ({
+                name: items[0].name, items, units: units(items), min: Number(items[0].min_stock || 0),
+                expires: items.filter(p => p.stock_qty > 0 && p.expires_on).map(p => p.expires_on).sort()[0] || null,
+            }));
+            const today = clinicDateIso(0);
+            return {
+                any: all.length > 0,
+                expired: all.filter(g => g.expires && g.expires < today),
+                soon: all.filter(g => g.expires && g.expires >= today && g.expires <= clinicDateIso(60)),
+                low: all.filter(g => g.units <= g.min),
+            };
+        }
+        function openHomeStock(only) {
+            Inv.show(only);
+            document.querySelector('#products-view .sub[data-t="inventario"]')?.click(); // wherever it was left
+            switchAdminView('products-view', document.querySelector('.nav-link[onclick*="products-view"]'));
+        }
+        function renderHomeStock() {
+            const el = document.getElementById('home-stock'), s = homeData?.stock;
+            if (!el || !s) return;
+            const names = list => escapeHtml(list.slice(0, 3).map(g => g.name).join(', ')) + (list.length > 3 ? ` y ${list.length - 3} más` : '');
+            const rows = [
+                s.expired.length && homeRow(`${s.expired.length === 1 ? '1 vencido' : `${s.expired.length} vencidos`}`, names(s.expired), 'Ver', () => openHomeStock('soon'), 'bad'),
+                s.soon.length && homeRow(`${s.soon.length} por vencer`, names(s.soon), 'Ver', () => openHomeStock('soon')),
+                s.low.length && homeRow(`${s.low.length} por reponer`, names(s.low), 'Ver', () => openHomeStock('low')),
+            ].filter(Boolean);
+            el.innerHTML = rows.join('') || `<p class="hm-empty">${s.any ? 'Todo en orden.' : 'Todavía no hay productos cargados.'}</p>`;
+        }
+
+        // The strip jumps inside the list; the list has every appointment ahead.
+        function setHomeDay(iso) {
+            homeDay = iso;
+            const list = document.getElementById('home-week'), row = list.querySelector(`[data-day="${iso}"]`);
+            if (row) list.scrollTo({ top: row.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            document.querySelectorAll('#home-days button').forEach(b => b.setAttribute('aria-pressed', b.dataset.iso === iso));
+        }
 
         function renderHomeWeek() {
-            const el = document.getElementById('home-week');
-            const d = homeData;
+            const el = document.getElementById('home-week'), d = homeData;
             if (!d) return;
-            const clinicIds = [...new Set(d.week.map(a => a.location || 'piel_spa'))];
-            if (homeClinicFilter !== 'all' && !clinicIds.includes(homeClinicFilter)) homeClinicFilter = 'all';
-            const chip = (id, label, n) => `<button onclick="setHomeClinicFilter('${id}')" class="text-[9px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-full border transition ${homeClinicFilter === id ? 'bg-[#2A2330] text-white border-[#2A2330]' : 'border-[#EDE1E7] opacity-70 hover:opacity-100'}">${escapeHtml(label)} (${n})</button>`;
-            document.getElementById('home-clinic-filter').innerHTML = clinicIds.length > 1
-                ? chip('all', 'Todas', d.week.length) + clinicIds.map(id => chip(id, clinicById(id).name, d.week.filter(a => (a.location || 'piel_spa') === id).length)).join('')
-                : '';
-
-            const shown = d.week.filter(a => homeClinicFilter === 'all' || (a.location || 'piel_spa') === homeClinicFilter);
-            if (!shown.length) {
-                el.innerHTML = `<div class="px-5 py-10 text-center">
-                    <p class="text-sm opacity-50">No hay citas agendadas en los próximos 7 días.</p>
-                    <button onclick="openAppointmentModal()" class="mt-3 text-[10px] uppercase tracking-widest font-bold text-[#B76E88] hover:underline">+ Agendar una cita</button>
-                </div>`;
-                return;
-            }
-            const days = Array.from({ length: 7 }, (_, i) => clinicDateIso(i));
-            el.innerHTML = days.map(day => {
-                const appts = shown.filter(a => a.appointment_date === day);
-                if (!appts.length) return `<div class="px-5 py-2 border-t border-[#F3EAEE] flex items-center gap-2 text-xs opacity-40"><span class="font-semibold">${escapeHtml(homeDayLabel(day))}</span><span>· Sin citas</span></div>`;
-                const isToday = day === d.today;
-                return `
-                <div class="border-t border-[#F3EAEE]">
-                    <div class="px-5 py-2 flex items-center justify-between gap-2 ${isToday ? 'bg-[#FBF0F3]' : 'bg-gray-50/60'}">
-                        <span class="text-xs font-bold ${isToday ? 'text-[#B76E88]' : ''}">${escapeHtml(homeDayLabel(day))}</span>
-                        <span class="text-[10px] uppercase tracking-widest opacity-50">${appts.length} cita${appts.length === 1 ? '' : 's'}</span>
-                    </div>
-                    ${appts.map(a => {
-                        const chips = [];
-                        if (a.patient_confirmed_at) chips.push(`<span class="text-green-700">✅ Paciente confirmó${confirmedViaText(a)}</span>`);
-                        if (a.booked_via === 'web') chips.push('<span class="text-[#B76E88]">🌐 Agendó por la web</span>');
-                        if (a.patient_id && d.intakeMissing.has(a.patient_id)) chips.push('<span class="text-amber-700">⚠️ Historia incompleta</span>');
-                        return `
-                        <div class="px-5 py-3 flex gap-4 items-start hover:bg-[#FDFBFC]">
-                            <div class="w-16 flex-shrink-0 pt-1">
-                                <div class="text-sm font-bold whitespace-nowrap">${escapeHtml(formatTime12h(a.appointment_time))}</div>
-                                <div class="text-[10px] opacity-50">${escapeHtml(durationLabel(a.duration_minutes))}</div>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    ${a.patient_id ? patientNameCell(a.patient_id, apptName(a), appointmentMenuItems(a)) : `<span class="font-medium">${escapeHtml(apptName(a))}</span>`}
-                                    ${apptStatusBadge(a)}
-                                </div>
-                                <div class="flex items-center gap-2 flex-wrap mt-1">
-                                    ${clinicBadgeHtml(a.location)}
-                                    <span class="text-[10px] uppercase tracking-widest opacity-60">${escapeHtml(apptServices(a))}</span>
-                                </div>
-                                ${chips.length ? `<div class="mt-1 flex gap-3 flex-wrap text-[9px] font-bold uppercase tracking-widest">${chips.join('')}</div>` : ''}
-                            </div>
-                            <div class="hidden md:block text-xs flex-shrink-0 pt-1">${phoneCell(a.profiles?.phone, a.patient_id)}</div>
-                        </div>`;
-                    }).join('')}
-                </div>`;
+            const byDay = new Map();
+            d.upcoming.forEach(a => { if (!byDay.has(a.appointment_date)) byDay.set(a.appointment_date, []); byDay.get(a.appointment_date).push(a); });
+            document.getElementById('home-week-count').innerText = d.upcoming.length ? String(d.upcoming.length) : '';
+            document.getElementById('home-days').innerHTML = Array.from({ length: 7 }, (_, i) => clinicDateIso(i)).map(iso => {
+                const date = new Date(iso + 'T12:00:00Z'), n = byDay.get(iso)?.length || 0;
+                return `<button type="button" data-iso="${iso}" aria-pressed="${iso === (homeDay || d.today)}" class="${n ? '' : 'none'}" ${n ? '' : 'disabled'} onclick="setHomeDay('${iso}')" aria-label="${escapeHtml(homeDayLabel(iso))}: ${n} citas">
+                    <small>${iso === d.today ? 'Hoy' : capFirst(date.toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'short' }))}</small><b>${date.getUTCDate()}</b><i>${n || '–'}</i></button>`;
             }).join('');
+            const row = a => {
+                const notes = [a.booked_via === 'web' && 'Agendó por la web', a.patient_id && d.intakeMissing.has(a.patient_id) && '<span class="warn">Historia incompleta</span>'].filter(Boolean);
+                return `<div class="hm-row"><div class="hm-time">${escapeHtml(formatTime12h(a.appointment_time))}<small>${escapeHtml(durationLabel(a.duration_minutes))}</small></div>
+                    <div class="hm-t"><div class="hm-name">${a.patient_id ? patientNameCell(a.patient_id, apptName(a), appointmentMenuItems(a)) : escapeHtml(apptName(a))}</div>
+                        <small>${[escapeHtml(clinicById(a.location).name), escapeHtml(apptServices(a)), ...notes].filter(Boolean).join(' · ')}</small></div>
+                    ${apptStatusBadge(a)}</div>`;
+            };
+            const top = el.scrollTop;
+            el.innerHTML = (byDay.has(d.today) ? '' : '<p class="hm-empty">Hoy no hay citas.</p>')
+                + [...byDay].map(([iso, list]) => `<div data-day="${iso}"><p class="hm-day">${escapeHtml(homeDayLabel(iso))}<span>${list.length === 1 ? '1 cita' : `${list.length} citas`}</span></p>${list.map(row).join('')}</div>`).join('')
+                || '<p class="hm-empty">No hay citas agendadas.</p>';
+            el.scrollTop = top; // stays where it was when Inicio refreshes
         }
 
         function renderHomeMessages() {
             const el = document.getElementById('home-messages');
             if (!el) return;
-            if (!waLoadedOnce) { el.innerHTML = '<p class="px-5 py-6 text-sm opacity-40 text-center">Cargando…</p>'; return; }
+            if (!waLoadedOnce) { el.innerHTML = '<p class="hm-empty">Cargando…</p>'; return; }
             const unread = waConversations.filter(c => c.unread_count > 0);
-            if (!unread.length) {
-                el.innerHTML = `<p class="px-5 pb-5 pt-1 text-sm opacity-50">✨ No tienes mensajes sin leer.</p>`;
-                return;
-            }
-            el.innerHTML = unread.slice(0, 6).map(c => `
-                <button onclick="openMessageFromHome('${c.id}')" class="w-full text-left px-5 py-3 border-t border-[#F3EAEE] bg-[#EFFAF3] hover:bg-[#E3F6EA] border-l-4 border-l-[#25D366] transition flex gap-3 items-start">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-sm truncate">${escapeHtml(waName(c))}</span>
-                            <span class="text-[10px] text-[#128C7E] font-bold flex-shrink-0">${waShortTime(c.last_message_at)}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 mt-0.5">
-                            <span class="text-xs font-semibold truncate">${escapeHtml(c.last_message_preview || '')}</span>
-                            <span class="bg-[#25D366] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0">${c.unread_count}</span>
-                        </div>
-                    </div>
-                </button>`).join('')
-                + (unread.length > 6 ? `<button onclick="openUnreadMessages()" class="w-full px-5 py-3 border-t border-[#F3EAEE] text-[10px] uppercase tracking-widest font-bold text-[#128C7E] hover:underline">Ver los ${unread.length} sin leer →</button>` : '');
+            el.innerHTML = unread.slice(0, 4).map(c => `
+                <button type="button" onclick="openMessageFromHome('${c.id}')" class="hm-row">
+                    <span class="hm-t"><span>${escapeHtml(waName(c))}</span><small class="cut">${escapeHtml(c.last_message_preview || '')}</small></span>
+                    <small>${waShortTime(c.last_message_at)}</small><span class="hm-n">${c.unread_count}</span></button>`).join('')
+                + (unread.length > 4 ? `<button type="button" onclick="openUnreadMessages()" class="hm-link">Ver los ${unread.length} sin leer</button>` : '')
+                || '<p class="hm-empty">Todo leído.</p>';
         }
 
         function renderHomeTodo() {
-            const el = document.getElementById('home-todo');
-            const d = homeData;
+            const el = document.getElementById('home-todo'), d = homeData;
             if (!el || !d) return;
-            const items = [];
-            const item = (icon, html, buttonLabel, fn, tone = '') => items.push(`
-                <div class="px-5 py-3 border-t border-[#F3EAEE] flex gap-3 items-start ${tone}">
-                    <span class="text-base leading-5">${icon}</span>
-                    <div class="min-w-0 flex-1 text-sm leading-snug">${html}</div>
-                    ${buttonLabel ? `<button onclick="runHomeAction('${homeAction(fn)}')" class="flex-shrink-0 text-[9px] uppercase tracking-widest font-bold text-[#B76E88] border border-[#EDE1E7] px-2.5 py-1 rounded-full hover:border-[#B76E88] transition">${buttonLabel}</button>` : ''}
-                </div>`);
-            const when = (a) => `${escapeHtml(formatDayShortEs(a.appointment_date))} · ${escapeHtml(formatTime12h(a.appointment_time))} · ${escapeHtml(clinicById(a.location).name)}`;
+            const items = [], add = (...row) => items.push(homeRow(...row));
+            const when = a => `${escapeHtml(formatDayShortEs(a.appointment_date))} · ${escapeHtml(formatTime12h(a.appointment_time))} · ${escapeHtml(clinicById(a.location).name)}`;
+            const name = id => escapeHtml(d.followNames[id] || patientNameById(id) || 'Paciente');
+            const openVisit = (patientId, encounterId) => async () => {
+                const p = await patientForActions(patientId);
+                await openHistory(patientId, `${p?.first_name || ''} ${p?.last_name || ''}`.trim(), p?.dob);
+                await loadNotes();
+                if (notesById[encounterId]) toggleSoapForm(true, notesById[encounterId]);
+            };
 
-            d.unpaid.slice(0, 5).forEach(n => item('💳',
-                `<b>${escapeHtml(patientNameById(n.patient_id))}</b> · ${escapeHtml(formatAmount(n.amount))} sin cobrar<div class="text-[11px] ${n.visit_date < d.today ? 'text-amber-700 font-semibold' : 'opacity-60'}">${escapeHtml(formatDayShortEs(n.visit_date))}${encounterSummaryText(n) ? ' · ' + escapeHtml(encounterSummaryText(n)) : ''}</div>`,
-                'Cobrar', () => startCheckoutForEncounter(n.patient_id, n.id)));
-            if (d.unpaid.length > 5) item('💳', `<b>${d.unpaid.length - 5} encuentro${d.unpaid.length - 5 === 1 ? '' : 's'} más</b> sin cobrar en los últimos 30 días`,
-                'Ver', () => switchAdminView('payments-view', document.querySelector('.nav-link[onclick*="payments-view"]')));
-
-            d.pending.forEach(a => item('📥',
-                `<b>${escapeHtml(apptName(a))}</b> pidió cita y falta confirmarla<div class="text-[11px] opacity-60">${when(a)}${a.booked_via === 'web' ? ' · por la web' : ''}</div>`,
-                'Confirmar', () => openAppointmentDecision(appointmentsById[a.id] || a, 'confirmed')));
-
-            const tomorrow = clinicDateIso(1);
-            const unconfirmed = d.week.filter(a => a.appointment_date === tomorrow && !a.patient_confirmed_at);
-            if (unconfirmed.length) item('📞',
-                `<b>${unconfirmed.length} cita${unconfirmed.length === 1 ? '' : 's'} de mañana</b> sin respuesta del paciente<div class="text-[11px] opacity-60">${unconfirmed.map(a => escapeHtml(apptName(a))).join(', ')}</div>`,
-                'Recordar', () => goToView('appointments-view', 'nav-appointments'));
-
+            const edit = a => ['Reagendar', () => openAppointmentModal({ appointment: appointmentsById[a.id] || a })];
+            const cancel = a => ['Cancelar cita', () => openAppointmentDecision(appointmentsById[a.id] || a, 'cancelled')];
+            d.pending.forEach(a => add(`Confirmar la cita de ${escapeHtml(apptName(a))}`, when(a), 'Confirmar', () => openAppointmentDecision(appointmentsById[a.id] || a, 'confirmed'), '', [edit(a), cancel(a)]));
+            d.week.filter(a => a.appointment_date === clinicDateIso(1) && a.status !== 'pending' && !a.patient_confirmed_at).forEach(a =>
+                add(`${escapeHtml(apptName(a))} no ha respondido por su cita de mañana`, when(a), 'Recordar', () => sendReminderNow(a.id), '', [
+                    ['Ya confirmó', () => homeSettle(() => _supabase.from('appointments').update({ patient_confirmed_at: new Date().toISOString(), patient_confirmed_via: 'phone' }).eq('id', a.id), 'Marcada como confirmada.',
+                        () => _supabase.from('appointments').update({ patient_confirmed_at: null, patient_confirmed_via: null }).eq('id', a.id))], edit(a), cancel(a)]));
+            d.unpaid.forEach(n => add(`Cobrar ${escapeHtml(formatAmount(encounterSplit(n).piel_spa))} a ${name(n.patient_id)}`,
+                [escapeHtml(formatDayShortEs(n.visit_date)), escapeHtml(encounterSummaryText(n) || '')].filter(Boolean).join(' · '), 'Cobrar', () => startCheckoutForEncounter(n.patient_id, n.id), n.visit_date < d.today ? 'late' : '',
+                [['Editar', openVisit(n.patient_id, n.id)], ['Quitar cobro', () => homeNoCharge(n.id, d.followNames[n.patient_id] || patientNameById(n.patient_id))]]));
+            d.followUps.filter(f => f.contact_date <= clinicDateIso(3)).forEach(f => {
+                const late = f.contact_date < d.today, { id, ...rest } = f;
+                add(`Contactar a ${name(f.patient_id)}`, `${late ? 'Atrasado · ' : ''}${escapeHtml(formatDayShortEs(f.contact_date))}${f.reason ? ' · ' + escapeHtml(f.reason) : ''}`, 'Escribir', () => openPatientChat(f.patient_id), late ? 'late' : '', [
+                    ['Agendar', () => openAppointmentModal({ patientId: f.patient_id })], ['Cambiar fecha', () => homeMoveFollowUp(f)],
+                    ['Eliminar', () => homeSettle(() => _supabase.from('follow_ups').delete().eq('id', id), 'Recordatorio eliminado.', () => _supabase.from('follow_ups').insert([f]))]]);
+            });
+            d.recent.filter(n => n.amount == null && !n.no_charge_reason && n.visit_date >= clinicDateIso(-3)).forEach(n =>
+                add(`Falta el monto de ${name(n.patient_id)}`, escapeHtml(formatDayShortEs(n.visit_date)), 'Completar', openVisit(n.patient_id, n.id), '',
+                    [['No se cobra', () => homeNoCharge(n.id, d.followNames[n.patient_id] || 'este encuentro')]]));
+            d.recent.filter(n => Array.isArray(n.pending_recommendations) && n.pending_recommendations.length).forEach(n =>
+                add(`Cuidados sin enviar a ${name(n.patient_id)}`, `Visita del ${escapeHtml(formatDayShortEs(n.visit_date).toLowerCase())}`, 'Revisar', openVisit(n.patient_id, n.id), '',
+                    [['No enviar', () => homeSettle(() => _supabase.from('clinical_history').update({ pending_recommendations: [] }).eq('id', n.id), 'Cuidados descartados.',
+                        () => _supabase.from('clinical_history').update({ pending_recommendations: n.pending_recommendations }).eq('id', n.id))]]));
             const seen = new Set();
             d.week.forEach(a => {
-                if (!a.patient_id || !d.intakeMissing.has(a.patient_id) || seen.has(a.patient_id)) return;
+                if (!a.patient_id || !d.intakeMissing.has(a.patient_id) || seen.has(a.patient_id) || d.gone.has('intake:' + a.patient_id)) return;
                 seen.add(a.patient_id);
-                item('📝', `<b>${escapeHtml(apptName(a))}</b> no ha completado su historia médica<div class="text-[11px] opacity-60">Cita: ${when(a)}</div>`,
-                    'Completar', () => openCompleteIntakeModal(a.patient_id, apptName(a)));
+                add(`${escapeHtml(apptName(a))} no ha llenado su historia médica`, `Cita: ${when(a)}`, 'Completar', () => openCompleteIntakeModal(a.patient_id, apptName(a)), '',
+                    [['Escribirle', () => openPatientChat(a.patient_id)], ['Quitar', homeDismiss('intake:' + a.patient_id)]]);
             });
-
-            d.followUps.forEach(f => {
-                const late = f.contact_date < d.today;
-                item('🔔', `Contactar a <b>${escapeHtml(d.followNames[f.patient_id] || 'paciente')}</b>${f.reason ? ` — ${escapeHtml(f.reason)}` : ''}<div class="text-[11px] ${late ? 'text-amber-700 font-semibold' : 'opacity-60'}">${late ? 'Atrasado · ' : ''}${escapeHtml(formatDayShortEs(f.contact_date))}</div>`,
-                    'Escribir', () => openPatientChat(f.patient_id));
-            });
-
             const days = Array.from({ length: 7 }, (_, i) => clinicDateIso(i));
             allPatients.forEach(p => {
-                if (p.do_not_contact) return;
-                const md = String(p.dob || '').slice(5, 10);
-                const day = md && days.find(iso => iso.slice(5) === md);
-                if (!day) return;
-                item('🎂', `Cumpleaños de <b>${escapeHtml(`${p.first_name || ''} ${p.last_name || ''}`.trim())}</b><div class="text-[11px] opacity-60">${escapeHtml(homeDayLabel(day))}</div>`,
-                    'Felicitar', () => openPatientChat(p.id));
+                const day = !p.do_not_contact && p.dob && days.find(iso => iso.slice(5) === String(p.dob).slice(5, 10)), key = day && `birthday:${p.id}:${day.slice(0, 4)}`;
+                if (day && !d.gone.has(key)) add(`Cumpleaños de ${escapeHtml(`${p.first_name || ''} ${p.last_name || ''}`.trim())}`, escapeHtml(homeDayLabel(day)), 'Felicitar', () => openPatientChat(p.id), '', [['Quitar', homeDismiss(key)]]);
             });
 
-            el.innerHTML = items.length ? items.join('') : '<p class="px-5 pb-5 pt-1 text-sm opacity-50">✨ Nada pendiente por ahora.</p>';
+            const max = 6;
+            document.getElementById('home-todo-count').innerText = items.length ? String(items.length) : '';
+            el.innerHTML = items.slice(0, homeTodoAll ? items.length : max).join('')
+                + (items.length > max ? `<button type="button" class="hm-link" onclick="homeTodoAll = !homeTodoAll; renderHomeTodo()">${homeTodoAll ? 'Ver menos' : `Ver ${items.length - max} más`}</button>` : '')
+                || '<p class="hm-empty">Nada pendiente por ahora.</p>';
         }
 
         // Keep "Inicio" current while it's on screen.
@@ -4081,11 +4141,16 @@
         // the messages tied to it can't get out of sync. Each card becomes one
         // message in the patient portal; email and WhatsApp get them all together.
         let encRecCustomSeq = 0;
+        // Nearly every text is called "Cuidados después de tu…": lists show only what tells them apart.
+        function shortCareTitle(title) {
+            const short = String(title || '').trim().replace(/^Cuidados después de tus? /i, '');
+            return short.charAt(0).toUpperCase() + short.slice(1);
+        }
 
         function populateEncounterRecommendationOptions() {
             document.getElementById('enc-rec-options').innerHTML = recommendationTemplates.length
                 ? recommendationTemplates.map(rec => `
-                    <label class="e-rec-chip"><input type="checkbox" class="enc-rec-option sr-only" value="${escapeHtml(rec.id)}"><span>${escapeHtml(rec.title)}</span></label>`).join('')
+                    <label class="e-rec-chip"><input type="checkbox" class="enc-rec-option sr-only" value="${escapeHtml(rec.id)}"><span>${escapeHtml(shortCareTitle(rec.title))}</span></label>`).join('')
                 : '<p class="text-xs opacity-50 italic">No hay recomendaciones guardadas. Créalas en "Recomendaciones" o escribe una nueva aquí.</p>';
             document.getElementById('enc-rec-cards').innerHTML = '';
             updateSaveAndSendButton();
@@ -4100,24 +4165,30 @@
             card.className = `enc-rec-card ${rec ? '' : 'editing'}`; // saved texts start folded, new ones open
             card.dataset.key = key;
             card.innerHTML = `
-                <div class="flex items-center gap-3">
-                    <span class="enc-rec-card-num e-sub"></span>
-                    <button type="button" class="enc-rec-card-pdf e-link ml-auto">PDF</button>
-                    <button type="button" class="enc-rec-card-edit e-link"></button>
-                    <button type="button" class="enc-rec-card-remove e-sub hover:underline">Quitar</button>
+                <div class="e-rec-head">
+                    <button type="button" class="e-rec-open" aria-expanded="false" title="Ver el texto"><b></b> <span class="enc-rec-card-num e-sub"></span></button>
+                    <span class="e-rec-state"></span>
+                    <button type="button" class="enc-rec-card-arm e-link">Enviar al guardar</button>
+                    <button type="button" class="enc-rec-card-remove e-remove" aria-label="Quitar este cuidado">✕</button>
                 </div>
-                <div class="e-rec-view"><b class="font-medium"></b><p class="e-rec-text"></p></div>
+                <div class="e-rec-view"><p class="e-rec-text"></p></div>
+                <div class="e-rec-tools">
+                    <button type="button" class="enc-rec-card-edit e-link"></button>
+                    <button type="button" class="enc-rec-card-pdf e-link">Ver PDF</button>
+                </div>
                 <div class="e-rec-fields">
                     <input type="text" class="enc-rec-card-title" placeholder="Título" aria-label="Título de la recomendación">
                     <textarea class="enc-rec-card-body resize-y" rows="6" aria-label="Texto de la recomendación" placeholder="Escribe la recomendación.&#10;&#10;- Usa guion al inicio para viñetas&#10;1. Usa números para una lista numerada"></textarea>
                     ${rec ? '' : `<label class="flex items-center gap-2 text-xs cursor-pointer select-none"><input type="checkbox" class="enc-rec-card-keep accent-[#B76E88]" checked> Guardar también en mi lista de recomendaciones</label>`}
                 </div>`;
             const showCard = () => {
-                card.querySelector('.e-rec-view b').innerText = card.querySelector('.enc-rec-card-title').value.trim() || 'Sin título';
+                card.querySelector('.e-rec-open b').innerText = shortCareTitle(card.querySelector('.enc-rec-card-title').value) || 'Sin título';
                 card.querySelector('.e-rec-text').innerText = card.querySelector('.enc-rec-card-body').value.trim() || 'Sin texto';
-                card.querySelector('.enc-rec-card-edit').innerText = card.classList.contains('editing') ? 'Listo' : 'Editar';
+                card.querySelector('.enc-rec-card-edit').innerText = card.classList.contains('editing') ? 'Listo' : 'Editar texto';
             };
             card.querySelector('.enc-rec-card-edit').addEventListener('click', () => { card.classList.toggle('editing'); showCard(); });
+            card.querySelector('.e-rec-open').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', card.classList.toggle('open')));
+            card.querySelector('.enc-rec-card-arm').addEventListener('click', () => { delete card.dataset.hold; updateSaveAndSendButton(); });
             card.querySelector('.enc-rec-card-pdf').addEventListener('click', () => {
                 const item = { title: card.querySelector('.enc-rec-card-title').value.trim(), body: card.querySelector('.enc-rec-card-body').value.trim() };
                 if (!item.title || !item.body) { alert('Completa el título y el texto para crear el PDF.'); return; }
@@ -4132,11 +4203,12 @@
             document.getElementById('enc-rec-cards').appendChild(card);
             updateSaveAndSendButton();
             if (!rec && !draft) card.querySelector('.enc-rec-card-title').focus();
+            return card;
         }
 
         // What is saved with the encounter while not sent yet.
         function getEncounterRecommendationDrafts() {
-            return Array.from(document.querySelectorAll('#enc-rec-cards .enc-rec-card')).map(card => ({
+            return Array.from(document.querySelectorAll('#enc-rec-cards .enc-rec-card:not([data-resend])')).map(card => ({
                 template_id: card.dataset.key.startsWith('custom-') ? null : card.dataset.key,
                 title: card.querySelector('.enc-rec-card-title').value.trim(),
                 body: card.querySelector('.enc-rec-card-body').value.trim(),
@@ -4148,18 +4220,20 @@
             (drafts || []).forEach(draft => {
                 const templateId = draft.template_id && recommendationTemplates.some(r => r.id === draft.template_id) ? draft.template_id : null;
                 if (templateId && document.querySelector(`#enc-rec-cards .enc-rec-card[data-key="${CSS.escape(templateId)}"]`)) return;
-                addEncounterRecommendationCard(templateId, draft);
+                // Left unsent on purpose last time: it stays unsent until someone asks for it.
+                addEncounterRecommendationCard(templateId, draft).dataset.hold = '1';
                 const option = templateId && document.querySelector(`#enc-rec-options .enc-rec-option[value="${CSS.escape(templateId)}"]`);
                 if (option) option.checked = true;
             });
         }
 
-        // Recommendations already sent from the open encounter: shown as a notice, and a resend asks first.
+        // Recommendations already sent from the open encounter: a record, not something to send.
+        // "Enviar de nuevo" puts one back among the chosen ones.
         let encSentRecs = [];
         async function loadEncounterSentRecommendations(encounterId, request) {
             encSentRecs = [];
             if (encounterId) {
-                const { data, error } = await _supabase.from('patient_messages').select('subject, created_at')
+                const { data, error } = await _supabase.from('patient_messages').select('id, subject, body, created_at')
                     .eq('encounter_id', encounterId).order('created_at');
                 if (error) console.warn('Sent recommendations:', error.message);
                 if (request !== encounterFormRequest) return;
@@ -4167,24 +4241,40 @@
             }
             const box = document.getElementById('enc-rec-sent');
             box.classList.toggle('hidden', !encSentRecs.length);
-            box.innerHTML = encSentRecs.length ? `✓ <b>Ya se enviaron desde este encuentro:</b> ${encSentRecs.map(m =>
-                `${escapeHtml(m.subject || 'Recomendación')} <span class="opacity-70">(${escapeHtml(new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))})</span>`).join(', ')}.
-                No se vuelven a enviar al guardar.` : '';
+            box.innerHTML = encSentRecs.map(m => `
+                <div class="e-sent"><span class="e-rec-open"><b>${escapeHtml(shortCareTitle(m.subject) || 'Cuidados')}</b></span>
+                    <span class="e-rec-state sent">✓ Enviado el ${escapeHtml(new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))}</span>
+                    <button type="button" class="e-link" data-resend-id="${escapeHtml(m.id)}">Enviar de nuevo</button></div>`).join('');
+            updateSaveAndSendButton();
         }
 
-        function alreadySentRecommendations() {
-            const norm = text => String(text || '').trim().toLowerCase();
-            const sent = new Set(encSentRecs.map(m => norm(m.subject)));
-            return getEncounterRecommendations().filter(rec => sent.has(norm(rec.title)));
-        }
+        document.getElementById('enc-rec-sent').addEventListener('click', e => {
+            const id = e.target.closest('[data-resend-id]')?.dataset.resendId;
+            const sent = id && encSentRecs.find(m => String(m.id) === id);
+            if (!sent) return;
+            const body = sent.body || recommendationTemplates.find(r => r.title === sent.subject)?.body || '';
+            const card = addEncounterRecommendationCard(null, { title: sent.subject, body, keep: false });
+            card.classList.remove('editing');
+            card.dataset.resend = id;
+            card.querySelector('.enc-rec-card-keep').closest('label').remove();
+            card.querySelector('.enc-rec-card-edit').innerText = 'Editar texto';
+            updateSaveAndSendButton();
+        });
 
-        function encounterSendRecommendations() {
-            return getEncounterRecommendations().length > 0 && document.getElementById('enc-send-recs').checked;
+        const recTitleKey = title => String(title || '').trim().toLowerCase();
+        const cardRecommendation = card => ({
+            title: card.querySelector('.enc-rec-card-title').value.trim(),
+            body: card.querySelector('.enc-rec-card-body').value.trim(),
+        });
+        // Choosing a care text is asking to send it; only the ones left unsent before wait.
+        function encounterRecommendationsToSend() {
+            return [...document.querySelectorAll('#enc-rec-cards .enc-rec-card:not([data-hold])')].map(cardRecommendation);
         }
+        function encounterSendRecommendations() { return encounterRecommendationsToSend().length > 0; }
 
         // Picking a treatment adds the care texts assigned to it in "Recomendaciones";
         // removing it takes them away, unless another treatment needs them or the
-        // text was edited. Nothing is sent by this: "Enviar al guardar" decides.
+        // text was edited. It goes out when the encounter is saved.
         const careFor = code => recommendationTemplates.filter(rec => (rec.service_codes || []).includes(code));
         const pickedServiceRows = () => [...document.querySelectorAll('#enc-service-catalog [data-enc-service]:not(.hidden)')];
 
@@ -4195,8 +4285,9 @@
                 const card = cardOf(rec.id);
                 if (picked) {
                     if (card || sent.has(rec.title.trim().toLowerCase())) return;
-                    addEncounterRecommendationCard(rec.id);
-                    cardOf(rec.id).dataset.auto = '1';
+                    const added = addEncounterRecommendationCard(rec.id);
+                    added.dataset.auto = '1';
+                    if (!encCareAuto) added.dataset.hold = '1';
                     updateSaveAndSendButton();
                     const option = document.querySelector(`#enc-rec-options .enc-rec-option[value="${CSS.escape(rec.id)}"]`);
                     if (option) option.checked = true;
@@ -4239,13 +4330,6 @@
             updateSaveAndSendButton();
         });
 
-        function getEncounterRecommendations() {
-            return Array.from(document.querySelectorAll('#enc-rec-cards .enc-rec-card')).map(card => ({
-                title: card.querySelector('.enc-rec-card-title').value.trim(),
-                body: card.querySelector('.enc-rec-card-body').value.trim(),
-            }));
-        }
-
         // New recommendations written in the encounter ("Escribir una nueva") are
         // added to the saved list too, unless unchecked, so they can be reused
         // with other patients. A title already in the list isn't added twice.
@@ -4273,12 +4357,12 @@
 
         // Ready to send: at least one recommendation, and none left half-empty.
         function encounterRecommendationReady() {
-            const recs = getEncounterRecommendations();
+            const recs = encounterRecommendationsToSend();
             return recs.length > 0 && recs.every(r => r.title && r.body);
         }
 
         function encounterChargeAfterSave() {
-            return staffRole === 'admin' && !encounterIsDivine() && document.getElementById('enc-charge-after').checked;
+            return staffRole === 'admin' && document.getElementById('enc-charge-after').checked && (!encounterIsDivine() || openEncounterSplit().piel_spa > 0);
         }
 
         // Divine Bliss Studio charges its own patients: no "Cobrar" for those encounters.
@@ -4296,9 +4380,10 @@
 
         function renderEncounterClinic() {
             const divine = encounterIsDivine();
-            document.getElementById('enc-charge-row').classList.toggle('opacity-60', divine);
-            document.getElementById('enc-charge-note').innerText = divine ? 'A los pacientes de Divine Bliss los cobra Divine Bliss.' : 'Abre Cobros con este encuentro ya cargado.';
-            document.getElementById('enc-charge-after').disabled = divine;
+            const ours = openEncounterSplit().piel_spa;
+            document.getElementById('enc-charge-row').classList.toggle('hidden', divine && !ours);
+            document.getElementById('enc-charge-note').innerText = divine ? `Abre Cobros solo con lo que cobra Piel Spa: ${formatAmount(ours)}` : 'Abre Cobros con este encuentro ya cargado';
+            document.getElementById('enc-charge-after').disabled = divine && !ours;
             updateSaveAndSendButton();
         }
 
@@ -4409,42 +4494,123 @@
             renderEncounterAlerts();
             renderEncounterPrevious();
             renderEncounterCare();
+            refreshEncounterStock();
+            refreshEncounterSummary();
+            renderEncounterClinic();
+            growEncounterNotes();
 
             const picked = [...document.querySelectorAll('#enc-service-catalog [data-enc-service]:not(.hidden)')];
             const summary = document.getElementById('enc-summary').value.trim();
-            document.getElementById('enc-lines-empty').classList.toggle('hidden', picked.length > 0 || !!summary);
-            document.getElementById('enc-summary-text').innerText = summary || 'se llena solo con los tratamientos.';
+            document.getElementById('enc-lines-empty').classList.toggle('hidden', picked.length > 0 || encProducts.length > 0 || !!summary);
+            document.querySelector('.e-auto').classList.toggle('hidden', !summary && document.getElementById('enc-summary-box').classList.contains('hidden'));
+            document.getElementById('enc-summary-text').innerText = summary;
 
             const divine = encounterIsDivine();
             const amount = parseAmount(document.getElementById('enc-amount').value);
-            const total = amount === undefined ? 'Monto no válido' : formatAmount(amount || 0);
-            document.getElementById('enc-amount-label').innerText = divine ? 'Total (lo cobra Divine Bliss)' : 'Total a cobrar';
-            document.getElementById('enc-sum-label').innerText = divine ? 'Total · Divine Bliss' : 'Total';
+            const sold = encounterProductsTotal(), split = openEncounterSplit();
+            const total = amount === undefined ? 'Monto no válido' : formatAmount((amount || 0) + sold);
+            const automatic = encounterAmountsSum(getEncounterProcedures());
+            const byHand = !encTotalAuto && amount !== undefined && (amount || 0) !== automatic;
+            document.getElementById('enc-total-text').innerText = [`Tratamientos ${formatAmount(amount || 0)}`, sold && `Productos ${formatAmount(sold)}`].filter(Boolean).join(' · ');
+            document.querySelector('.e-total-row').classList.toggle('hidden', !picked.length && !sold && !amount && document.getElementById('enc-amount-box').classList.contains('hidden'));
+            const handNote = document.getElementById('enc-amount-note');
+            handNote.classList.toggle('hidden', !byHand);
+            handNote.innerHTML = byHand ? `✎ Este monto se modificó a mano · la suma era ${escapeHtml(formatAmount(automatic))} <button type="button" class="e-link" data-amount-auto>Volver a la suma</button>` : '';
+            const both = split.piel_spa > 0 && split.divine_bliss > 0;
+            document.getElementById('enc-sum-split').innerHTML = both ? Object.entries(PAYEES).map(([id, name]) => `<div class="e-sum-line"><span>Cobra ${name}</span><b>${escapeHtml(formatAmount(split[id]))}</b></div>`).join('') : '';
+            document.getElementById('enc-sum-label').innerText = both ? 'Total' : getEncounterProducts().some(p => !p.charged_by) ? 'Total · falta quién cobra' : split.piel_spa > 0 ? 'Cobra Piel Spa' : split.divine_bliss > 0 ? 'Cobra Divine Bliss' : 'Total';
             document.getElementById('enc-sum-total').innerText = total;
             const line = (name, value) => `<div class="e-sum-line"><span>${escapeHtml(name)}</span><span>${escapeHtml(value)}</span></div>`;
-            const others = Object.keys(getEncounterProcedures()).some(key => key !== 'catalog_services');
+            const others = Object.keys(getEncounterProcedures()).some(isClinicalRecordKey);
             document.getElementById('enc-sum-lines').innerHTML = picked.map(row => line(row.catalogService.name, row.querySelector('[data-enc-line-total]').textContent)).join('')
+                + encProducts.map(p => line(`${p.name}${p.qty > 1 ? ` × ${p.qty}` : ''}`, formatAmount(productAmount(p)) || '—')).join('')
                 + (others ? line('Otros registros clínicos', '') : '')
                 || '<p class="e-sub">Sin tratamientos todavía.</p>';
 
-            const recs = getEncounterRecommendations().length;
             const send = encounterSendRecommendations(), charge = encounterChargeAfterSave();
             const wellbeing = document.getElementById('enc-wb-check');
-            const reminder = document.getElementById('enc-fu-check').checked;
-            const will = [
-                [true, 'Guarda el encuentro'],
-                [send, send ? `Envía ${recs === 1 ? '1 recomendación' : `${recs} recomendaciones`}` : recs ? 'Recomendaciones en borrador, sin enviar' : 'Sin recomendaciones'],
-                [wellbeing.checked, wellbeing.disabled ? 'WhatsApp de seguimiento ya enviado' : wellbeing.checked ? `WhatsApp de seguimiento ${wellbeingWhenText(wellbeingSendOn())}` : 'Sin WhatsApp de seguimiento'],
-                [reminder, reminder ? 'Programa tu recordatorio' : 'Sin recordatorio'],
-            ];
-            if (staffRole === 'admin') will.push([charge, divine ? 'No se cobra aquí: Divine Bliss' : charge ? 'Abre el cobro' : 'Sin abrir el cobro']);
-            document.getElementById('enc-will').innerHTML = will.map(([on, text]) => `<li class="${on ? '' : 'off'}"><span aria-hidden="true">${on ? '✓' : '–'}</span>${escapeHtml(text)}</li>`).join('');
+            const asks = wellbeing.checked && !wellbeing.disabled;
+            const stockLines = encounterStockLines(getEncounterProcedures());
+            document.getElementById('enc-sum-stock').innerText = stockLines.length ? `Descuenta ${stockLines.length === 1 ? '1 producto' : `${stockLines.length} productos`} del inventario.` : '';
+            renderEncounterNext();
 
-            document.getElementById('enc-bar-total').innerText = total + (divine ? ' · cobra Divine Bliss' : '');
-            const extras = [send && 'envía recomendaciones', wellbeing.checked && !wellbeing.disabled && 'WhatsApp de seguimiento', reminder && 'recordatorio', charge && 'abre el cobro'].filter(Boolean);
-            document.getElementById('enc-bar-sub').innerText = extras.length ? `Al guardar: ${extras.join(' · ')}` : 'Al guardar: solo queda en la historia';
-            document.getElementById('enc-save-plain').classList.toggle('hidden', !send && !charge);
+            document.getElementById('enc-bar-total').innerText = total + (both ? ` · Piel Spa ${formatAmount(split.piel_spa)}` : getEncounterProducts().some(p => !p.charged_by) ? ' · falta quién cobra' : split.divine_bliss > 0 ? ' · cobra Divine Bliss' : '');
+            // The bar says what saving will do. Each step goes to the place where it is changed.
+            const care = encounterRecommendationsToSend().length, next = encounterNextState();
+            const steps = [
+                care && ['enc-care-row', `Envía ${care === 1 ? '1 cuidado' : `${care} cuidados`}`],
+                asks && ['enc-wb-row', `WhatsApp ${{ 1: 'en 1 día' }[document.getElementById('enc-wb-days').value] || `en ${document.getElementById('enc-wb-days').value} días`}${document.getElementById('enc-wb-photo').checked ? ', con foto' : ''}`],
+                next.key === 'booked' ? ['enc-next-row', `Cita ${next.short}`]
+                    : next.key === 'remind' ? ['enc-next-row', 'Recordatorio']
+                    : next.key === 'none' ? ['enc-next-row', 'Sin próxima cita']
+                    : next.key === 'open' ? ['enc-next-row', '¿Próxima cita?', true] : null,
+                charge && ['enc-charge-row', `Cobro${ours(split)}`],
+            ].filter(Boolean);
+            document.getElementById('enc-bar-steps').innerHTML = steps.map(([row, text, open]) =>
+                `<button type="button" data-go="${row}" class="${open ? 'open' : ''}">${open ? '' : '<span aria-hidden="true">✓</span> '}${escapeHtml(text)}</button>`).join('');
+            const plain = document.getElementById('enc-save-plain');
+            plain.classList.toggle('hidden', !send && !charge && !(asks && !encWellbeing));
+            plain.innerText = send || asks && !encWellbeing ? 'Guardar sin enviar' : 'Guardar sin cobrar';
         }
+        const ours = split => split.piel_spa > 0 ? ` ${formatAmount(split.piel_spa).replace(/\.00$/, '')}` : '';
+
+        // ---------- ENCOUNTER: NEXT VISIT ----------
+        // The answer is one of: not needed (kept in procedures_detail.next_visit), booked
+        // (the appointment itself, saved right away) or a reminder (follow_ups, on save).
+        function encounterNextAppointment() {
+            return Object.values(historyAppointments || {}).filter(a => String(a.patient_id) === String(currentPatientId) && a.appointment_date > clinicDateIso(0) && !a.patient_cancelled_at)
+                .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))[0] || null;
+        }
+        function encounterNextState() {
+            const choice = document.getElementById('enc-next').value, appt = encounterNextAppointment();
+            if (choice === 'remind' || choice === 'none') return { key: choice };
+            if (appt) return { key: 'booked', appt, short: formatDayShortEs(appt.appointment_date).toLowerCase().replace(',', '') };
+            // Old encounters are not asked again.
+            const recent = !document.getElementById('edit-note-id').value || document.getElementById('soap-date').value === clinicDateIso(0);
+            return { key: choice === 'book' || recent ? 'open' : '' };
+        }
+        function renderEncounterNext() {
+            const select = document.getElementById('enc-next'), state = encounterNextState();
+            if (state.key === 'booked' && !select.value) { select.value = 'book'; syncEncounterSegments(); }
+            const note = document.getElementById('enc-next-note');
+            note.innerHTML = state.appt
+                ? `<span class="ok">✓ ${escapeHtml(formatDayTitle(state.appt.appointment_date))} · ${escapeHtml(formatTime12h(state.appt.appointment_time))} · ${escapeHtml(clinicById(state.appt.location).name)}</span> <button type="button" class="e-link" data-next-edit="${escapeHtml(state.appt.id)}">Modificar</button>`
+                : { none: 'Queda anotado que no hace falta por ahora.', remind: 'Te avisamos para que la contactes.', open: select.value === 'book' ? 'Elige para cuándo y se abre la agenda en esa fecha.' : 'Márcalo antes de que se vaya.' }[state.key] || '';
+            const when = document.getElementById('enc-next-when');
+            const mode = select.value === 'book' ? 'book' : select.value === 'remind' ? 'remind' : '';
+            when.classList.toggle('hidden', !mode);
+            if (when.dataset.mode !== mode + !!state.appt) {
+                when.dataset.mode = mode + !!state.appt;
+                when.innerHTML = !mode ? '' : `<span class="e-sub">${mode === 'remind' ? 'Avisarme en' : state.appt ? 'Agendar otra en' : 'Agendar en'}</span>`
+                    + [[14, '2 semanas'], [28, '4 semanas'], [91, '3 meses'], [122, '4 meses']].map(([days, text]) => `<button type="button" data-next-in="${days}">${text}</button>`).join('')
+                    + (mode === 'book' ? '<button type="button" data-next-in="0">Ver agenda</button>' : '');
+            }
+            const date = document.getElementById('enc-fu-date').value;
+            when.querySelectorAll('[data-next-in]').forEach(b => b.setAttribute('aria-pressed', mode === 'remind' && clinicDateIso(Number(b.dataset.nextIn)) === date));
+        }
+        document.getElementById('enc-next').addEventListener('change', e => {
+            const remind = e.target.value === 'remind';
+            document.getElementById('enc-fu-check').checked = remind;
+            document.getElementById('enc-fu-fields').classList.toggle('hidden', !remind);
+            const reason = document.getElementById('enc-fu-reason');
+            if (remind && !reason.value.trim()) reason.value = 'Agendar su próxima cita';
+        });
+        document.getElementById('enc-next-row').addEventListener('click', e => {
+            const days = e.target.closest('[data-next-in]')?.dataset.nextIn;
+            const edit = e.target.closest('[data-next-edit]')?.dataset.nextEdit;
+            if (edit) { openAppointmentModal({ appointment: historyAppointments[edit] }); return; }
+            if (days === undefined) return;
+            if (document.getElementById('enc-next').value === 'remind') {
+                document.getElementById('enc-fu-date').value = clinicDateIso(Number(days));
+                soapDirty = true;
+            } else openAppointmentModal({ patientId: currentPatientId, clinic: document.getElementById('enc-clinic').value, around: Number(days) ? clinicDateIso(Number(days)) : null });
+        });
+        document.getElementById('enc-bar-steps').addEventListener('click', e => {
+            const row = document.getElementById(e.target.closest('[data-go]')?.dataset.go || '');
+            if (!row) return;
+            row.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+            row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+        });
 
         function showEncounterSummaryBox(open) {
             document.getElementById('enc-summary-box').classList.toggle('hidden', !open);
@@ -4456,6 +4622,43 @@
         ['input', 'change', 'click'].forEach(type =>
             document.getElementById('soap-form').addEventListener(type, () => setTimeout(refreshEncounterView, 0)));
         document.getElementById('enc-summary-edit').addEventListener('click', () => showEncounterSummaryBox(true));
+        document.getElementById('enc-amount-edit').addEventListener('click', () => {
+            if (document.getElementById('enc-amount-box').classList.toggle('hidden')) return;
+            document.getElementById('enc-amount').focus();
+        });
+        document.getElementById('enc-amount-note').addEventListener('click', e => {
+            if (!e.target.closest('[data-amount-auto]')) return;
+            encTotalAuto = true;
+            refreshEncounterTotal();
+            soapDirty = true;
+        });
+        document.getElementById('enc-rec-more').addEventListener('click', e => {
+            const closed = document.getElementById('enc-rec-picker').classList.toggle('hidden');
+            e.currentTarget.setAttribute('aria-expanded', !closed);
+            e.currentTarget.innerText = closed ? '+ Agregar' : 'Cerrar lista';
+        });
+        // Two lines that grow with the text.
+        function growEncounterNotes() {
+            const notes = document.getElementById('enc-notes');
+            notes.style.height = 'auto';
+            notes.style.height = notes.scrollHeight + 2 + 'px';
+        }
+
+        // A visit of these days sends its care texts and the follow-up WhatsApp. An older one being
+        // typed in late, or a patient marked "No contactar", waits until someone asks for it.
+        let encCareAuto = true;
+        function applyEncounterSendDefaults() {
+            const visit = document.getElementById('soap-date').value, editing = !!document.getElementById('edit-note-id').value;
+            encCareAuto = visit >= clinicDateIso(-3) && visit <= clinicDateIso(0) && document.getElementById('dnc-select').value !== 'block';
+            if (editing) return;
+            document.querySelectorAll('#enc-rec-cards .enc-rec-card[data-auto]').forEach(card => { if (encCareAuto) delete card.dataset.hold; else card.dataset.hold = '1'; });
+            encWbAgain = Object.values(notesById).some(n => n.patient_id === currentPatientId && n.visit_date === visit);
+            document.getElementById('enc-wb-check').checked = encCareAuto && !encWbAgain && !!whatsappNumber(currentPatientPhone);
+            renderEncounterWellbeing();
+            updateSaveAndSendButton();
+        }
+        let encWbAgain = false; // another visit of the same day already asks
+        document.getElementById('soap-date').addEventListener('change', applyEncounterSendDefaults);
         document.getElementById('soap-form-container').addEventListener('click', e => {
             const drawer = document.getElementById('enc-drawer');
             if (e.target.closest('#enc-prev-open, [data-prev-open]')) drawer.classList.remove('hidden');
@@ -4464,22 +4667,34 @@
         });
 
         function updateSaveAndSendButton() {
-            const recs = getEncounterRecommendations();
-            document.querySelectorAll('#enc-rec-cards .enc-rec-card-num').forEach((el, i) => { el.innerText = `Recomendación ${i + 1}${el.closest('.enc-rec-card').dataset.auto ? ' · según el tratamiento' : ''}`; });
-            document.getElementById('enc-rec-editor').classList.toggle('hidden', !recs.length);
+            const cards = [...document.querySelectorAll('#enc-rec-cards .enc-rec-card')];
+            const sentTitles = new Set(encSentRecs.map(m => recTitleKey(m.subject)));
+            cards.forEach(card => {
+                const { title, body } = cardRecommendation(card), hold = 'hold' in card.dataset;
+                card.querySelector('.enc-rec-card-num').innerText = card.dataset.auto ? 'según el tratamiento' : '';
+                card.querySelector('.e-rec-state').innerText = hold ? 'Guardado sin enviar' : !title || !body ? 'Falta el título o el texto'
+                    : sentTitles.has(recTitleKey(title)) ? '↻ Se envía de nuevo al guardar' : 'Se envía al guardar';
+                card.querySelector('.e-rec-state').classList.toggle('wait', hold || !title || !body);
+                card.querySelector('.enc-rec-card-arm').classList.toggle('hidden', !hold);
+            });
+            document.querySelectorAll('#enc-rec-sent [data-resend-id]').forEach(b => b.classList.toggle('hidden', cards.some(c => c.dataset.resend === b.dataset.resendId)));
             const byWhatsApp = document.getElementById('enc-rec-whatsapp').checked;
             document.getElementById('enc-rec-pdf-chip').classList.toggle('hidden', !byWhatsApp);
-            const channels = [byWhatsApp && (document.getElementById('enc-rec-pdf').checked ? 'WhatsApp con PDF' : 'WhatsApp'), document.getElementById('enc-rec-email').checked && 'correo']
-                .filter(Boolean).join(' y ');
-            const send = document.getElementById('enc-send-recs').checked;
-            document.getElementById('enc-send-recs-row').classList.toggle('hidden', !recs.length);
-            const count = recs.length > 1 ? `${recs.length} recomendaciones` : '1 recomendación';
-            document.getElementById('enc-save-summary').innerText = !recs.length ? ''
-                : !send ? `${count} en borrador: se ${recs.length > 1 ? 'guardan' : 'guarda'} en el encuentro sin enviarse.`
-                : !encounterRecommendationReady() ? 'Completa el título y el texto de cada recomendación.'
-                : `Se ${recs.length > 1 ? 'enviarán' : 'enviará'} ${count} al portal${channels ? ' y por ' + channels : ''}.`;
+            const channels = [byWhatsApp && (document.getElementById('enc-rec-pdf').checked ? 'WhatsApp con PDF' : 'WhatsApp'), document.getElementById('enc-rec-email').checked && 'correo'].filter(Boolean).join(' y ');
+            const open = !document.getElementById('enc-send-channels').classList.contains('hidden');
+            const send = encounterSendRecommendations();
+            if (!send) document.getElementById('enc-send-channels').classList.add('hidden');
+            document.getElementById('enc-save-summary').innerHTML = send
+                ? `Al guardar, por ${escapeHtml(channels ? channels + ' y en su portal' : 'su portal')} <button type="button" class="e-link" data-channels>${open ? 'Listo' : 'Cambiar'}</button>`
+                : cards.length || encSentRecs.length ? 'Nada nuevo por enviar.' : 'Se eligen solos según el tratamiento.';
             document.getElementById('enc-save-only').innerText = saveButtonLabel();
         }
+
+        document.getElementById('enc-care-row').addEventListener('click', e => {
+            if (!e.target.closest('[data-channels]')) return;
+            document.getElementById('enc-send-channels').classList.toggle('hidden');
+            updateSaveAndSendButton();
+        });
 
         // Disabled while saving so a double click can't save twice.
         function setEncounterButtonsBusy(busyWith) {
@@ -4640,7 +4855,8 @@
         }
 
         async function saveEncounterAndSendRecommendation() {
-            const recs = getEncounterRecommendations();
+            const recs = encounterRecommendationsToSend();
+            const held = getEncounterRecommendationDrafts().filter(d => [...document.querySelectorAll('#enc-rec-cards .enc-rec-card[data-hold]')].some(card => recTitleKey(cardRecommendation(card).title) === recTitleKey(d.title)));
             if (!encounterRecommendationReady()) { alert('Completa el título y el texto de cada recomendación.'); return null; }
             const wantEmail = document.getElementById('enc-rec-email').checked;
             const wantWhatsApp = document.getElementById('enc-rec-whatsapp').checked;
@@ -4673,10 +4889,10 @@
                     visit_time: encounter.visit_time || null,
                 }))).select('id');
                 if (insertError) {
-                    results.push('✗ Las recomendaciones NO se enviaron: ' + insertError.message, 'Puedes enviarlas después con "Modificar" en este encuentro.');
+                    results.push('✗ Las recomendaciones NO se enviaron: ' + insertError.message, 'Quedaron guardadas en el encuentro: ábrelo con "Modificar" y toca "Enviar al guardar".');
                 } else {
                     sentIds = (inserted || []).map(m => m.id);
-                    const { error: clearError } = await _supabase.from('clinical_history').update({ pending_recommendations: [] }).eq('id', encounterId);
+                    const { error: clearError } = await _supabase.from('clinical_history').update({ pending_recommendations: held }).eq('id', encounterId);
                     if (clearError) console.warn('Clear pending recommendations:', clearError.message);
                     results.push(recs.length > 1 ? `✓ ${recs.length} recomendaciones guardadas en el portal del paciente.` : '✓ Recomendación guardada en el portal del paciente.');
                     if (wantEmail && currentPatientEmail) {
@@ -4750,7 +4966,7 @@
         // month ahead; both by send-appointment-reminders) and the
         // patient's answer from the reminder link (cita.html).
         function confirmedViaText(appt) {
-            return { whatsapp: ' por WhatsApp', email: ' por correo' }[appt.patient_confirmed_via] || '';
+            return { whatsapp: ' por WhatsApp', email: ' por correo', phone: ' por teléfono' }[appt.patient_confirmed_via] || '';
         }
 
         function appointmentReminderNote(appt) {
@@ -5040,7 +5256,7 @@
             groups.delete('Registrados en el encuentro');
             select.replaceChildren(new Option('Elige el servicio…', ''), ...(markedGroup ? [markedGroup] : []),
                 ...groups.values(), new Option('Otro servicio (no está en el catálogo)', '__otro'));
-            if (pickFromEncounter && marked.length === 1) {
+            if (pickFromEncounter && marked.length === 1 && !payTreatmentsAreTheirs(encounter)) {
                 previous = marked[0].code;
                 const amount = encounter?.procedures_detail?.catalog_services?.[previous]?.amount;
                 if (amount != null) document.getElementById('pay-amount').value = Number(amount).toFixed(2);
@@ -5063,13 +5279,15 @@
             const combined = marked.length > 1 || marked.some(service => Object.hasOwn(encounter?.procedures_detail?.catalog_services?.[service.code] || {}, 'pricing'));
             root.dataset.encounter = encounter?.id || '';
             document.getElementById('pay-single-service').classList.toggle('hidden', combined);
-            root.innerHTML = combined ? '<p class="enc-label mb-1">Servicios del encuentro</p>' + marked.map(service => {
+            const byHand = encounter?.procedures_detail?.treatments_override, theirs = payTreatmentsAreTheirs(encounter);
+            root.innerHTML = combined ? '<p class="enc-label mb-1">Servicios del encuentro</p>'
+                + (byHand && !theirs ? `<p class="text-xs text-amber-700">Total escrito a mano en el encuentro: ${escapeHtml(formatAmount(byHand.to))} (la suma era ${escapeHtml(formatAmount(byHand.from))}).</p>` : '') + marked.map(service => {
                 const saved = encounter.procedures_detail?.catalog_services?.[service.code];
                 const pricing = saved?.pricing;
                 const amount = previous.get(service.code)?.amount ?? saved?.amount ?? service.sale_price ?? '';
                 const qty = serviceEncounterQuantity(service, encounter);
                 return `<div class="rounded-lg border border-[#EDE1E7] p-3 space-y-2" data-pay-service-line="${escapeHtml(service.code)}">
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" data-pay-include ${previous.get(service.code)?.checked === false ? '' : 'checked'}>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" data-pay-include ${previous.has(service.code) ? (previous.get(service.code).checked ? 'checked' : '') : theirs ? '' : 'checked'}>
                     <span>${escapeHtml(service.name)}${service.short_name ? ` <small class="opacity-60" title="Así sale en el recibo y el libro">🧾 ${escapeHtml(service.short_name)}</small>` : ''}</span></label>
                     ${Object.hasOwn(saved || {}, 'pricing') ? `<div class="text-xs">${pricing
                         ? `${qty ?? 'Cantidad pendiente'} × ${escapeHtml(formatAmount(pricing.unit_price))} · ${escapeHtml(({ regular: 'Precio regular', promo: 'Promoción', manual: 'Precio manual' })[pricing.mode] || 'Precio del encuentro')} · Edita en el encuentro`
@@ -5080,7 +5298,7 @@
                         : `<div class="text-xs">${qty == null ? 'Falta registrar la cantidad en el encuentro' : `${qty} × ${escapeHtml(formatAmount(service.unit_price))} por ${escapeHtml(service.unit)}`}</div>`}
                     <div class="text-xs opacity-70" data-pay-line-total></div></div>`;
             }).join('') : '';
-            document.getElementById('pay-line-courtesies').innerHTML = combined ? marked.filter(service =>
+            document.getElementById('pay-line-courtesies').innerHTML = combined && !byHand ? marked.filter(service =>
                 unitServiceFigures({ ...service, unit_price: service.unit_price == null ? null
                     : encounter.procedures_detail?.catalog_services?.[service.code]?.pricing?.unit_price ?? service.unit_price },
                     serviceEncounterQuantity(service,encounter),false)?.courtesyAvailable).map(service =>
@@ -5093,7 +5311,8 @@
         function collectEncounterCheckoutLines() {
             const encounter = payEncounters[document.getElementById('pay-encounter').value];
             const rows = [...document.querySelectorAll('[data-pay-service-line]')].filter(row => row.querySelector('[data-pay-include]').checked);
-            return rows.map(row => {
+            const byHand = encounter?.procedures_detail?.treatments_override;
+            const lines = rows.map(row => {
                 const service = payServices.find(s => s.code === row.dataset.payServiceLine);
                 const saved = encounter?.procedures_detail?.catalog_services?.[service?.code];
                 const pricing = saved?.pricing;
@@ -5108,6 +5327,23 @@
                 const amount = included ? 0 : fromEncounter || unitMode ? units?.amount : promo ? Number(service.sale_price) : parseAmount(row.querySelector('[data-pay-line-amount]')?.value);
                 return { row, service, units, amount, pricing, discount: units ? units.discount ?? roundTo(units.volume + units.courtesy, 2)
                     : promo ? roundTo(amount - Number(service.promo_price), 2) : 0, included };
+            });
+            return byHand && lines.every(line => line.amount != null) ? spreadHandTotal(lines, Number(byHand.to)) : lines;
+        }
+
+        // The hand-written total, split over the services in proportion to their price.
+        function spreadHandTotal(lines, total) {
+            const net = line => Math.max(0, roundTo(line.amount - line.discount, 2)), open = lines.filter(line => !line.included);
+            const sum = open.reduce((n, line) => n + net(line), 0);
+            let given = 0, seen = 0;
+            return lines.map(line => {
+                if (line.included) return line;
+                seen += 1;
+                const amount = seen === open.length ? roundTo(total - given, 2) : roundTo(sum ? total * net(line) / sum : total / open.length, 2);
+                given = roundTo(given + amount, 2);
+                const quantity = line.units?.quantity || 1;
+                return { ...line, amount, discount: 0, units: { quantity, amount, volume: 0, courtesy: 0, courtesyPercent: 0, discount: 0 },
+                    pricing: { regular_unit_price: Number((amount / quantity).toFixed(8)) } };
             });
         }
 
@@ -5262,8 +5498,36 @@
             select.focus();
         }
 
+        // Products sold in the visit that Piel Spa charges. They already left the inventory
+        // when the encounter was saved, so Cobros only charges them.
+        function fillPayEncounterProducts(encounter) {
+            const box = document.getElementById('pay-product-lines');
+            box.querySelectorAll('[data-from-encounter]').forEach(line => line.remove());
+            (encounter?.procedures_detail?.products || []).filter(p => p.charged_by === 'piel_spa' && Number(p.amount) > 0).reverse().forEach(p => {
+                const stock = payProducts.find(x => x.id === p.product_id), unit = roundTo(Number(p.amount) / p.qty, 2);
+                const line = document.createElement('div');
+                line.className = 'border border-[#EDE1E7] rounded-lg p-3 space-y-2 text-sm';
+                line.dataset.fromEncounter = JSON.stringify({ product_id: p.product_id || null, quantity: p.qty, unit_price: unit,
+                    regular: Number(p.regular) || 0, name: [p.brand, p.name, p.size].filter(Boolean).join(' · ') });
+                line.innerHTML = `<div class="flex gap-3 justify-between"><span><b class="font-semibold">${escapeHtml(p.name)}</b> × ${escapeHtml(p.qty)}</span><span class="tabular-nums">${escapeHtml(formatAmount(p.amount))}</span></div>
+                    <p class="text-xs opacity-70">Vendido en el encuentro${p.product_id ? ` · ya salió del inventario de ${STOCK_SITES[p.location] || ''}` : ''}</p>
+                    <div class="flex justify-between gap-3"><label class="flex gap-2 items-center text-xs"><input data-product-tax type="checkbox" ${stock?.sales_taxable === false ? '' : 'checked'}> Lleva sales tax</label>
+                    <button type="button" data-product-remove class="text-xs text-red-700">No cobrarlo aquí</button></div>`;
+                line.oninput = renderPayTotals;
+                line.querySelector('[data-product-remove]').onclick = () => { line.remove(); renderPayTotals(); };
+                box.prepend(line);
+            });
+        }
+
         function collectPayProducts() {
             return [...document.getElementById('pay-product-lines').children].map(line => {
+                if (line.dataset.fromEncounter) {
+                    const { regular, ...sold } = JSON.parse(line.dataset.fromEncounter);
+                    const taxable = line.querySelector('[data-product-tax]').checked, subtotal = roundTo(sold.quantity * sold.unit_price, 2);
+                    const discount = regular > sold.unit_price ? roundTo(sold.quantity * (regular - sold.unit_price), 2) : 0;
+                    return { ...sold, from_encounter: !!sold.product_id, regular_unit_price: discount ? regular : null, discount, selected: 'encounter', taxable, subtotal,
+                        needs_stock: false, unavailable: false, tax: taxable ? roundTo(subtotal * Number(payRates.tax_products), 2) : 0 };
+                }
                 const id = line.querySelector('[data-product-select]').value;
                 const product = payProducts.find(p => p.id === id);
                 const available = product && product.stock_qty > 0 && (!product.expires_on || product.expires_on >= clinicDateIso(0));
@@ -5276,7 +5540,7 @@
                 const regular = Number(product?.sale_price ?? product?.suggested_price);
                 const discount = subtotal > 0 && regular > price ? roundTo(qty * (regular - price), 2) : 0;
                 return { regular_unit_price: discount ? regular : null, discount, selected: id, product_id: product?.id || null, quantity: qty, unit_price: price, name, taxable, subtotal,
-                    needs_stock: id !== '__otro', unavailable: id !== '__otro' && (!available || qty > product.stock_qty), tax: taxable ? roundTo(subtotal * Number(payRates.tax_products), 2) : 0 };
+                    needs_stock: id !== '__otro', from_encounter: false, unavailable: id !== '__otro' && (!available || qty > product.stock_qty), tax: taxable ? roundTo(subtotal * Number(payRates.tax_products), 2) : 0 };
             });
         }
         // Card surcharge: on by default for credit, off for debit (card networks do not allow it on debit); either can be changed.
@@ -5467,10 +5731,11 @@
             refreshPayPackageOptions();
 
             const [{ data: encounters, error }, { data: paid }, packages] = await Promise.all([
-                _supabase.from('clinical_history').select('id, visit_date, visit_time, procedures_summary, procedures_detail, procedures_realized_ids, amount')
+                _supabase.from('clinical_history').select('id, visit_date, visit_time, clinic, procedures_summary, procedures_detail, procedures_realized_ids, amount')
                     .eq('patient_id', patientId).order('visit_date', { ascending: false }).order('visit_time', { ascending: false }),
                 _supabase.from('payments').select('encounter_id, total, paid_on').eq('patient_id', patientId).is('voided_at', null),
                 fetchPatientPackages(patientId),
+                payProducts.length ? null : loadPayProducts(),
             ]);
             if (request !== payEncounterRequest) return;
             payEncountersLoading = false;
@@ -5500,6 +5765,10 @@
             onPayEncounterChange();
         }
 
+        // A Divine Bliss visit where Piel Spa only sold products.
+        function payTreatmentsAreTheirs(encounter) {
+            return encounter?.clinic === 'divine_bliss' && (encounter.procedures_detail?.products || []).some(p => p.charged_by === 'piel_spa');
+        }
         function onPayEncounterChange() {
             const id = document.getElementById('pay-encounter').value;
             const encounter = payEncounters[id];
@@ -5507,7 +5776,9 @@
             const marked = encounterMarkedServices(encounter);
             const prepaid = Object.values(encounter?.procedures_detail?.catalog_services || {}).some(line => line.package_id);
             const markedAmount = marked.length === 1 ? encounter?.procedures_detail?.catalog_services?.[marked[0].code]?.amount : null;
-            const initialAmount = markedAmount ?? (prepaid ? 0 : marked.length <= 1 ? encounter?.amount : null);
+            const soldThere = roundTo((encounter?.procedures_detail?.products || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0), 2);
+            const theirs = payTreatmentsAreTheirs(encounter);
+            const initialAmount = theirs ? null : markedAmount ?? (prepaid ? 0 : marked.length <= 1 && encounter?.amount != null ? roundTo(encounter.amount - soldThere, 2) || (soldThere ? null : 0) : null);
             amount.value = initialAmount == null ? '' : Number(initialAmount).toFixed(2);
             const paid = payPaidEncounters[id];
             const note = document.getElementById('pay-encounter-note');
@@ -5515,11 +5786,13 @@
             note.innerText = paid
                 ? `⚠️ Este encuentro ya tiene un pago de ${formatAmount(paid.total)} del ${formatVisitDate(paid.paid_on)}.`
                 : (encounter ? encounterSummaryText(encounter) : '');
-            if (marked.length > 1) note.innerText += ' · Puedes cobrar juntos los servicios marcados y los productos.';
+            if (theirs) note.innerText += ' · Los tratamientos los cobra Divine Bliss; aquí van solo los productos de Piel Spa.';
+            else if (marked.length > 1) note.innerText += ' · Puedes cobrar juntos los servicios marcados y los productos.';
             if (prepaid) {
                 note.innerText += ' · Las sesiones cubiertas por un paquete no se cobran otra vez.';
             }
-            const legacyService = encounter && !marked.length && !encounter.procedures_detail?.catalog_services && encounterSummaryText(encounter);
+            fillPayEncounterProducts(encounter);
+            const legacyService = !theirs && encounter && !marked.length && !encounter.procedures_detail?.catalog_services && encounterSummaryText(encounter);
             renderPayServiceOptions(legacyService ? '__otro' : '', true);
             if (legacyService) document.getElementById('pay-service-other').value = legacyService;
         }
@@ -5544,15 +5817,18 @@
             const guest = document.getElementById('pay-guest').checked;
             const packageMode = !guest && document.getElementById('pay-package-mode').checked;
             const pack = packageMode ? getPayPackage() : null;
-            const combined = !guest && !packageMode && !!document.querySelector('[data-pay-service-line]');
+            const hasServiceLines = !guest && !packageMode && !!document.querySelector('[data-pay-service-line]');
+            // No treatment ticked and something in products: a product-only charge.
+            const productsOnly = hasServiceLines && !document.querySelector('[data-pay-include]:checked') && !!document.getElementById('pay-product-lines').children.length;
+            const combined = hasServiceLines && !productsOnly;
             const serviceLines = combined ? collectEncounterCheckoutLines() : [];
-            const service = guest || combined || packageMode ? null : payServices.find(row => row.code === document.getElementById('pay-service').value);
+            const service = guest || combined || packageMode || productsOnly ? null : payServices.find(row => row.code === document.getElementById('pay-service').value);
             const unitMode = service?.unit_price != null;
             const units = unitMode ? unitServiceFigures(service, Number(document.getElementById('pay-service-qty').value), document.getElementById('pay-courtesy').checked) : null;
             const lines = collectPayProducts();
             const product = roundTo(lines.reduce((total, line) => total + (line.selected ? line.subtotal : 0), 0), 2);
             const rawAmount = parseAmount(document.getElementById('pay-amount').value);
-            const amount = guest ? 0 : packageMode ? pack?.amount : combined ? roundTo(serviceLines.reduce((sum, line) => sum + (line.amount || 0), 0), 2)
+            const amount = guest || productsOnly ? 0 : packageMode ? pack?.amount : combined ? roundTo(serviceLines.reduce((sum, line) => sum + (line.amount || 0), 0), 2)
                 : unitMode ? units?.amount : rawAmount === null && !service && product > 0 ? 0 : rawAmount;
             const method = document.getElementById('pay-method').value;
             const friend = !guest && !unitMode && !combined && !packageMode && document.getElementById('pay-friend').checked;
@@ -5569,7 +5845,7 @@
             const encounter = payEncounters[document.getElementById('pay-encounter').value];
             const serviceName = pack?.service.name || service?.name || document.getElementById('pay-service-other').value.trim()
                 || (encounter ? encounterSummaryText(encounter) : '');
-            const chargedServices = combined
+            const chargedServices = productsOnly ? [] : combined
                 ? serviceLines.map(line => ({ label: line.service?.name || 'Servicio', amount: line.amount, qty: line.units?.quantity }))
                 : amount != null && (amount > 0 || serviceName)
                     ? [{ label: serviceName || 'Servicio', amount, qty: pack?.quantity || units?.quantity }] : [];
@@ -5595,7 +5871,7 @@
             const fee = feeRate && total ? roundTo(feeVariable + feeRate.fixed, 2) : 0;
             const groupDiscount = roundTo(included.reduce((sum, row) => sum + row.discount, 0), 2);
             const owed = roundTo(groupSubtotal + groupTax, 2);
-            const figures = { amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee, channel, feeRate, feeVariable, owed, split: null };
+            const figures = { productsOnly, amount, product, current, entries, groupSubtotal, lines, service, unitMode, units, combined, serviceLines, packageMode, pack, method, isCard, friend, discount, taxRate: serviceRate * 100, serviceTax, productTax, tax, groupDiscount, surchargeRate, surcharge, tipMode, validTip, tip, total, fee, channel, feeRate, feeVariable, owed, split: null };
             if (!paySplitOn() || packageMode || guest) return figures;
             // Each card part pays its own surcharge and fee; the tip goes with the first method.
             const surchargeOn = document.getElementById('pay-surcharge-on').checked;
@@ -5670,7 +5946,7 @@
             breakdown.classList.toggle('hidden', !f.unitMode);
             breakdown.textContent = f.units ? `${f.units.quantity} × ${formatAmount(f.service.unit_price)} = ${formatAmount(f.amount)}`
                 + (f.units.volumePercent ? ` · Volumen ${f.units.volumePercent} %` : '') : 'Ingresa o registra la cantidad para calcular el servicio.';
-            document.getElementById('pay-amount-field').classList.toggle('hidden', f.unitMode || f.combined || f.packageMode);
+            document.getElementById('pay-amount-field').classList.toggle('hidden', f.unitMode || f.combined || f.packageMode || f.productsOnly);
             document.getElementById('pay-friend').disabled = !!f.unitMode || f.combined || f.packageMode || document.getElementById('pay-guest').checked || !payFriendLeft;
             const pack = f.pack;
             document.getElementById('pay-package-note').textContent = !pack ? '' :
@@ -5957,11 +6233,11 @@
                 alert('Completa cada producto con nombre, cantidad y precio válidos, o quita la fila vacía.');
                 return;
             }
-            const productLines = f.lines.map(({ product_id, quantity, unit_price, name, taxable, tax, regular_unit_price, discount }) =>
-                ({ product_id, quantity, unit_price, name, taxable, tax, ...(discount ? { regular_unit_price, discount } : {}) }));
+            const productLines = f.lines.map(({ product_id, quantity, unit_price, name, taxable, tax, regular_unit_price, discount, from_encounter }) =>
+                ({ product_id, quantity, unit_price, name, taxable, tax, ...(from_encounter ? { from_encounter } : {}), ...(discount ? { regular_unit_price, discount } : {}) }));
             const productDesc = productLines.map(line => `${line.name} ×${line.quantity}${line.taxable ? '' : ' (sin sales tax)'}`).join(' + ');
             const encounterForText = payEncounters[encounterId];
-            const serviceCode = f.packageMode ? f.pack.service.code : guest || f.combined ? '' : document.getElementById('pay-service').value;
+            const serviceCode = f.packageMode ? f.pack.service.code : guest || f.combined || f.productsOnly ? '' : document.getElementById('pay-service').value;
             const service = payServices.find(row => row.code === serviceCode);
             const otherService = serviceCode === '__otro' ? document.getElementById('pay-service-other').value.trim() : '';
             if (!guest && !f.combined && f.amount > 0 && !serviceCode) { alert('Elige el servicio. Si no está en la lista, elige "Otro servicio" y escribe qué fue.'); document.getElementById('pay-service').focus(); return; }
@@ -5975,7 +6251,7 @@
             const combinedCategories = [...new Set(servicesToSave.map(line => line.category))];
             const payCategory = f.combined ? (combinedCategories.length === 1 ? combinedCategories[0] : 'Varios servicios')
                 : guest || !(f.amount > 0) ? 'Solo producto' : service ? (service.category || 'Otro servicio') : 'Otro servicio';
-            const encounterText = encounterForText && !encounterForText.procedures_detail?.catalog_services
+            const encounterText = !f.productsOnly && encounterForText && !encounterForText.procedures_detail?.catalog_services
                 ? encounterSummaryText(encounterForText) : '';
             const row = {
                 category: payCategory,
@@ -6012,6 +6288,12 @@
             return row;
         }
 
+        // Supplies written in an encounter: they already left the inventory.
+        function payEncounterSupplies(id) {
+            const found = [payEncounters, ...payDrafts.map(draft => draft.encounters || {})].map(list => list[id]).find(Boolean);
+            return found?.procedures_detail?.supplies || {};
+        }
+
         async function savePayCheckout(rows, figures) {
             const btn = document.getElementById('pay-submit');
             const paidOn = document.getElementById('pay-date').value;
@@ -6023,12 +6305,13 @@
             const inventory = new Map();
             const add = (id, qty) => { if (id) inventory.set(id, (inventory.get(id) || 0) + qty); };
             for (const row of rows) {
-                for (const line of row.product_lines) add(line.product_id, line.quantity);
+                const written = payEncounterSupplies(row.encounter_id);
+                for (const line of row.product_lines) if (!line.from_encounter) add(line.product_id, line.quantity);
                 for (const line of row.service_lines || []) {
                     const service = payServices.find(entry => entry.code === line.service_id);
-                    if (service?.unit_price != null) add(service.inventory_product_id, line.quantity);
+                    if (service?.unit_price != null && !written[line.service_id]?.length) add(service.inventory_product_id, line.quantity);
                 }
-                if (row.service_quantity) add(payServices.find(entry => entry.code === row.service_catalog_code)?.inventory_product_id, row.service_quantity);
+                if (row.service_quantity && !written[row.service_catalog_code]?.length) add(payServices.find(entry => entry.code === row.service_catalog_code)?.inventory_product_id, row.service_quantity);
             }
             for (const [id, qty] of inventory) {
                 const product = payProducts.find(entry => entry.id === id);
@@ -6118,6 +6401,8 @@
             const { data, error } = await _supabase.from('payments')
                 .select('encounter_id, total, surcharge, tip_amount, charge_total, split_of').in('encounter_id', ids).is('voided_at', null);
             if (error) { console.warn('Encounter payments:', error.message); return null; }
+            const { data: free } = await _supabase.from('clinical_history').select('id, no_charge_reason').in('id', ids).gt('no_charge_reason', '');
+            (free || []).forEach(row => paid.set(row.id, { paid: 0, owed: 0, covered: 0, balance: 0, free: row.no_charge_reason }));
             (data || []).forEach(row => {
                 const info = paid.get(row.encounter_id) || { paid: 0, owed: 0, covered: 0 };
                 info.paid = roundTo(info.paid + Number(row.total || 0), 2);
@@ -6133,11 +6418,21 @@
             const paid = info?.paid || 0;
             if (paid > 0 && info.balance > 0) return { key: 'partial', label: `Abonado ${formatAmount(paid)} · Saldo ${formatAmount(info.balance)}`, cls: 'bg-amber-50 text-amber-800' };
             if (paid > 0) return { key: 'paid', label: 'Pagado · ' + formatAmount(paid), cls: 'bg-green-50 text-green-800' };
-            if (encounter?.clinic === 'divine_bliss') return { key: 'divine', label: 'Cobra Divine Bliss', cls: 'bg-violet-50 text-violet-800' };
+            if (info?.free) return { key: 'free', label: info.free, cls: 'bg-gray-100 text-gray-600' };
+            const split = encounterSplit(encounter || {});
+            if (encounter?.clinic === 'divine_bliss' && !split.piel_spa) return { key: 'divine', label: 'Cobra Divine Bliss', cls: 'hidden' };
             const lines = Object.values(encounter?.procedures_detail?.catalog_services || {});
             if (lines.length && lines.every(line => line.package_id)) return { key: 'package', label: 'Cubierto por paquete', cls: 'bg-sky-50 text-sky-800' };
-            if (Number(encounter?.amount) > 0 && encounter.visit_date >= PAY_TRACKING_SINCE) return { key: 'due', label: 'Por cobrar', cls: 'bg-amber-50 text-amber-800' };
+            if (Number(encounter?.amount) > 0 && encounter.visit_date >= PAY_TRACKING_SINCE) return { key: 'due', label: split.divine_bliss > 0 ? `Por cobrar ${formatAmount(split.piel_spa)}` : 'Por cobrar', cls: 'bg-amber-50 text-amber-800' };
             return null;
+        }
+
+        // Takes an encounter off the pending charges (or puts it back) without touching its amount.
+        async function setNoCharge(encounterId, reason) {
+            const { error } = await _supabase.from('clinical_history').update({ no_charge_reason: reason }).eq('id', encounterId);
+            if (error) { alert('No se pudo guardar: ' + error.message); return false; }
+            refreshCurrentAdminView();
+            return true;
         }
 
         function payStateHtml(encounter, paid, patientId) {
@@ -6148,7 +6443,8 @@
                 ${state.key === 'due' ? `<button type="button" onclick="startCheckoutForEncounter('${escapeHtml(patientId)}', '${escapeHtml(encounter.id)}')"
                     class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar</button>` : ''}
                 ${state.key === 'partial' ? `<button type="button" onclick="openPayBalance('${escapeHtml(encounter.id)}')"
-                    class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar saldo</button>` : ''}</div>`;
+                    class="text-[10px] font-bold bg-[#2A2330] text-white px-3 py-1 rounded-full hover:bg-[#1D1822]">Cobrar saldo</button>` : ''}
+                ${state.key === 'free' ? `<button type="button" onclick="setNoCharge('${escapeHtml(encounter.id)}', null)" class="text-[11px] underline opacity-70">Volver a cobrar</button>` : ''}</div>`;
         }
 
         // A later installment of a split cobro's balance: one method, its surcharge and fee, same encounter.
@@ -7883,15 +8179,11 @@
         // 3 days before contact_date; changing the date re-arms that email.
         let encFollowUp = null; // the saved reminder of the open encounter, if any
 
-        document.getElementById('enc-fu-check').addEventListener('change', (e) => {
-            document.getElementById('enc-fu-fields').classList.toggle('hidden', !e.target.checked);
-            if (e.target.checked && !document.getElementById('enc-fu-date').value) document.getElementById('enc-fu-date').focus();
-        });
-
         function setEncounterFollowUpForm(followUp) {
             encFollowUp = followUp || null;
             const check = document.getElementById('enc-fu-check');
             check.checked = !!followUp;
+            document.getElementById('enc-next').value = followUp ? 'remind' : '';
             document.getElementById('enc-fu-fields').classList.toggle('hidden', !followUp);
             document.getElementById('enc-fu-date').value = followUp?.contact_date || '';
             document.getElementById('enc-fu-date').min = localIsoDate();
@@ -7911,7 +8203,7 @@
         // Returns an error message, or null when the reminder fields are fine.
         function encounterFollowUpError() {
             if (!document.getElementById('enc-fu-check').checked) return null;
-            if (!document.getElementById('enc-fu-date').value) return 'Elige la fecha para contactar al paciente.';
+            if (!document.getElementById('enc-fu-date').value) return 'Elige para cuándo quieres el recordatorio de contactar al paciente.';
             if (!document.getElementById('enc-fu-reason').value.trim()) return 'Escribe el motivo del recordatorio.';
             return null;
         }
@@ -7982,8 +8274,12 @@
             const note = document.getElementById('enc-wb-note');
             const sent = encWellbeing?.status === 'sent' || encWellbeing?.status === 'sending';
             check.disabled = sent;
-            days.disabled = sent;
-            days.classList.toggle('hidden', !check.checked || sent);
+            days.disabled = sent || !whatsappNumber(currentPatientPhone);
+            if (!check.checked) days.value = '0';
+            else if (days.value === '0') days.value = '1';
+            const photo = document.getElementById('enc-wb-photo');
+            photo.disabled = sent;
+            document.getElementById('enc-wb-photo-chip').classList.toggle('hidden', !check.checked || sent);
             note.classList.remove('text-red-600', 'text-green-700');
             if (sent) {
                 note.innerText = encWellbeing.sent_at
@@ -7994,25 +8290,28 @@
                 note.innerText = '⚠️ Este paciente no tiene teléfono registrado; el WhatsApp no podrá salir.';
                 note.classList.add('text-red-600');
             } else if (check.checked) {
-                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}. La respuesta llega a Mensajes.`;
+                note.innerText = `Saldrá ${wellbeingWhenText(wellbeingSendOn())}${photo.checked ? ' y le pedirá una foto de frente' : ''}. La respuesta llega a Mensajes.`;
             } else if (encWellbeing && ['failed', 'skipped'].includes(encWellbeing.status)) {
-                note.innerText = `✗ No se envió (${encWellbeing.error || 'error'}). Enciéndelo de nuevo para reintentar.`;
+                note.innerText = `✗ No se envió (${encWellbeing.error || 'error'}). Elige los días para reintentar.`;
                 note.classList.add('text-red-600');
             } else {
                 note.innerText = encWellbeing?.status === 'scheduled'
-                    ? 'Apagado: al guardar el encuentro se cancela el mensaje que estaba programado.'
-                    : 'Apagado: no se le enviará mensaje de seguimiento.';
+                    ? 'Al guardar se cancela el mensaje que estaba programado.'
+                    : encWbAgain && !encWellbeing ? 'Ya tiene otra visita este día; para no escribirle dos veces, aquí queda apagado.' : 'No se le enviará.';
             }
         }
 
-        document.getElementById('enc-wb-check').addEventListener('change', renderEncounterWellbeing);
         document.getElementById('enc-clinic').addEventListener('change', renderEncounterClinic);
         document.getElementById('soap-date').addEventListener('change', async () => {
             if (document.getElementById('edit-note-id').value) return;
             document.getElementById('enc-clinic').value = await defaultEncounterClinic(document.getElementById('soap-date').value);
             renderEncounterClinic();
         });
-        document.getElementById('enc-wb-days').addEventListener('change', renderEncounterWellbeing);
+        document.getElementById('enc-wb-days').addEventListener('change', e => {
+            document.getElementById('enc-wb-check').checked = e.target.value !== '0';
+            renderEncounterWellbeing();
+        });
+        document.getElementById('enc-wb-photo').addEventListener('change', renderEncounterWellbeing);
         document.getElementById('soap-date').addEventListener('change', renderEncounterWellbeing);
 
         async function loadEncounterWellbeing(encounterId) {
@@ -8025,6 +8324,7 @@
             const active = !!encWellbeing && ['scheduled', 'sending', 'sent'].includes(encWellbeing.status);
             document.getElementById('enc-wb-check').checked = active;
             document.getElementById('enc-wb-days').value = String(encWellbeing?.days_after || 1);
+            document.getElementById('enc-wb-photo').checked = !!encWellbeing?.request_photo;
             renderEncounterWellbeing();
         }
 
@@ -8045,6 +8345,7 @@
                 encounter_id: String(encounterId),
                 days_after: Number(document.getElementById('enc-wb-days').value || 1),
                 send_on: wellbeingSendOn(),
+                request_photo: document.getElementById('enc-wb-photo').checked,
                 treatment: 'tratamiento', // the message never names the procedure
                 visit_date: noteData.visit_date,
                 status: 'scheduled',
@@ -8161,10 +8462,18 @@
             document.getElementById('enc-prev-card').dataset.id = '';
             encPickerCategory = '';
             showEncounterSummaryBox(false);
+            document.getElementById('enc-amount-box').classList.add('hidden');
+            await loadEncounterStock(note?.id || null, note?.procedures_detail || {});
 
             document.getElementById('soap-form').reset();
             document.getElementById('enc-charge-after').checked = !note;
-            document.getElementById('enc-send-recs').checked = false;
+            encSentRecs = [];
+            document.getElementById('enc-rec-cards').innerHTML = '';
+            document.getElementById('enc-rec-sent').innerHTML = '';
+            document.getElementById('enc-send-channels').classList.add('hidden');
+            // Only the ways this patient can be reached.
+            document.getElementById('enc-rec-whatsapp').checked = !!whatsappNumber(currentPatientPhone);
+            document.getElementById('enc-rec-email').checked = !!currentPatientEmail;
             updateSaveAndSendButton();
             encNotesStamp = formatStamp();
             const notesEl = document.getElementById('enc-notes');
@@ -8182,8 +8491,10 @@
                 document.getElementById('enc-summary').value = note.procedures_summary ?? encSummaryAuto;
                 document.getElementById('enc-summary-regen').classList.toggle('hidden', document.getElementById('enc-summary').value === encSummaryAuto);
 
-                document.getElementById('enc-amount').value = note.amount !== null && note.amount !== undefined ? Number(note.amount).toFixed(2) : '';
-                encTotalAuto = note.amount === null || note.amount === undefined || Number(note.amount) === encounterAmountsSum(getEncounterProcedures());
+                // The saved amount includes the products; the field holds only the treatments.
+                const treatments = note.amount === null || note.amount === undefined ? null : roundTo(Number(note.amount) - encounterProductsTotal(), 2);
+                document.getElementById('enc-amount').value = treatments === null ? '' : treatments.toFixed(2);
+                encTotalAuto = treatments === null || treatments === encounterAmountsSum(getEncounterProcedures());
                 refreshEncounterTotal();
                 const existingNotes = String(note.notes || '').replace(/\s+$/, '');
                 notesEl.value = existingNotes ? `${existingNotes}\n\n${encNotesStamp}` : encNotesStamp;
@@ -8220,7 +8531,9 @@
             document.getElementById('enc-clinic').value = note?.clinic || await defaultEncounterClinic(document.getElementById('soap-date').value);
             renderEncounterClinic();
             await loadEncounterFollowUp(note?.id || null);
+            if (!encFollowUp && note?.procedures_detail?.next_visit === 'none') document.getElementById('enc-next').value = 'none';
             await loadEncounterWellbeing(note?.id || null);
+            applyEncounterSendDefaults();
             if (!recommendationTemplates.length) await fetchRecommendationTemplates();
             populateEncounterRecommendationOptions();
             if (note) restoreEncounterRecommendationDrafts(note.pending_recommendations);
@@ -8265,7 +8578,12 @@
                 alert(followUpProblem);
                 return false;
             }
+            const productsProblem = encounterProductsProblem();
+            if (productsProblem) { alert(productsProblem); return false; }
             const detail = getEncounterProcedures();
+            const automatic = encounterAmountsSum(detail);
+            if (!encTotalAuto && (amount || 0) !== automatic) detail.treatments_override = { from: automatic, to: amount || 0 };
+            if (document.getElementById('enc-next').value === 'none') detail.next_visit = 'none';
             const incomplete = Object.values(detail.catalog_services || {}).find(row => Object.hasOwn(row, 'pricing')
                 && (row.qty == null || row.unit_price != null && !row.pricing));
             if (incomplete) {
@@ -8292,7 +8610,7 @@
                 procedures_detail: detail,
                 procedures_realized_ids: encounterProcedureIds(detail),
                 procedures_summary: document.getElementById('enc-summary').value.trim() || null,
-                amount,
+                amount: amount === null && !encProducts.length ? null : roundTo((amount || 0) + encounterProductsTotal(), 2),
                 notes: notes || null,
                 photos: [...encPhotos.saved, ...uploaded],
                 pending_recommendations: getEncounterRecommendationDrafts(),
@@ -8334,6 +8652,7 @@
                 resetEncounterPhotos(noteData.photos);
                 const packages = await fetchPatientPackages(noteData.patient_id);
                 encounterPackages = packages.data || [];
+                await loadEncounterStock(savedId);
                 renderEncounterCatalog(noteData.procedures_detail?.catalog_services || {});
                 await loadNotes();
                 return savedId;
@@ -8348,15 +8667,13 @@
         document.getElementById('soap-form').onsubmit = async (e) => {
             e.preventDefault();
             const patientId = currentPatientId;
-            // "Solo guardar" skips sending and charging, whatever is switched on.
+            // "Guardar sin enviar" skips sending and charging, whatever is switched on.
             const plain = e.submitter?.id === 'enc-save-plain';
+            // It also leaves out a follow-up WhatsApp that was not scheduled before.
+            if (plain && !encWellbeing) document.getElementById('enc-wb-check').checked = false;
             const charge = !plain && encounterChargeAfterSave();
             const send = !plain && encounterSendRecommendations();
             let encounterId = null;
-            const repeated = send ? alreadySentRecommendations() : [];
-            if (repeated.length && !confirm((repeated.length > 1 ? 'Estas recomendaciones ya se enviaron' : 'Esta recomendación ya se envió') + ' desde este encuentro:' + String.fromCharCode(10, 10)
-                + repeated.map(r => '• ' + r.title).join(String.fromCharCode(10)) + String.fromCharCode(10, 10)
-                + '¿Enviar' + (repeated.length > 1 ? 'las' : 'la') + ' de nuevo al paciente?')) return;
             if (send) {
                 encounterId = await saveEncounterAndSendRecommendation();
             } else {
@@ -8549,7 +8866,13 @@
         let apptState = null;
         let apptSlotsRequest = 0;
 
-        async function openAppointmentModal({ patientId = null, appointment = null } = {}) {
+        function shiftIsoDate(iso, days) {
+            const d = new Date(iso + 'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate() + days);
+            return d.toISOString().slice(0, 10);
+        }
+
+        async function openAppointmentModal({ patientId = null, appointment = null, clinic = null, around = null } = {}) {
             if (staffRole !== 'admin') return;
             await loadClinics();
             const a = appointment;
@@ -8557,7 +8880,8 @@
                 appointmentId: a?.id || null,
                 original: a || null,
                 patientId: null,
-                clinic: a?.location || 'piel_spa',
+                clinic: a?.location || clinic || 'piel_spa',
+                around, // looks for free hours near this day instead of from today
                 date: a?.appointment_date || null,
                 time: a ? String(a.appointment_time).slice(0, 5) : null,
                 forced: false,
@@ -8565,7 +8889,7 @@
             document.getElementById('appt-modal-title').innerText = a ? 'Modificar cita' : 'Nueva cita';
             document.getElementById('appt-modal-sub').innerText = a
                 ? `Ahora: ${formatDayTitle(a.appointment_date)} · ${formatTime12h(a.appointment_time)} · ${clinicById(a.location).name}`
-                : '';
+                : around ? `Horas libres cerca del ${formatDayEs(around)}` : '';
             document.getElementById('appt-submit').innerText = a ? 'Guardar cambio' : 'Agendar cita';
 
             const duration = document.getElementById('appt-duration');
@@ -8752,8 +9076,8 @@
             slotsBox.innerHTML = '';
             const { data, error } = await _supabase.rpc('clinic_free_slots', {
                 p_clinic: apptState.clinic,
-                p_from: clinicDateIso(0),
-                p_to: clinicDateIso(60),
+                p_from: apptState.around ? shiftIsoDate(apptState.around, -7) : clinicDateIso(0),
+                p_to: apptState.around ? shiftIsoDate(apptState.around, 21) : clinicDateIso(60),
                 p_duration: Number(document.getElementById('appt-duration').value) || 60,
                 p_exclude_appointment: apptState.appointmentId,
             });
@@ -8770,10 +9094,11 @@
             (data || []).forEach(s => { (slots[s.slot_date] = slots[s.slot_date] || []).push(String(s.slot_time).slice(0, 5)); });
             apptState.slots = slots;
             if (!apptState.forced) {
-                if (!slots[apptState.date]) { apptState.date = Object.keys(slots)[0] || null; apptState.time = null; }
+                if (!slots[apptState.date]) { const free = Object.keys(slots).sort(); apptState.date = free.find(d => d >= (apptState.around || '')) || free.at(-1) || null; apptState.time = null; }
                 else if (!slots[apptState.date].includes(apptState.time)) apptState.time = null;
             }
             renderApptDays();
+            document.querySelector('#appt-days [data-on]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
             renderApptSlots();
             updateApptChosen();
         }
@@ -8783,12 +9108,12 @@
             document.getElementById('appt-days').innerHTML = days.length
                 ? days.map(d => {
                     const on = d === apptState.date && !apptState.forced;
-                    return `<button type="button" onclick="selectApptDay('${d}')" class="flex-shrink-0 px-3 py-2 rounded-lg border text-center ${on ? 'bg-[#B76E88] border-[#B76E88] text-white' : 'border-[#EDE1E7] hover:border-[#B76E88]'}">
+                    return `<button type="button" ${on ? 'data-on' : ''} onclick="selectApptDay('${d}')" class="flex-shrink-0 px-3 py-2 rounded-lg border text-center ${on ? 'bg-[#B76E88] border-[#B76E88] text-white' : 'border-[#EDE1E7] hover:border-[#B76E88]'}">
                         <div class="text-[11px] font-bold whitespace-nowrap">${escapeHtml(formatDayShortEs(d))}</div>
                         <div class="text-[10px] opacity-70">${apptState.slots[d].length} libre${apptState.slots[d].length === 1 ? '' : 's'}</div>
                     </button>`;
                 }).join('')
-                : '<p class="text-xs opacity-60">No hay horas libres en los próximos 60 días. Revisa "Horarios" o usa "Otra fecha u hora".</p>';
+                : '<p class="text-xs opacity-60">No hay horas libres en esas fechas. Revisa "Horarios" o usa "Otra fecha u hora".</p>';
         }
 
         function renderApptSlots() {
@@ -8937,6 +9262,7 @@
             if (String(patientId) !== String(currentPatientId)) return;
             if (error) { el.innerHTML = `<span class="text-red-600">${escapeHtml(error.message)}</span>`; el.classList.remove('hidden'); return; }
             historyAppointments = Object.fromEntries((data || []).map(a => [a.id, a]));
+            if (!document.getElementById('soap-form-container').classList.contains('hidden')) refreshEncounterView();
             el.innerHTML = '<p class="h-label">Próxima cita</p>' + ((data || []).map((a, i) => `
                     <div class="${i ? 'h-split' : ''}">
                         <div class="h-when">${escapeHtml(formatDayTitle(a.appointment_date))}</div>
@@ -11824,6 +12150,9 @@
             catch (e) { alert('No se pudo generar el PDF: ' + e.message); }
         }
     </script>
+    <script src="admin-encounter-stock.js"></script>
+    <script src="admin-inventario.js"></script>
+    <script src="admin-menu.js"></script>
     <script src="admin-photos.js?v=20261212"></script>
     <script src="admin-history.js?v=20261212"></script>
     <script src="admin-contabilidad.js?v=20261229-capital-fund"></script>

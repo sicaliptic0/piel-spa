@@ -5,7 +5,7 @@
     'use strict';
     const CATEGORIAS = ['Protector solar', 'Limpiador', 'Sérum', 'Crema', 'Contorno de ojos', 'Tratamiento', 'Mascarilla', 'Kit', 'Otro'];
     const VENCE_PRONTO_DIAS = 60;
-    let rows = [], built = false, tab = 'productos', filtro = 'todos', q = '', verEliminados = false;
+    let rows = [], built = false, tab = 'inventario', filtro = 'todos', q = '', verEliminados = false;
     const SERVICE_STATUS = { available: 'Disponible', assessment: 'Tras valoración', soon: 'Próximamente', pending: 'Pendiente', category: 'Categoría' };
     const WEB_SERVICE_GROUPS = ['Consulta', 'Mantenimiento de mi piel', 'Manchas y melasma', 'Acné y brotes', 'Textura y poros',
         'Vello no deseado', 'Relajación y drenaje', 'Arrugas', 'Flacidez', 'Luminosidad e hidratación', 'Pérdida de volumen', 'Ojeras'];
@@ -78,7 +78,7 @@
         const root = $('products-view'); root.classList.add('prod');
         root.innerHTML = `<div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div class="flex flex-wrap gap-2"><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras de productos</button><button class="sub" data-t="insumos">Insumos y kits</button><button class="sub" data-t="servicios">Servicios</button></div>
+              <div class="flex flex-wrap gap-2"><button class="sub" data-t="inventario">Inventario</button><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras de productos</button><button class="sub" data-t="insumos">Insumos y kits</button><button class="sub" data-t="servicios">Servicios</button></div>
               <button class="soft" id="prod-quick-edit" type="button">Edición rápida</button><button class="pbtn" id="prod-add" onclick="Prod.add()">+ Producto</button>
             </div>
             <div id="prod-body"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div></div>`;
@@ -97,6 +97,8 @@
         const current = ++request;
         updateTabs();
         $('prod-body').innerHTML = '<p class="text-sm opacity-60 text-center py-8">Cargando…</p>';
+        $('prod-body').parentElement.classList.toggle('max-w-6xl', tab !== 'inventario');
+        if (tab === 'inventario') { await Inv.open($('prod-body'), () => current === request); return; }
         if (tab === 'compras' || tab === 'insumos') {
             const use = tab === 'insumos' ? 'professional' : 'retail';
             const { data, error } = await _supabase.from('inventory_purchase_lines').select('*')
@@ -136,7 +138,7 @@
         document.querySelectorAll('#products-view .sub').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
         $('prod-quick-edit').classList.toggle('hidden', tab !== 'productos');
         $('prod-add').textContent = tab === 'servicios' ? '+ Servicio' : '+ Producto';
-        $('prod-add').classList.toggle('hidden', tab === 'compras' || tab === 'insumos');
+        $('prod-add').classList.toggle('hidden', ['inventario', 'compras', 'insumos'].includes(tab));
     }
 
     function pricingUpdate(base, mode, value) {

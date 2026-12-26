@@ -228,6 +228,22 @@ function renderTimeline() {
 
 const PAY_CHIP = { paid: 'ok', partial: 'warn', due: 'warn', divine: 'violet', package: 'sky' };
 
+// Products sold, supplies used and amounts changed by hand.
+function historyStockHtml(n, block) {
+    const detail = n.procedures_detail || {};
+    const uses = Object.values(detail.supplies || {}).flat();
+    const hand = [
+        ...Object.values(detail.catalog_services || {}).filter(l => l.pricing?.list_unit_price != null && l.pricing.list_unit_price !== l.pricing.unit_price)
+            .map(l => `${l.name}: precio regular ${formatAmount(l.pricing.list_unit_price)}, se cobró ${formatAmount(l.pricing.unit_price)}`),
+        ...(detail.products || []).filter(l => l.mode === 'manual' && l.regular != null && Number(l.regular) !== Number(l.manual))
+            .map(l => `${l.name}: precio regular ${formatAmount(l.regular)}, se cobró ${formatAmount(l.manual)}`),
+        ...(detail.treatments_override ? [`Total de tratamientos: la suma era ${formatAmount(detail.treatments_override.from)}, quedó en ${formatAmount(detail.treatments_override.to)}`] : []),
+    ];
+    return (detail.products?.length ? block('Productos', detail.products.map(l => `<div class="h-line"><span>${escapeHtml(l.name)} · ${escapeHtml(l.qty)} <small>cobra ${escapeHtml(PAYEES[l.charged_by] || '—')}</small></span><span>${escapeHtml(formatAmount(l.amount))}</span></div>`).join('')) : '')
+        + (uses.length ? block('Insumos usados', uses.map(u => `<div class="h-line"><span>${escapeHtml(u.name)}${u.lot ? ` <small>lote ${escapeHtml(u.lot)}</small>` : ''}</span><span>${escapeHtml(u.qty)} ${escapeHtml(u.unit || '')} · ${STOCK_SITES[u.location] || ''}</span></div>`).join('')) : '')
+        + (hand.length ? `<div class="h-note"><b>✎ Monto modificado a mano</b> · ${hand.map(escapeHtml).join(' · ')}</div>` : '');
+}
+
 function encounterCardHtml({ note: n, state, title, photos, sent, followUp, check, owed }) {
     const id = escapeHtml(n.id), open = historyOpenIds.has(String(n.id));
     const date = n.visit_date ? new Date(`${n.visit_date}T12:00:00`) : null;
@@ -259,6 +275,7 @@ function encounterCardHtml({ note: n, state, title, photos, sent, followUp, chec
         </button>
         <div class="h-enc-body">
             ${services.length ? block('Procedimientos', services.map(line => `<div class="h-line"><span>${escapeHtml(line.name || '')}${line.qty ? ` · ${escapeHtml(line.qty)} ${escapeHtml(Number(line.qty) === 1 ? line.unit || 'unidad' : pluralUnit(line.unit || 'unidad'))}` : ''}${line.package_id ? ' · paquete' : ''}</span><span>${line.package_id ? '' : escapeHtml(formatAmount(line.amount) || '')}</span></div>`).join('')) : ''}
+            ${historyStockHtml(n, block)}
             ${weightText ? block('⚖️ Pérdida de peso · medidas', `<p>${escapeHtml(weightText)}</p>`) : ''}
             ${state?.key === 'paid' || state?.key === 'partial' ? block('Cobro', `<p>${escapeHtml(state.label)}</p>`) : ''}
             ${photos.length ? block(`Fotos (${photos.length})`, `<div class="h-photos">${photos.map(url => `<span class="relative inline-block ${photoHasDrawing(url) ? 'has-drawing' : ''}"><img src="${escapeHtml(url)}" class="photo-thumb" loading="lazy" onclick="openImageLightbox(this.getAttribute('src'))" alt="Foto del encuentro"></span>`).join('')}</div>`) : ''}
