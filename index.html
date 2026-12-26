@@ -99,9 +99,13 @@ ul,ol{list-style:none;margin:0;padding:0}
 .snap{scroll-snap-align:start;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:calc(var(--header) + clamp(20px,4vh,48px)) 0 clamp(28px,5vh,56px);position:relative}
 .snap > .wrap{width:100%}
 @media (max-width:900px){
-  .snap{display:block;min-height:auto;padding:calc(var(--header) + 28px) 0 64px}
-  html{scroll-snap-type:none}
-  .snap,.hero{scroll-snap-align:none}
+  .snap{display:block;min-height:100vh;min-height:100lvh;padding:calc(var(--header) + 28px) 0 64px}
+  /* Igual que en computadora: cada gesto lleva a la siguiente pantalla. Las secciones largas tienen
+     paradas propias (tarjeta, formulario y final) para que nada quede sin poder leerse. */
+  .person.snap-sub,.cform.snap-sub{scroll-snap-align:start;scroll-margin-top:calc(var(--header) + 12px)}
+  .person.reveal,.cform.reveal{transform:none}
+  .snap.tall::after{content:"";position:absolute;left:0;bottom:0;width:1px;height:1px;scroll-snap-align:end}
+  html.typing{scroll-snap-type:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
@@ -270,7 +274,7 @@ ul,ol{list-style:none;margin:0;padding:0}
   .rotator .brand-word{position:static;opacity:1;animation:none}
 }
 @media (max-width:900px){
-  .manifesto{display:flex;min-height:100svh;align-items:center}
+  .manifesto{display:flex;align-items:center}
   .facts{grid-template-columns:1fr 1fr;gap:26px 0}
   .facts li{font-size:14.5px}
   .facts li:nth-child(3){border-left:0}
@@ -359,69 +363,115 @@ dialog.menu-dialog::backdrop{background:rgba(35,29,39,.5);backdrop-filter:blur(6
 @media (max-width:900px){.advisory .wrap{grid-template-columns:1fr}}
 
 /* ============================================================
-   03 · RESULTS (before / after carousel)
+   03 · RESULTS (antes/después a pantalla completa)
    ============================================================ */
-#results{background:#fff}
-.results-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
-.car-nav{display:flex;gap:10px}
-.car-nav{gap:18px}
-.car-nav button{width:56px;height:40px;display:inline-flex;align-items:center;justify-content:center;transition:transform .4s var(--ease),opacity .3s;opacity:.85}
-.car-nav button svg{width:56px;height:20px;overflow:visible}
-.car-nav button:hover{opacity:1}
-.car-nav button.prev:hover{transform:translateX(-5px)}
-.car-nav button.next:hover{transform:translateX(5px)}
-.carousel{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:clamp(24px,4vh,44px);padding:4px var(--gutter) 10px;margin-left:calc(var(--gutter) * -1);margin-right:calc(var(--gutter) * -1)}
-.carousel::-webkit-scrollbar{display:none}
-.ba-card{flex:0 0 auto;width:min(calc(46svh * .8),80vw);scroll-snap-align:start;display:flex;flex-direction:column}
-.ba{position:relative;aspect-ratio:4/5;overflow:hidden;background:#fff;--pos:50%;touch-action:pan-y;user-select:none}
-.ba img{-webkit-user-drag:none;user-select:none}
-.ba img,.ba .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ba .after{clip-path:inset(0 0 0 var(--pos))}
-.ba .handle{position:absolute;top:8%;bottom:8%;left:var(--pos);width:1px;background:linear-gradient(transparent,rgba(122,62,92,.45) 15%,rgba(122,62,92,.45) 85%,transparent);transform:translateX(-.5px);pointer-events:none}
-.ba .handle::after{content:"‹ ›";position:absolute;top:var(--kn,66%);left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid rgba(122,62,92,.25);display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:3px;color:var(--plum);box-shadow:0 6px 20px -6px rgba(35,29,39,.25)}
-.ba{cursor:ew-resize}
-.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;pointer-events:none}
-.ba input:focus-visible{opacity:0}
-.ba:has(input:focus-visible){outline:2px solid var(--plum);outline-offset:3px}
-/* Un solo caso: destacado, foto grande y texto al lado */
-.carousel.single{justify-content:center;overflow:visible}
-.carousel.featured .ba-card{flex:0 0 100%;flex-direction:row;align-items:center;justify-content:center;gap:clamp(28px,5vw,72px);width:auto;scroll-snap-align:center}
-.carousel.featured .ba{width:min(58svh,86vw)}
-.carousel.featured .ba-caption{align-items:flex-start;text-align:left;max-width:340px;padding:0;gap:12px}
-.carousel.featured .ba-caption h3{font-size:clamp(28px,3vw,40px)}
-.carousel.featured .ba-caption .hint{font-size:14px;color:var(--muted)}
-@media (max-width:760px){.carousel.featured .ba-card{flex-direction:column;gap:18px}.carousel.featured .ba-caption{align-items:center;text-align:center}}
-/* Zonas de mejora: cada línea es una capa que se enciende con su número */
-.ba .zone{position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#F7BCD2,#D8B4F0 50%,#B4CDF5);-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;filter:drop-shadow(0 0 1.5px rgba(35,29,39,.6));opacity:0;transition:opacity .7s var(--ease)}
-.ba[data-on="all"] .zone,.ba .zone.on{opacity:1}
-.ba.dark .zone{background:#141114;filter:drop-shadow(0 0 1px rgba(255,255,255,.6))}
-.ba .hs{position:absolute;z-index:3;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;font-size:12.5px;color:var(--plum);background:rgba(255,255,255,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px -4px rgba(35,29,39,.35);transition:transform .35s var(--ease),background .35s,color .35s;cursor:pointer}
-.ba .hs:hover,.ba .hs.on{transform:scale(1.15);background:linear-gradient(120deg,#D97CA0,#B87CD1 50%,#7CA3D9);color:#fff}
-.ba .hs::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(255,255,255,.7);opacity:0;transform:scale(.8);transition:all .4s var(--ease)}
-.ba .hs.on::after{opacity:1;transform:none}
-.ba .ba-ctrl{position:absolute;top:10px;right:10px;z-index:4;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.62);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 6px 18px -8px rgba(35,29,39,.4);opacity:0;transform:translateY(-4px);transition:opacity .4s var(--ease),transform .4s var(--ease)}
-.ba:hover .ba-ctrl,.ba .ba-ctrl:focus-within{opacity:1;transform:none}
-@media (hover:none){.ba .ba-ctrl{opacity:.92;transform:none}}
-.ba .cb{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--plum);cursor:pointer;transition:background .3s,color .3s}
-.ba .cb svg{width:15px;height:15px}
-.ba .cb:hover{background:rgba(255,255,255,.85)}
-.ba .cb[aria-pressed="true"]{background:linear-gradient(120deg,#D97CA0,#B87CD1 50%,#7CA3D9);color:#fff}
-.ba .cb-play .i-pause,.ba .cb-play[aria-pressed="true"] .i-play{display:none}
-.ba .cb-play[aria-pressed="true"] .i-pause{display:block}
-.zl{list-style:none;margin:6px 0 4px;padding:0;border-top:1px solid var(--line);width:100%}
-.zl li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.4;color:var(--muted);cursor:pointer;transition:color .3s,padding .35s var(--ease);text-align:left}
-.zl li .n{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--plum);border:1px solid #e3d4dc;transition:all .35s}
-.zl li:hover,.zl li.on{color:var(--ink);padding-left:8px}
-.zl li.on .n{background:linear-gradient(120deg,#D97CA0,#B87CD1 50%,#7CA3D9);border-color:transparent;color:#fff}
-@media (prefers-reduced-motion:reduce){.ba .zone{transition:none}}
-.ba .tag{position:absolute;bottom:6px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);pointer-events:none}
-.ba .tag.l{left:4px}.ba .tag.r{right:4px}
-.ba .ph svg{width:100%;height:100%}
-.ba-caption{padding:16px 4px 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
-.ba-caption .k{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--plum)}
-.ba-caption h3{font-size:24px}
-.results-foot{margin-top:18px;font-size:13px;color:var(--muted)}
-.demo-flag{display:inline-block;margin-left:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;background:#FFF3CD;color:#7a5b00;padding:4px 10px;vertical-align:middle}
+.rx-stage{position:relative;height:100svh;min-height:600px;overflow:hidden;scroll-snap-align:start;background:#25171D;color:#fff;font-weight:400;line-height:1.5;--pos:50%}
+.rx-photo{position:absolute;inset:0;overflow:hidden;background:radial-gradient(90% 80% at 50% 40%,#8A6E7B,#5C4552 60%,#3A2832);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rx-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.rx-layer.rx-after{clip-path:inset(0 0 0 var(--pos))}
+.rx-cam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.3s cubic-bezier(.45,.05,.15,1)}
+.rx-cam img{position:absolute;left:-30%;top:-15%;width:160%;height:137%;max-width:none} /* margen extra de la foto ampliada */
+.rx-layer.rx-before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.still .rx-cam,.still .rx-hs{transition:none!important}
+.rx-cam svg{position:absolute;inset:0;width:100%;height:100%}
+.rx-zone{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:1 7;vector-effect:non-scaling-stroke;opacity:0;transition:opacity .8s var(--ease);filter:drop-shadow(0 0 1px rgba(35,20,28,.8))}
+.rx-zone.on{opacity:.95}
+
+.rx-scrim{position:absolute;inset:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.62),rgba(37,23,29,0) 24%),radial-gradient(75% 75% at 0 8%,rgba(37,23,29,.78),rgba(37,23,29,.5) 45%,rgba(37,23,29,0) 100%)}
+.rx-scrim.rx-bottom{background:linear-gradient(0deg,rgba(37,23,29,.94),rgba(37,23,29,.82) 13%,rgba(37,23,29,.4) 22%,rgba(37,23,29,0) 32%)}
+
+.rx-line{position:absolute;top:0;bottom:0;left:var(--pos);width:0;pointer-events:none}
+.rx-line::before{content:"";position:absolute;top:0;bottom:0;left:0;width:1px;background:linear-gradient(180deg,transparent 8%,rgba(255,255,255,.9) 22%,rgba(255,255,255,.9) 74%,transparent 83%)}
+.dragging .rx-line::before{background:rgba(255,255,255,.9)}
+.rx-knob{position:absolute;top:62%;left:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.94);color:var(--plum);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px -6px rgba(35,20,28,.55)}
+.rx-knob svg{width:26px}
+.rx-side{position:absolute;top:62%;transform:translateY(-50%);font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;padding:6px 12px;border-radius:99px;background:rgba(37,23,29,.58);transition:opacity .3s}
+.rx-side.rx-l{right:38px}.rx-side.rx-r{left:38px}
+.rx-range{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.rx-range:focus-visible ~ .rx-line .rx-knob{outline:3px solid #fff;outline-offset:4px}
+
+.rx-hs{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;display:flex;align-items:center;justify-content:center;transition:transform 1.3s cubic-bezier(.45,.05,.15,1),opacity .4s}
+.rx-hs span{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--plum);font-family:var(--serif);font-style:italic;font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px -3px rgba(35,20,28,.5);transition:transform .3s var(--ease)}
+.rx-hs:hover span{transform:scale(1.15)}
+.zoomed .rx-hs{opacity:0;pointer-events:none}
+
+.rx-copy{transition:opacity .45s var(--ease)}
+.rx-head{position:absolute;left:0;right:0;top:calc(var(--header) + clamp(18px,4vh,44px));pointer-events:none}
+.rx-head .eyebrow,.rx-head .eyebrow .num{color:#fff}
+.rx-head h2{font-size:clamp(36px,4.4vw,60px);margin-top:12px}
+.rx-head em{display:block}
+.zoomed .rx-head h2{opacity:0}
+.rx-head h2{transition:opacity .5s}
+.zoomed:not(.dragging) .rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.6),rgba(37,23,29,0) 17%)}
+.zoomed .rx-head .eyebrow{opacity:0}
+.rx-panel{position:absolute;left:0;right:0;bottom:0;padding-bottom:22px;pointer-events:none}
+.rx-panel .rx-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:clamp(20px,3vw,44px);align-items:center}
+.rx-txt{min-height:66px;display:flex;align-items:center}
+.rx-txt h3{font-size:clamp(25px,2.2vw,31px);text-wrap:balance}
+.rx-chips{display:flex;gap:8px;pointer-events:auto}
+.rx-chip{min-height:44px;padding:0 16px 0 8px;border-radius:99px;border:1px solid rgba(255,255,255,.4);display:inline-flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;transition:background .3s,color .3s,border-color .3s}
+.rx-chip b{font-family:var(--serif);font-style:italic;font-weight:500;font-size:17px;width:26px;text-align:center}
+.rx-chip:hover{border-color:#fff}
+.rx-chip[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+.rx-cta{pointer-events:auto;min-height:48px;padding:0 24px;border-radius:99px;background:#fff;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap}
+.rx-cta:hover{background:#F4E6EC}
+.rx-foot{font-size:12.5px;color:rgba(255,255,255,.8);margin-top:10px}
+.rx-back{position:absolute;right:max(var(--gutter),calc((100vw - 1240px)/2 + var(--gutter)));top:calc(var(--header) + 18px);min-height:44px;padding:0 18px;border-radius:99px;background:rgba(37,23,29,.62);font-size:14px;opacity:0;pointer-events:none;transition:opacity .4s}
+.zoomed .rx-back{opacity:1;pointer-events:auto}
+#results :focus-visible{outline-color:#fff}
+
+/* Al mover la línea, todo se retira y queda solo la piel */
+.dragging .rx-copy,.dragging .rx-hs,.dragging .rx-scrim{opacity:0}
+.dragging .rx-panel{pointer-events:none}
+
+@media (max-width:1180px) and (min-width:761px){.rx-chip{padding:0 8px}.rx-chip em{display:none}}
+.rx-chip em{font-style:normal}
+@media (max-width:760px){
+  /* La foto mide la pantalla con la barra del navegador oculta; --sl es lo que ocupa esa barra.
+     Textos y botones se quedan pegados al borde visible, haya barra o no. */
+  .rx-stage{--sv:max(600px,100svh);--sl:calc(100lvh - 100svh);height:calc(var(--sv) + var(--sl));min-height:0;overflow:clip}
+  .rx-photo{overflow:clip}
+  .rx-ptrack{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+  .rx-ptrack::before,.rx-strack::before{content:"";display:block;height:var(--sl)}
+  .rx-strack{position:absolute;left:0;right:0;bottom:calc(-1*var(--sl));height:calc(260px + 2*var(--sl));pointer-events:none}
+  /* Foto a pantalla completa; los controles flotan encima de su parte baja */
+  .rx-panel{position:sticky;bottom:0;padding:0 0 14px}
+  .rx-panel .rx-row{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .rx-txt{min-height:32px}
+  .rx-txt h3{font-size:24px;white-space:nowrap}
+  .rx-chips{display:flex;justify-content:space-between;gap:0;border-top:1px solid rgba(255,255,255,.22)}
+  .rx-chip{position:relative;flex-direction:column;justify-content:flex-start;gap:0;min-width:52px;min-height:58px;padding:8px 0 4px;border:0;border-radius:0;font-size:12.5px;color:rgba(255,255,255,.82)}
+  .rx-chip b{width:auto;font-size:20px;line-height:1.15}
+  .rx-chip::before{content:"";position:absolute;top:-1px;left:0;right:0;height:2px;background:#fff;transform:scaleX(0);transition:transform .5s var(--ease)}
+  .rx-chip[aria-pressed=true]{background:none;color:#fff}
+  .rx-chip[aria-pressed=true]::before{transform:none}
+  .rx-cta{position:absolute;right:var(--gutter);bottom:14px;min-height:44px;padding:0 17px;font-size:14px}
+  .rx-foot{margin:10px 186px 0 0;min-height:44px;display:flex;align-items:center;font-size:10.5px;line-height:1.3}
+  .rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.6),rgba(37,23,29,.32) 24%,rgba(37,23,29,0) 40%)}
+  .rx-scrim.rx-bottom{position:sticky;inset:auto;top:auto;bottom:calc(-1*var(--sl));height:calc(260px + var(--sl));background:linear-gradient(0deg,rgba(37,23,29,.93) var(--sl),rgba(37,23,29,.84) calc(80px + var(--sl)),rgba(37,23,29,.66) calc(150px + var(--sl)),rgba(37,23,29,.42) calc(190px + var(--sl)),rgba(37,23,29,0) calc(260px + var(--sl)))}
+  .dragging .rx-scrim.rx-bottom{opacity:1}
+  .rx-head h2{font-size:clamp(29px,8.4vw,34px);margin-top:6px;line-height:1.04}
+  .rx-head{top:calc(var(--header) - 4px)}
+  .rx-back{top:calc(var(--header) + 2px);right:auto;left:var(--gutter)}
+  .dragging .rx-panel.rx-copy{opacity:1;pointer-events:auto}
+  .rx-zone{stroke-dasharray:1 4.5}
+  .rx-knob{top:calc(.66*(var(--sv) - 168px));width:46px;height:46px;margin:-23px 0 0 -23px;transition:top .8s var(--ease)}
+  .rx-side{top:calc(.66*(var(--sv) - 168px));font-size:11px;padding:5px 9px;transition:top .8s var(--ease),opacity .3s}.rx-side.rx-l{right:32px}.rx-side.rx-r{left:32px}
+  .zoomed .rx-knob,.zoomed .rx-side{top:calc(.87*(var(--sv) - 168px))}
+  /* El borde inferior de la foto se funde con el fondo, para poder subir el ojo por encima de los textos */
+  #rx-lines::before{content:"";position:absolute;left:-30%;width:160%;top:104%;height:18.5%;background:linear-gradient(rgba(58,40,50,0),#3A2832 88%)}
+  .zoomed #rx-lines::before{opacity:0}
+  .rx-line{bottom:calc(168px + var(--sl))}
+}
+@media (min-width:761px) and (max-height:760px){.rx-head h2{font-size:clamp(34px,3.6vw,46px)}}
+/* Sobre esta sección el encabezado va transparente y el botón de agendar reemplaza al flotante */
+.over-results .brand-piel{color:#fff}
+.over-results .header:not(.scrolled) .nav a,.over-results .header:not(.scrolled) .lang-btn{color:#fff}
+.wa-float,.fab{visibility:visible}
+@media (max-width:900px){.over-results .fab{opacity:0;visibility:hidden;pointer-events:none}}
+@media (max-width:1320px){.over-results .wa-float{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#results *{transition:none!important}}
 
 /* ============================================================
    04 · TEAM — editorial portraits
@@ -466,11 +516,6 @@ dialog.menu-dialog::backdrop{background:rgba(35,29,39,.5);backdrop-filter:blur(6
   .menu-footer{margin-top:12px}
   .goal-list li{padding:11px 4px;font-size:clamp(24px,2.6vw,32px)}
   .advisory-actions{margin-top:22px}
-  .ba-card{width:min(calc(38svh * .8),80vw)}
-  .carousel{margin-top:16px}
-  .ba-caption{padding-top:10px;gap:4px}
-  .ba-caption h3{font-size:20px}
-  .results-foot{margin-top:8px}
   .portrait{aspect-ratio:16/8;padding:16px}
   .portrait .mono{font-size:88px}
   .p-body{padding:16px 20px 18px}
@@ -921,24 +966,27 @@ form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--b
   </div>
 </section>
 
-<!-- ============ 03 · RESULTS ============
-     Siluetas de ejemplo hasta tener 3+ casos reales con consentimiento (ver RESULTS en el script). -->
-<section class="snap" id="results">
-  <div class="wrap">
-    <div class="results-head">
-      <div>
-        <span class="eyebrow reveal"><span class="num">03</span><span data-en="Results" data-es="Resultados">Results</span></span><span class="demo-flag hidden" id="demo-flag">Demo</span>
-        <h2 class="h2 reveal" data-delay="1"><span data-en="Subtle, perceptible," data-es="Cambios sutiles, perceptibles">Subtle, perceptible,</span> <em data-en="natural" data-es="y naturales">natural</em></h2>
-      </div>
-      <div class="car-nav reveal">
-        <button type="button" class="prev" aria-label="Previous" onclick="scrollCarousel(-1)"><svg viewBox="0 0 56 20" fill="none" stroke="url(#irisStroke)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M55 10H2M10 2 2 10l8 8"/></svg></button>
-        <button type="button" class="next" aria-label="Next" onclick="scrollCarousel(1)"><svg viewBox="0 0 56 20" fill="none" stroke="url(#irisStroke)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 10h53M46 2l8 8-8 8"/></svg></button>
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="irisStroke" x1="0" y1="0" x2="56" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D97CA0"/><stop offset=".5" stop-color="#B87CD1"/><stop offset="1" stop-color="#7CA3D9"/></linearGradient></defs></svg>
-      </div>
-    </div>
-    <div class="carousel" id="carousel"></div>
-    <p class="results-foot" data-en="Real patients, shared with their written consent. Individual results vary." data-es="Pacientes reales, publicados con su consentimiento por escrito. Los resultados varían en cada persona.">Real patients, shared with their written consent. Individual results vary.</p>
+<!-- ============ 03 · RESULTS ============ (caso y zonas: ver CASE en el script) -->
+<section class="rx-stage still" id="results" aria-label="Resultados">
+  <div class="rx-photo" id="rx-photo">
+    <div class="rx-layer rx-before"><div class="rx-cam"><img id="rx-imgA" alt=""></div></div>
+    <div class="rx-layer rx-after"><div class="rx-cam"><img id="rx-imgD" alt=""></div></div>
+    <div class="rx-layer"><div class="rx-cam" id="rx-lines"></div></div>
+    <div class="rx-scrim rx-top"></div><div class="rx-strack"><div class="rx-scrim rx-bottom"></div></div>
+    <input class="rx-range" id="rx-range" type="range" min="0" max="100" value="50">
+    <div class="rx-line"><span class="rx-side rx-l" data-en="Before" data-es="Antes">Before</span><span class="rx-knob"><svg viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 3 7l5 5M18 2l5 5-5 5"/></svg></span><span class="rx-side rx-r" data-en="After" data-es="Después">After</span></div>
+    <div id="rx-spots"></div>
+    <div class="rx-head rx-copy"><div class="wrap"><div class="eyebrow"><span class="num">03</span><span data-en="Results" data-es="Resultados">Results</span></div><h2><b style="font-weight:inherit" data-en="Subtle, perceptible," data-es="Cambios sutiles, perceptibles">Subtle, perceptible,</b> <em data-en="natural" data-es="y naturales">natural</em></h2></div></div>
+    <button class="rx-back" id="rx-back" type="button" data-en="← See the full face" data-es="← Ver rostro completo">← See the full face</button>
   </div>
+  <div class="rx-ptrack"><div class="rx-panel rx-copy"><div class="wrap">
+    <div class="rx-row">
+      <div class="rx-txt" aria-live="polite"><h3 id="rx-phrase"></h3></div>
+      <div class="rx-chips" id="rx-chips"></div>
+      <a class="rx-cta js-book" href="agendar.html" data-en="I want results like this" data-es="Quiero resultados así">I want results like this</a>
+    </div>
+    <p class="rx-foot" data-en="Real patient, shared with written consent. Individual results vary." data-es="Paciente real, publicada con su consentimiento por escrito. Los resultados varían en cada persona.">Real patient, shared with written consent. Individual results vary.</p>
+  </div></div></div>
 </section>
 
 <!-- ============ 04 · TEAM ============ -->
@@ -1183,29 +1231,6 @@ const CONFIG = {
   LINKEDIN: { freddy: '', samuel: '' }
 };
 
-/* Casos de antes/después (solo con consentimiento escrito). Con 3+ casos reemplazan las siluetas.
-   { before:'images/results/caso1-antes.webp', after:'images/results/caso1-despues.webp',
-     en:'Brighter, more even tone', es:'Un tono más luminoso y uniforme' } */
-const RESULTS = [
-  { before: 'images/results/p2-antes.webp', after: 'images/results/p2-despues.webp', ratio: '1 / 1', knob: 30, lines: 'dark',
-    en: 'A smoother, more luminous upper face', es: 'Un rostro superior más terso y luminoso',
-    zones: [
-      { mask: 'images/results/p2-z1.webp', x: 19.5, y: 44.5, en: 'Softer forehead lines (frontal region)', es: 'Atenuación de las líneas de expresión en la frente (región frontal)' },
-      { mask: 'images/results/p2-z2.webp', x: 49.2, y: 59.5, en: 'Softer frown lines between the brows (glabella)', es: 'Atenuación de las líneas del entrecejo (región glabelar)' },
-      { mask: 'images/results/p2-z3.webp', x: 6.5,  y: 74,   en: "Softer crow's feet (lateral periocular area)", es: 'Atenuación de las líneas periorbitarias laterales (patas de gallo)' },
-      { mask: 'images/results/p2-z4.webp', x: 81.5, y: 47.5, en: 'Better skin quality: smoother texture, refined pores and more glow', es: 'Mejor calidad de la piel: textura más lisa, poros refinados y mayor luminosidad' }
-    ] },
-  { before: 'images/results/p1-antes.webp', after: 'images/results/p1-despues.webp', ratio: '1080 / 1068',
-    en: 'Facial harmony and balance', es: 'Armonía y equilibrio en el rostro',
-    // Zonas: capa de línea + posición del número (en % de la foto)
-    zones: [
-      { mask: 'images/results/p1-z1.webp', x: 31, y: 19, en: 'Softer nasolabial folds', es: 'Menor profundidad en los surcos nasogenianos' },
-      { mask: 'images/results/p1-z2.webp', x: 20.5, y: 71,   en: 'Softer marionette lines', es: 'Menor profundidad en las líneas de marioneta (labiomandibulares)' },
-      { mask: 'images/results/p1-z3.webp', x: 88,   y: 63,   en: 'Redefined jawline', es: 'Contorno mandibular redefinido' },
-      { mask: 'images/results/p1-z4.webp', x: 50.5, y: 90,   en: 'Reduced fat under the chin', es: 'Retracción del tejido adiposo submentoniano (papada)' }
-    ] }
-];
-
 /* Hero: escritorio (16:9) y móvil (vertical, cada clip re-encuadrado). */
 const HEROES = {
   pexels: { d: 'media/hero-pexels',  m: 'media/hero-pexels-m' },
@@ -1350,14 +1375,26 @@ let fabY = 0;
 function setFab(open) { fab.classList.toggle('open', open); document.getElementById('fab-btn').setAttribute('aria-expanded', String(open)); fabY = window.scrollY; }
 document.getElementById('fab-btn').addEventListener('click', () => setFab(!fab.classList.contains('open')));
 document.addEventListener('click', e => { if (fab.classList.contains('open') && !fab.contains(e.target)) setFab(false); });
-const heroEl = document.querySelector('.hero');
+const heroEl = document.querySelector('.hero'), resultsEl = document.getElementById('results');
 function onScroll() {
   const y = window.scrollY;
-  header.classList.toggle('scrolled', y > heroEl.offsetHeight - 120);
+  const rr = resultsEl.getBoundingClientRect(), over = rr.top < 40 && rr.bottom > 76;
+  document.body.classList.toggle('over-results', over);
+  header.classList.toggle('scrolled', y > heroEl.offsetHeight - 120 && !over);
   fab.classList.toggle('show', y > heroEl.offsetHeight * 0.7);
   if (fab.classList.contains('open') && Math.abs(y - fabY) > 60) setFab(false);
 }
 window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+/* Celular: parada al final de las secciones más altas que la pantalla (Nosotros ya para en cada tarjeta) */
+(() => {
+  const ro = new ResizeObserver(es => es.forEach(({ target: s }) => s.classList.toggle('tall', s.id !== 'about' && s.offsetHeight > Math.max(innerHeight, document.documentElement.clientHeight) + 110)));
+  document.querySelectorAll('.snap').forEach(s => ro.observe(s));
+  // Al escribir, el teclado cambia la pantalla: se suelta el ajuste para que el campo no se esconda
+  let t = 0; const field = e => e.target.matches('input:not([type=range]),textarea,select');
+  document.addEventListener('focusin', e => { if (field(e)) { clearTimeout(t); document.documentElement.classList.add('typing'); } });
+  document.addEventListener('focusout', e => { if (field(e)) t = setTimeout(() => document.documentElement.classList.remove('typing'), 400); });
+})();
 
 function toggleMenu(open) {
   const m = document.getElementById('mobile-menu');
@@ -1551,7 +1588,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.classList.add('has-cursor');
     dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
     const t = e.target;
-    dot.classList.toggle('on-dark', !!(t.closest && t.closest('.hero,.advisory,.footer,.mobile-menu') && !t.closest('.mobile-menu')));
+    dot.classList.toggle('on-dark', !!(t.closest && t.closest('.hero,.advisory,.rx-stage,.footer,.mobile-menu') && !t.closest('.mobile-menu')));
     dot.style.opacity = (t.closest && t.closest('input,textarea,select')) ? '0' : '';
   }, { passive: true });
   document.addEventListener('pointerleave', () => document.documentElement.classList.remove('has-cursor'));
@@ -1600,107 +1637,94 @@ document.querySelectorAll('.faq details').forEach(d => d.addEventListener('toggl
 }));
 
 /* ============================================================
-   5. RESULTS carousel with before/after slider
+   5. RESULTADOS — antes/después a pantalla completa
    ============================================================ */
-const DEMO_CASES = [
-  { en: 'A more even, luminous tone', es: 'Un tono más uniforme y luminoso' },
-  { en: 'Calmer, clearer skin', es: 'Una piel más limpia y en calma' },
-  { en: 'Smoother texture, refined pores', es: 'Textura más suave, poros afinados' },
-  { en: 'Rested, hydrated glow', es: 'Una luminosidad descansada e hidratada' }
-];
-function silhouette(face, shade, glow) {
-  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect width="400" height="500" fill="#fff"/>
-    ${glow ? '<radialGradient id="gl"><stop offset="0" stop-color="#F6D9E3" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="200" cy="200" r="190" fill="url(#gl)"/>' : ''}
-    <path d="M70 500c8-78 62-118 130-118s122 40 130 118z" fill="${shade}"/>
-    <rect x="168" y="300" width="64" height="90" rx="28" fill="${shade}"/>
-    <ellipse cx="200" cy="215" rx="92" ry="118" fill="${face}"/>
-  </svg>`;
+const renderResults = (() => {
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* view: centro (x,y) y ancho visible, en % de la foto. s: lugar del número. */
+const CASE = {
+  es:'Un rostro superior más terso y luminoso', en:'A smoother, more luminous upper face',
+  corto:{es:'Más terso y luminoso',en:'Smoother, more luminous'},
+  home:{ d:{x:50,b:100,w:100}, m:{x:72,y:84,w:58,f:.68} },
+  zones:[
+    { s:[94,82],  d:{x:93.5,y:85,w:50}, m:{x:93.5,y:85,w:36}, es:['Patas de gallo','Patas de gallo menos marcadas'], en:["Crow's feet","Softer crow's feet"] },
+    { s:[49.2,69], sm:[51,69],d:{x:49.5,y:69,w:50}, m:{x:49.5,y:69,w:36}, es:['Entrecejo','Líneas del entrecejo más suaves'], en:['Frown lines','Softer lines between the brows'] },
+    { s:[65,52], sm:[60,46],  d:{x:51,y:49,w:74}, m:{x:54,y:47,w:62}, es:['Frente','Líneas de la frente más suaves'], en:['Forehead','Softer forehead lines'] },
+    { s:[80,53], sm:[80,52],  d:{x:74,y:56,w:50}, m:{x:74,y:56,w:36}, es:['Calidad de piel','Piel con más luz'], en:['Skin quality','More luminous skin'] }
+  ]
+};
+const stage=$('#results'), photo=$('#rx-photo'), range=$('#rx-range'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let lang='en', active=null, full=innerWidth>760, pos=50, raf=0, fadeT=0, lineT=0;
+
+const PATHS=['M986 911C1004 902 1026 886 1046 875M976 941C1000 933 1022 922 1048 911M962 951C988 947 1014 943 1042 942M111 913C98 903 82 896 62 890M121 939C104 930 90 923 68 921M127 946C104 949 80 950 54 951','M489 706C481 738 483 782 468 822M592 712C587 745 592 785 604 818','M244 476C360 466 560 470 716 481','M798 525A74 76 0 1 1 797 525'];
+$('#rx-lines').innerHTML=`<svg viewBox="0 0 1080 1080" aria-hidden="true">${PATHS.map(d=>`<path class="rx-zone" d="${d}"/>`).join('')}</svg>`;
+$('#rx-spots').innerHTML=CASE.zones.map((_,i)=>`<button type="button" class="rx-hs" data-z="${i}"><span>${i+1}</span></button>`).join('');
+$('#rx-chips').innerHTML=CASE.zones.map((_,i)=>`<button type="button" class="rx-chip" data-z="${i}" aria-pressed="false"><b>${i+1}</b><em></em></button>`).join('');
+
+let near=false;
+function images(){ if(!near) return; const q=full?'':'-m';
+  /* AVIF conserva los poros y las líneas finas; el WebP es respaldo para navegadores antiguos */
+  for(const [id,n] of [['#rx-imgA','antes'],['#rx-imgD','despues']]){ const im=$(id); im.onerror=()=>{ im.onerror=null; im.src=`images/results/p2-amplia-${n}${q}.webp`; }; im.src=`images/results/p2-hd-${n}${q}.avif`; } }
+function setPos(p){ pos=Math.min(100,Math.max(0,p)); stage.style.setProperty('--pos',pos+'%'); range.value=pos;
+  const w=photo.clientWidth, x=pos/100*w; $('.rx-side.rx-l').style.opacity=x<140?0:1; $('.rx-side.rx-r').style.opacity=w-x<140?0:1; }
+function frame(){
+  const W=photo.clientWidth, H=photo.clientHeight, m=innerWidth<=760, V=m?H-($('.rx-ptrack').offsetHeight-$('.rx-panel').offsetHeight):H, k=m?'m':'d';
+  const v=active===null?CASE.home[k]:CASE.zones[active][k];
+  /* La foto cubre de -30 a 130 % a lo ancho y de -15 a 122 % a lo alto; f = altura de la pantalla donde cae el punto */
+  const size=Math.max(W/(v.w/100),W/1.6,H/1.37), lim=(t,l,a,b)=>Math.min(-a*size,Math.max(l-b*size,t));
+  const tx=lim(W/2-v.x/100*size,W,-.3,1.3), ty=lim(v.b?H-v.b/100*size:(v.f?Math.min(V*v.f,V-$('.rx-panel').offsetHeight-112):V*(m?.42:.44))-v.y/100*size,H-(v.f?110:0),-.15,1.22);
+  $$('.rx-cam').forEach(c=>{ c.style.width=c.style.height=W+'px'; c.style.transform=`translate(${tx}px,${ty}px) scale(${size/W})`; });
+  $$('.rx-hs').forEach((h,i)=>{ const z=CASE.zones[i], s=m&&z.sm||z.s, kn=m?(V-168)*.66:V*.62; let y=ty+s[1]/100*size; if(Math.abs(tx+s[0]/100*size-W/2)<50&&Math.abs(y-kn)<54) y=kn-54; /* que no tape el botón de arrastre */ h.style.visibility=y<(m?$('.rx-head').offsetTop+$('.rx-head').offsetHeight+24:94)?'hidden':''; h.style.transform=`translate(${tx+s[0]/100*size}px,${y}px)`; });
 }
-function renderResults() {
-  (window.__zt || []).forEach(t => { clearInterval(t); clearTimeout(t); }); window.__zt = [];
-  // Casos reales primero; las siluetas de ejemplo solo si todavía no hay ninguno
-  const usingDemo = RESULTS.length === 0;
-  const cases = usingDemo ? DEMO_CASES : RESULTS;
-  document.querySelector('#results .car-nav').classList.toggle('hidden', cases.length < 2);
-  document.getElementById('carousel').classList.toggle('single', cases.length === 1);
-  document.getElementById('carousel').classList.toggle('featured', cases.some(c => c.zones));
-  document.getElementById('demo-flag').classList.toggle('hidden', !usingDemo);
-  const t = currentLang === 'en'
-    ? { b: 'Before', a: 'After', k: 'What we achieved together', cta: 'I want results like this', drag: 'Drag to compare' }
-    : { b: 'Antes', a: 'Después', k: 'Lo que logramos juntos', cta: 'Quiero resultados así', drag: 'Desliza para comparar' };
-  const car = document.getElementById('carousel');
-  car.innerHTML = cases.map(c => {
-    const before = c.before ? `<img src="${c.before}" alt="${t.b}" loading="lazy">` : `<div class="ph">${silhouette('#E4DCE0', '#D9CFD5')}</div>`;
-    const after  = c.after  ? `<img class="after" src="${c.after}" alt="${t.a}" loading="lazy">` : `<div class="ph after">${silhouette('#F3EDF0', '#EADFE6', true)}</div>`;
-    return `<article class="ba-card">
-      <div class="ba${c.lines === 'dark' ? ' dark' : ''}"${c.ratio ? ` style="aspect-ratio:${c.ratio}${c.knob ? `;--kn:${c.knob}%` : ''}"` : ''}${c.zones ? ' data-on="all"' : ''}>${before}${after}${(c.zones || []).map((z, i) => `<span class="zone" data-z="${i}" style="--m:url('${z.mask}')" aria-hidden="true"></span>`).join('')}${c.zones ? `<div class="ba-ctrl"><button type="button" class="cb cb-play" aria-pressed="false" aria-label="${currentLang === 'en' ? 'Play the areas one by one' : 'Recorrer las zonas'}" title="${currentLang === 'en' ? 'Play' : 'Recorrer'}"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5.5" width="3.4" height="13" rx="1"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1"/></svg></button><button type="button" class="cb cb-refs" aria-pressed="false" aria-label="${currentLang === 'en' ? 'Show or hide references' : 'Mostrar u ocultar referencias'}" title="${currentLang === 'en' ? 'References' : 'Referencias'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.2 2.6"><path d="M4 16c3-6 6-9 8-9s5 3 8 9"/></svg></button></div>` : ''}${(c.zones || []).map((z, i) => `<button type="button" class="hs" data-z="${i}" style="left:${z.x}%;top:${z.y}%" aria-label="${z[currentLang] || z.en}">${i + 1}</button>`).join('')}
-        <span class="tag l">${t.b}</span><span class="tag r">${t.a}</span>
-        <span class="handle"></span>
-        <input type="range" min="0" max="100" value="50" aria-label="${t.drag}">
-      </div>
-      <div class="ba-caption">
-        <span class="k">${t.k}</span>
-        <h3>${c[currentLang] || c.en}</h3>
-        ${c.zones ? `<ol class="zl">${c.zones.map((z, i) => `<li data-z="${i}" tabindex="0"><span class="n">${i + 1}</span><span>${z[currentLang] || z.en}</span></li>`).join('')}</ol><p class="hint">${currentLang === 'en' ? 'Drag across the photo to compare. Tap a number, or use ▷ and the reference button on the photo.' : 'Desliza sobre la foto para comparar. Toca un número, o usa ▷ y el botón de referencias sobre la foto.'}</p>` : ''}
-        <a href="agendar.html" class="text-link js-book">${t.cta} <span aria-hidden="true">→</span></a>
-      </div></article>`;
-  }).join('');
-  car.querySelectorAll('.ba').forEach(ba => {
-    const r = ba.querySelector('input');
-    r.addEventListener('input', () => ba.style.setProperty('--pos', r.value + '%'));
-    // Arrastre con el dedo o el mouse en cualquier parte de la foto (el desplazamiento vertical de la página sigue funcionando)
-    let dragging = false;
-    const setPos = x => { const b = ba.getBoundingClientRect(); const p = Math.min(100, Math.max(0, (x - b.left) / b.width * 100)); ba.style.setProperty('--pos', p + '%'); r.value = p; };
-    ba.addEventListener('dragstart', e => e.preventDefault()); // evita que el mouse "arrastre la imagen" en vez de la línea
-    ba.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.target.closest('.hs, .ba-ctrl')) return; if (e.pointerType === 'mouse') e.preventDefault(); dragging = true; try { ba.setPointerCapture(e.pointerId); } catch (_) {} setPos(e.clientX); });
-    ba.addEventListener('pointermove', e => { if (dragging) setPos(e.clientX); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => ba.addEventListener(ev, () => { dragging = false; }));
-    // Celular: si el dedo se mueve en horizontal, mueve la línea (y no el carrusel ni la página); en vertical, la página se desplaza normal
-    let tx = 0, ty = 0, mode = null, skip = false;
-    ba.addEventListener('touchstart', e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; mode = null; skip = !!e.target.closest('.hs, .ba-ctrl'); }, { passive: true });
-    ba.addEventListener('touchmove', e => {
-      if (skip) return;
-      const t = e.touches[0], dx = t.clientX - tx, dy = t.clientY - ty;
-      if (!mode && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) mode = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
-      if (mode === 'h') { e.preventDefault(); setPos(t.clientX); }
-    }, { passive: false });
-    ba.addEventListener('touchend', e => { if (!skip && !mode && e.changedTouches[0]) setPos(e.changedTouches[0].clientX); mode = null; });
-  });
-  car.querySelectorAll('.ba-card').forEach(card => {
-    const ba = card.querySelector('.ba'), zones = card.querySelectorAll('.zone');
-    if (!zones.length) return;
-    const show = i => {
-      ba.dataset.on = i === 'all' ? 'all' : 'one';
-      card.querySelectorAll('[data-z]').forEach(el => el.classList.toggle('on', i !== 'all' && Number(el.dataset.z) === i));
-    };
-    let k = -1, timer = null, idle = null;
-    const bPlay = card.querySelector('.cb-play'), bRefs = card.querySelector('.cb-refs');
-    const setBtns = (playing, all) => { bPlay.setAttribute('aria-pressed', String(playing)); bRefs.setAttribute('aria-pressed', String(all)); };
-    const step = () => { k = (k + 1) % (zones.length + 1); show(k === zones.length ? 'all' : k); };
-    const stop = () => { clearInterval(timer); clearTimeout(idle); timer = null; };
-    const play = () => { stop(); k = -1; step(); timer = setInterval(step, 2400); window.__zt.push(timer); setBtns(true, false); };
-    // Al interactuar se detiene el recorrido; al soltar, la foto queda limpia, sin referencias
-    const pick = i => { stop(); show(i); setBtns(false, false); };
-    const clear = () => { stop(); show('none'); setBtns(false, false); };
-    const all = () => { stop(); show('all'); setBtns(false, true); };
-    bPlay.addEventListener('click', e => { e.stopPropagation(); timer ? clear() : play(); });
-    bRefs.addEventListener('click', e => { e.stopPropagation(); bRefs.getAttribute('aria-pressed') === 'true' ? clear() : all(); });
-    card.querySelectorAll('.hs, .zl li').forEach(el => {
-      el.addEventListener('click', e => { e.stopPropagation(); el.classList.contains('on') ? clear() : pick(Number(el.dataset.z)); });
-      el.addEventListener('mouseenter', () => pick(Number(el.dataset.z)));
-      el.addEventListener('mouseleave', clear);
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(Number(el.dataset.z)); } });
-    });
-    show('none');   // la foto empieza limpia; el visitante decide si ver las referencias
-  });
-  bindTracking(car);
+function stop(){ cancelAnimationFrame(raf); raf=0; }
+/* Recorrido corto de la línea para enseñar el cambio; se detiene en cuanto el visitante toca */
+function sweep(delay,amp){ stop(); if(calm) return; const t0=performance.now()+delay, D=3200;
+  const f=t=>{ const u=(t-t0)/D; if(u>=1){ setPos(50); raf=0; return; } if(u>0) setPos(50+amp*Math.sin(u*2*Math.PI)); raf=requestAnimationFrame(f); }; raf=requestAnimationFrame(f); }
+function pick(i){
+  stage.classList.remove('still'); active=i; clearTimeout(lineT);
+  if(i!==null && !full){ full=true; images(); }
+  stage.classList.toggle('zoomed',i!==null);
+  $$('.rx-chip').forEach((c,n)=>c.setAttribute('aria-pressed',String(n===i)));
+  $$('.rx-zone').forEach(z=>z.classList.remove('on'));
+  words(); setPos(50); frame();
+  if(i!==null){ lineT=setTimeout(()=>{ const z=$$('.rx-zone')[i]; z.classList.add('on'); lineT=setTimeout(()=>z.classList.remove('on'),2200); },900); sweep(3600,i===0?48:36); } else stop();
 }
-function scrollCarousel(dir) {
-  const car = document.getElementById('carousel');
-  const card = car.querySelector('.ba-card');
-  car.scrollBy({ left: dir * (card ? card.offsetWidth + 28 : 320), behavior: 'smooth' });
+function words(){
+  lang=currentLang;
+  const m=innerWidth<=760, z=active===null?null:CASE.zones[active][lang];
+  $('#rx-phrase').textContent=z?(m&&z[2]||z[1]):m?CASE.corto[lang]:CASE[lang];
+  $$('.rx-chip').forEach((c,i)=>{ c.querySelector('em').textContent=CASE.zones[i][lang][0]; c.setAttribute('aria-label',CASE.zones[i][lang][0]); });
+  $$('.rx-hs').forEach((c,i)=>c.setAttribute('aria-label',CASE.zones[i][lang][0]));
+  stage.setAttribute('aria-label',lang==='es'?'Resultados':'Results');
+  range.setAttribute('aria-label',lang==='es'?'Comparar antes y después':'Compare before and after');
+  $('#rx-imgA').alt=lang==='es'?'Antes':'Before'; $('#rx-imgD').alt=lang==='es'?'Después':'After';
 }
+$$('.rx-hs,.rx-chip').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.z; pick(active===i?null:i); }));
+$('#rx-back').addEventListener('click',()=>pick(null));
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&active!==null) pick(null); });
+
+/* Arrastre: touch-action:pan-y deja que el dedo vertical baje la página y el horizontal mueva la línea */
+let down=false, moved=false, x0=0;
+const at=e=>setPos((e.clientX-photo.getBoundingClientRect().left)/photo.clientWidth*100);
+const quiet=on=>{ clearTimeout(fadeT); if(on){ stage.classList.add('dragging'); } else fadeT=setTimeout(()=>{ stage.classList.remove('dragging'); },700); };
+photo.addEventListener('pointerdown',e=>{ if(e.target.closest('button')||e.button) return; stop(); down=true; moved=false; x0=e.clientX; if(e.pointerType==='mouse'){ e.preventDefault(); photo.setPointerCapture(e.pointerId); } });
+photo.addEventListener('pointermove',e=>{ if(!down) return; if(!moved&&Math.abs(e.clientX-x0)<4) return; moved=true; quiet(true); at(e); });
+photo.addEventListener('pointerup',e=>{ if(!down) return; if(!moved) at(e); down=false; quiet(false); });
+photo.addEventListener('pointercancel',()=>{ down=false; quiet(false); });
+range.addEventListener('input',()=>{ stop(); setPos(+range.value); });
+
+/* Si un navegador informa mal su altura máxima, la foto crece hasta cubrir la pantalla */
+let wide=innerWidth;
+addEventListener('resize',()=>{ if(innerWidth!==wide){ wide=innerWidth; stage.style.removeProperty('--sl'); }
+  if(innerWidth<=760&&innerHeight>stage.offsetHeight+1) stage.style.setProperty('--sl',`calc(${innerHeight}px - 100svh)`); });
+new ResizeObserver(()=>{ stage.classList.add('still'); words(); frame(); setPos(pos); }).observe(photo);
+let greeted=false;
+new IntersectionObserver(([e])=>{ if(e.intersectionRatio>.6&&!greeted){ greeted=true; sweep(900,14); } },{threshold:[0,.6,.7]}).observe(stage);
+// Las fotos se descargan al acercarse a la sección, no al abrir la página
+new IntersectionObserver(([e],o)=>{ if(e.isIntersecting){ near=true; images(); o.disconnect(); } },{rootMargin:'120% 0px'}).observe(stage);
+frame(); setPos(50);
+return words;
+})();
 
 applyLanguage();
 bindTracking(document);
