@@ -99,9 +99,13 @@ ul,ol{list-style:none;margin:0;padding:0}
 .snap{scroll-snap-align:start;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:calc(var(--header) + clamp(20px,4vh,48px)) 0 clamp(28px,5vh,56px);position:relative}
 .snap > .wrap{width:100%}
 @media (max-width:900px){
-  .snap{display:block;min-height:auto;padding:calc(var(--header) + 28px) 0 64px}
-  /* proximity: acomoda la sección cuando ya está cerca, sin atrapar en las que son más largas que la pantalla */
-  html{scroll-snap-type:y proximity}
+  .snap{display:block;min-height:100vh;min-height:100lvh;padding:calc(var(--header) + 28px) 0 64px}
+  /* Igual que en computadora: cada gesto lleva a la siguiente pantalla. Las secciones largas tienen
+     paradas propias (tarjeta, formulario y final) para que nada quede sin poder leerse. */
+  .person.snap-sub,.cform.snap-sub{scroll-snap-align:start;scroll-margin-top:calc(var(--header) + 12px)}
+  .person.reveal,.cform.reveal{transform:none}
+  .snap.tall::after{content:"";position:absolute;left:0;bottom:0;width:1px;height:1px;scroll-snap-align:end}
+  html.typing{scroll-snap-type:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
@@ -270,7 +274,7 @@ ul,ol{list-style:none;margin:0;padding:0}
   .rotator .brand-word{position:static;opacity:1;animation:none}
 }
 @media (max-width:900px){
-  .manifesto{display:flex;min-height:100svh;align-items:center}
+  .manifesto{display:flex;align-items:center}
   .facts{grid-template-columns:1fr 1fr;gap:26px 0}
   .facts li{font-size:14.5px}
   .facts li:nth-child(3){border-left:0}
@@ -424,9 +428,15 @@ dialog.menu-dialog::backdrop{background:rgba(35,29,39,.5);backdrop-filter:blur(6
 @media (max-width:1180px) and (min-width:761px){.rx-chip{padding:0 8px}.rx-chip em{display:none}}
 .rx-chip em{font-style:normal}
 @media (max-width:760px){
-  .rx-stage{min-height:600px}
+  /* La foto mide la pantalla con la barra del navegador oculta; --sl es lo que ocupa esa barra.
+     Textos y botones se quedan pegados al borde visible, haya barra o no. */
+  .rx-stage{--sv:max(600px,100svh);--sl:calc(100lvh - 100svh);height:calc(var(--sv) + var(--sl));min-height:0;overflow:clip}
+  .rx-photo{overflow:clip}
+  .rx-ptrack{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+  .rx-ptrack::before,.rx-strack::before{content:"";display:block;height:var(--sl)}
+  .rx-strack{position:absolute;left:0;right:0;bottom:calc(-1*var(--sl));height:calc(260px + 2*var(--sl));pointer-events:none}
   /* Foto a pantalla completa; los controles flotan encima de su parte baja */
-  .rx-panel{padding:0 0 14px}
+  .rx-panel{position:sticky;bottom:0;padding:0 0 14px}
   .rx-panel .rx-row{display:flex;flex-direction:column;align-items:stretch;gap:6px}
   .rx-txt{min-height:32px}
   .rx-txt h3{font-size:24px;white-space:nowrap}
@@ -439,17 +449,20 @@ dialog.menu-dialog::backdrop{background:rgba(35,29,39,.5);backdrop-filter:blur(6
   .rx-cta{position:absolute;right:var(--gutter);bottom:14px;min-height:44px;padding:0 17px;font-size:14px}
   .rx-foot{margin:10px 186px 0 0;min-height:44px;display:flex;align-items:center;font-size:10.5px;line-height:1.3}
   .rx-scrim.rx-top{background:linear-gradient(180deg,rgba(37,23,29,.6),rgba(37,23,29,.32) 24%,rgba(37,23,29,0) 40%)}
-  .rx-scrim.rx-bottom{background:linear-gradient(0deg,rgba(37,23,29,.93),rgba(37,23,29,.84) 80px,rgba(37,23,29,.66) 150px,rgba(37,23,29,.42) 190px,rgba(37,23,29,0) 260px)}
+  .rx-scrim.rx-bottom{position:sticky;inset:auto;top:auto;bottom:calc(-1*var(--sl));height:calc(260px + var(--sl));background:linear-gradient(0deg,rgba(37,23,29,.93) var(--sl),rgba(37,23,29,.84) calc(80px + var(--sl)),rgba(37,23,29,.66) calc(150px + var(--sl)),rgba(37,23,29,.42) calc(190px + var(--sl)),rgba(37,23,29,0) calc(260px + var(--sl)))}
   .dragging .rx-scrim.rx-bottom{opacity:1}
   .rx-head h2{font-size:clamp(29px,8.4vw,34px);margin-top:6px;line-height:1.04}
   .rx-head{top:calc(var(--header) - 4px)}
   .rx-back{top:calc(var(--header) + 2px);right:auto;left:var(--gutter)}
   .dragging .rx-panel.rx-copy{opacity:1;pointer-events:auto}
   .rx-zone{stroke-dasharray:1 4.5}
-  .rx-knob{top:66%;width:46px;height:46px;margin:-23px 0 0 -23px;transition:top .8s var(--ease)}
-  .rx-side{top:66%;font-size:11px;padding:5px 9px;transition:top .8s var(--ease),opacity .3s}.rx-side.rx-l{right:32px}.rx-side.rx-r{left:32px}
-  .zoomed .rx-knob,.zoomed .rx-side{top:80%}
-  .rx-line{bottom:168px}
+  .rx-knob{top:calc(.66*(var(--sv) - 168px));width:46px;height:46px;margin:-23px 0 0 -23px;transition:top .8s var(--ease)}
+  .rx-side{top:calc(.66*(var(--sv) - 168px));font-size:11px;padding:5px 9px;transition:top .8s var(--ease),opacity .3s}.rx-side.rx-l{right:32px}.rx-side.rx-r{left:32px}
+  .zoomed .rx-knob,.zoomed .rx-side{top:calc(.87*(var(--sv) - 168px))}
+  /* El borde inferior de la foto se funde con el fondo, para poder subir el ojo por encima de los textos */
+  #rx-lines::before{content:"";position:absolute;left:-30%;width:160%;top:104%;height:18.5%;background:linear-gradient(rgba(58,40,50,0),#3A2832 88%)}
+  .zoomed #rx-lines::before{opacity:0}
+  .rx-line{bottom:calc(168px + var(--sl))}
 }
 @media (min-width:761px) and (max-height:760px){.rx-head h2{font-size:clamp(34px,3.6vw,46px)}}
 /* Sobre esta sección el encabezado va transparente y el botón de agendar reemplaza al flotante */
@@ -959,21 +972,21 @@ form.cform{display:grid;gap:14px;padding:clamp(24px,3vw,40px);background:var(--b
     <div class="rx-layer rx-before"><div class="rx-cam"><img id="rx-imgA" alt=""></div></div>
     <div class="rx-layer rx-after"><div class="rx-cam"><img id="rx-imgD" alt=""></div></div>
     <div class="rx-layer"><div class="rx-cam" id="rx-lines"></div></div>
-    <div class="rx-scrim rx-top"></div><div class="rx-scrim rx-bottom"></div>
+    <div class="rx-scrim rx-top"></div><div class="rx-strack"><div class="rx-scrim rx-bottom"></div></div>
     <input class="rx-range" id="rx-range" type="range" min="0" max="100" value="50">
     <div class="rx-line"><span class="rx-side rx-l" data-en="Before" data-es="Antes">Before</span><span class="rx-knob"><svg viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 3 7l5 5M18 2l5 5-5 5"/></svg></span><span class="rx-side rx-r" data-en="After" data-es="Después">After</span></div>
     <div id="rx-spots"></div>
     <div class="rx-head rx-copy"><div class="wrap"><div class="eyebrow"><span class="num">03</span><span data-en="Results" data-es="Resultados">Results</span></div><h2><b style="font-weight:inherit" data-en="Subtle, perceptible," data-es="Cambios sutiles, perceptibles">Subtle, perceptible,</b> <em data-en="natural" data-es="y naturales">natural</em></h2></div></div>
     <button class="rx-back" id="rx-back" type="button" data-en="← See the full face" data-es="← Ver rostro completo">← See the full face</button>
   </div>
-  <div class="rx-panel rx-copy"><div class="wrap">
+  <div class="rx-ptrack"><div class="rx-panel rx-copy"><div class="wrap">
     <div class="rx-row">
       <div class="rx-txt" aria-live="polite"><h3 id="rx-phrase"></h3></div>
       <div class="rx-chips" id="rx-chips"></div>
       <a class="rx-cta js-book" href="agendar.html" data-en="I want results like this" data-es="Quiero resultados así">I want results like this</a>
     </div>
     <p class="rx-foot" data-en="Real patient, shared with written consent. Individual results vary." data-es="Paciente real, publicada con su consentimiento por escrito. Los resultados varían en cada persona.">Real patient, shared with written consent. Individual results vary.</p>
-  </div></div>
+  </div></div></div>
 </section>
 
 <!-- ============ 04 · TEAM ============ -->
@@ -1373,6 +1386,16 @@ function onScroll() {
 }
 window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
+/* Celular: parada al final de las secciones más altas que la pantalla (Nosotros ya para en cada tarjeta) */
+(() => {
+  const ro = new ResizeObserver(es => es.forEach(({ target: s }) => s.classList.toggle('tall', s.id !== 'about' && s.offsetHeight > Math.max(innerHeight, document.documentElement.clientHeight) + 110)));
+  document.querySelectorAll('.snap').forEach(s => ro.observe(s));
+  // Al escribir, el teclado cambia la pantalla: se suelta el ajuste para que el campo no se esconda
+  let t = 0; const field = e => e.target.matches('input:not([type=range]),textarea,select');
+  document.addEventListener('focusin', e => { if (field(e)) { clearTimeout(t); document.documentElement.classList.add('typing'); } });
+  document.addEventListener('focusout', e => { if (field(e)) t = setTimeout(() => document.documentElement.classList.remove('typing'), 400); });
+})();
+
 function toggleMenu(open) {
   const m = document.getElementById('mobile-menu');
   m.classList.toggle('open', open);
@@ -1645,13 +1668,13 @@ function images(){ if(!near) return; const q=full?'':'-m';
 function setPos(p){ pos=Math.min(100,Math.max(0,p)); stage.style.setProperty('--pos',pos+'%'); range.value=pos;
   const w=photo.clientWidth, x=pos/100*w; $('.rx-side.rx-l').style.opacity=x<140?0:1; $('.rx-side.rx-r').style.opacity=w-x<140?0:1; }
 function frame(){
-  const W=photo.clientWidth, H=photo.clientHeight, m=innerWidth<=760, k=m?'m':'d';
+  const W=photo.clientWidth, H=photo.clientHeight, m=innerWidth<=760, V=m?H-($('.rx-ptrack').offsetHeight-$('.rx-panel').offsetHeight):H, k=m?'m':'d';
   const v=active===null?CASE.home[k]:CASE.zones[active][k];
   /* La foto cubre de -30 a 130 % a lo ancho y de -15 a 122 % a lo alto; f = altura de la pantalla donde cae el punto */
   const size=Math.max(W/(v.w/100),W/1.6,H/1.37), lim=(t,l,a,b)=>Math.min(-a*size,Math.max(l-b*size,t));
-  const tx=lim(W/2-v.x/100*size,W,-.3,1.3), ty=lim(v.b?H-v.b/100*size:H*(v.f||(m?.42:.44))-v.y/100*size,H,-.15,1.22);
+  const tx=lim(W/2-v.x/100*size,W,-.3,1.3), ty=lim(v.b?H-v.b/100*size:(v.f?Math.min(V*v.f,V-$('.rx-panel').offsetHeight-112):V*(m?.42:.44))-v.y/100*size,H-(v.f?110:0),-.15,1.22);
   $$('.rx-cam').forEach(c=>{ c.style.width=c.style.height=W+'px'; c.style.transform=`translate(${tx}px,${ty}px) scale(${size/W})`; });
-  $$('.rx-hs').forEach((h,i)=>{ const z=CASE.zones[i], s=m&&z.sm||z.s, kn=H*(m?.66:.62); let y=ty+s[1]/100*size; if(Math.abs(tx+s[0]/100*size-W/2)<50&&Math.abs(y-kn)<54) y=kn-54; /* que no tape el botón de arrastre */ h.style.visibility=y<(m?$('.rx-head').offsetTop+$('.rx-head').offsetHeight+24:94)?'hidden':''; h.style.transform=`translate(${tx+s[0]/100*size}px,${y}px)`; });
+  $$('.rx-hs').forEach((h,i)=>{ const z=CASE.zones[i], s=m&&z.sm||z.s, kn=m?(V-168)*.66:V*.62; let y=ty+s[1]/100*size; if(Math.abs(tx+s[0]/100*size-W/2)<50&&Math.abs(y-kn)<54) y=kn-54; /* que no tape el botón de arrastre */ h.style.visibility=y<(m?$('.rx-head').offsetTop+$('.rx-head').offsetHeight+24:94)?'hidden':''; h.style.transform=`translate(${tx+s[0]/100*size}px,${y}px)`; });
 }
 function stop(){ cancelAnimationFrame(raf); raf=0; }
 /* Recorrido corto de la línea para enseñar el cambio; se detiene en cuanto el visitante toca */
@@ -1690,6 +1713,10 @@ photo.addEventListener('pointerup',e=>{ if(!down) return; if(!moved) at(e); down
 photo.addEventListener('pointercancel',()=>{ down=false; quiet(false); });
 range.addEventListener('input',()=>{ stop(); setPos(+range.value); });
 
+/* Si un navegador informa mal su altura máxima, la foto crece hasta cubrir la pantalla */
+let wide=innerWidth;
+addEventListener('resize',()=>{ if(innerWidth!==wide){ wide=innerWidth; stage.style.removeProperty('--sl'); }
+  if(innerWidth<=760&&innerHeight>stage.offsetHeight+1) stage.style.setProperty('--sl',`calc(${innerHeight}px - 100svh)`); });
 new ResizeObserver(()=>{ stage.classList.add('still'); words(); frame(); setPos(pos); }).observe(photo);
 let greeted=false;
 new IntersectionObserver(([e])=>{ if(e.intersectionRatio>.6&&!greeted){ greeted=true; sweep(900,14); } },{threshold:[0,.6,.7]}).observe(stage);
