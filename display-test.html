@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>PIEL Display · Laboratorio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#211d24;color:#30252f;font:16px Arial,sans-serif}main{display:flex;height:100vh;height:100dvh}#space{position:relative;flex:1;overflow:hidden}#panel{width:540px;height:960px;position:absolute;left:50%;top:50%;background:#fbf9f8;overflow:hidden;user-select:none;-webkit-user-select:none;transform:translate(-50%,-50%) scale(.3)}
+header,footer{padding:28px 32px}header,.row{display:flex;align-items:center;justify-content:space-between}header{height:112px}strong{font:43px Georgia;letter-spacing:9px}small,.label{font:600 13px Arial;letter-spacing:2px;text-transform:uppercase}#clock{font-size:28px;text-align:right;font-variant-numeric:tabular-nums}#date{display:block;margin-top:5px}
+#art{height:658px;position:relative;overflow:hidden;background:linear-gradient(138deg,#f3e0e5,#e4def3 55%,#c9dce8)}#pearl{position:absolute;width:480px;height:480px;border-radius:50%;left:94px;top:30px;background:radial-gradient(circle at 30% 24%,white,#fff7ee 7%,#efd1e2 29%,#c5b6da 51%,#adbed7 63%,#ffeae3 71%,#c8b2cf);box-shadow:0 30px 60px #623d6826;animation:float 10s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(-54px,26px) rotate(23deg)}}#copy{position:absolute;bottom:0;width:100%;padding:84px 34px 45px;background:linear-gradient(transparent,#fbf9f8ee 55%)}h1{font:54px/1.04 Georgia;margin:16px 0}#sub{font:22px Georgia}footer{height:190px}.train{margin:20px 0;font-size:19px}.dot{background:#255294;color:white;display:inline-block;text-align:center;padding:7px;border-radius:50%;width:36px;margin-right:5px}#note{color:#79445c;font-size:15px}
+#face,#lines,#divider,#film{position:absolute;inset:0;width:100%;height:100%;display:none}#film{object-fit:contain;background:#161419}#divider{background:linear-gradient(90deg,#9a6f9b33,#c29dae44);border-right:2px solid white}#lines{touch-action:none;cursor:crosshair}
+.consult #face,.consult #divider,.consult #lines,.video #film{display:block}.consult #copy,.video #copy,.consult #pearl,.video #pearl,.quiet #copy{display:none}
+aside{width:360px;background:#fbf9f8;padding:24px;overflow:auto}h2{font:30px Georgia;margin:0 0 10px}p{line-height:1.45;font-size:14px}section{border-top:1px solid #dfd6dd;padding:14px 0}button,select,input{font:inherit;max-width:100%;accent-color:#7a3e5c}button,select{border:1px solid #d6c5d0;background:white;color:inherit;border-radius:9px;padding:12px;margin:4px 0;cursor:pointer}button.active,#pair{background:#733952;color:white}input{width:100%;padding:8px}#info,#status{color:#793852;overflow-wrap:anywhere}.clean aside,[hidden]{display:none!important}.clean #space{background:#000}
+@media(max-width:720px){main{flex-direction:column}aside{height:48%;width:100%;padding:16px}}
+</style></head>
+<body><main><div id="space"><div id="panel">
+<header><strong>PIEL</strong><div id="clock"><span id="time"></span><small id="date"></small></div></header>
+<div id="art"><div id="pearl"></div><div id="copy"><small id="tag">01 / Facial care</small><h1 id="title">Hidratación facial</h1><div id="sub">PIEL · Midtown Manhattan</div></div>
+<svg id="face" viewBox="0 0 540 658"><g stroke="#805467" fill="none" stroke-width="3" stroke-linecap="round"><path fill="#f8e8df" d="M100 222 Q92 50 270 54 Q448 50 440 222 L427 356 Q412 466 302 539 Q270 557 238 539 Q128 466 113 356 Z"/><path d="M134 222 Q182 196 234 228 M306 228 Q358 196 406 222 M140 267 Q184 230 232 267 Q185 300 140 267 M308 267 Q356 230 400 267 Q355 300 308 267 M270 274 L248 362 Q270 377 292 362 M214 422 Q252 411 270 416 Q288 411 326 422 Q270 464 214 422 M214 422 Q270 429 326 422 M196 510 Q204 573 128 598 M344 510 Q336 573 412 598"/><circle cx="185" cy="263" r="12" fill="#805467"/><circle cx="355" cy="263" r="12" fill="#805467"/></g><text x="270" y="633" text-anchor="middle" font-size="17" fill="#60394c">SIMULACIÓN · SIN DATOS CLÍNICOS</text></svg>
+<div id="divider"></div><canvas id="lines" width="540" height="658"></canvas><video id="film" muted playsinline loop></video></div>
+<footer><div class="row label">34 St – Penn Station <span>8 Av</span></div><div class="row train"><div><b class="dot">A</b><b class="dot">C</b><b class="dot">E</b></div><span>Uptown · 4 min</span><span>Downtown · 7 min</span></div><div id="note">Metro simulado · Horarios de prueba</div></footer>
+</div></div>
+<aside><h2>PIEL Display</h2><small>Prueba 01 · 9:16</small>
+<p id="status" aria-live="polite">Prueba local · sin vincular</p>
+<section><button id="pair">Vincular iPad</button><div id="linkbox" hidden><input id="link" readonly aria-label="Enlace del control"><button id="copylink">Copiar enlace</button> <button id="stop">Desvincular</button></div>
+<p id="help">Abre esta página en la computadora. Crea un enlace y ábrelo en Safari del iPad. Quien tenga el enlace puede controlar esta demo.</p></section>
+<section><button data-mode="ad">Campañas</button> <button data-mode="quiet">Ambiente</button> <button data-mode="consult">Consulta</button>
+<div id="tools" hidden><p>Dibuja en el rostro con el dedo, lápiz o ratón. Mueve el divisor para probar la comparación.</p><input id="split" type="range" aria-label="Comparación" value="50"><button id="undo">Deshacer</button> <button id="clear">Borrar</button></div></section>
+<section><button id="full">Solo pantalla</button> <select id="angle" aria-label="Rotación local"><option value="0">Vertical</option><option value="90">Giro +90°</option><option value="270">Giro −90°</option></select><p>Toca dos veces la pantalla o pulsa Esc para volver al panel. El giro solo afecta este dispositivo.</p>
+<label>Video local de prueba (MP4)<input id="file" type="file" accept="video/mp4"></label><p id="info"></p><p>Solo demostración. No utilices datos ni fotos de pacientes.</p></section></aside></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), canvas=el('lines'), ctx=canvas.getContext('2d'), film=el('film');
+let mode='ad',paths=[],pen=null,angle=0,videoURL='',slide=0;
+function clock(){
+ const d=new Date(),zone={timeZone:'America/New_York'};
+ el('time').textContent=d.toLocaleTimeString('en-US',Object.assign({hour:'numeric',minute:'2-digit'},zone));
+ el('date').textContent=d.toLocaleDateString('en-US',Object.assign({weekday:'short',month:'short',day:'numeric'},zone))+' · NYC';
+}
+clock();setInterval(clock,5000);
+setInterval(()=>{slide=(slide+1)%3;el('title').textContent=['Hidratación facial','Limpieza profunda','Cuidado diario'][slide];el('tag').textContent=['01 / Facial care','02 / Skin ritual','03 / Home care'][slide]},12000);
+function fit(){
+ const box=el('space'),w=box.clientWidth,h=box.clientHeight;
+ const scale=Math.min(w/(angle?960:540),h/(angle?540:960));
+ el('panel').style.transform='translate(-50%,-50%) rotate('+angle+'deg) scale('+scale+')';
+ el('info').textContent=innerWidth+' × '+innerHeight+' CSS px · '+angle+'° · MP4 H.264: '+(film.canPlayType('video/mp4; codecs="avc1.42E01E"')||'sin confirmar');
+}
+function clean(on){
+ document.body.classList.toggle('clean',on);fit();
+ if(!on && document.fullscreenElement)document.exitFullscreen();
+}
+el('full').onclick=()=>{clean(true);if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)clean(false);fit()});
+let last=0;
+el('space').addEventListener('pointerdown',()=>{const t=Date.now();if(t-last<330)clean(false);last=t});
+document.onkeydown=e=>{if(e.key==='Escape')clean(false)};
+el('angle').onchange=e=>{angle=+e.target.value;fit()};
+window.onresize=fit;
+function paint(){
+ ctx.clearRect(0,0,540,658);ctx.lineWidth=4;ctx.strokeStyle='#962354';ctx.lineCap='round';ctx.lineJoin='round';
+ paths.forEach(p=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.stroke()});
+ el('divider').style.width=el('split').value+'%';
+}
+function show(m){
+ if(m!=='consult'){paths=[];el('split').value=50}
+ pen=null;mode=m;el('art').className=m;el('tools').hidden=m!=='consult';
+ document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+ if(m!=='video')film.pause();paint();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{show(b.dataset.mode);sync()});
+function point(e){
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ return [Math.round(540*(angle===90?y:angle===270?1-y:x)),Math.round(658*(angle===90?1-x:angle===270?x:y))];
+}
+canvas.onpointerdown=e=>{if(!e.isPrimary||remoteViewer())return;canvas.setPointerCapture(e.pointerId);pen=point(e);paths.push(pen);if(paths.length>24)paths.shift()};
+canvas.onpointermove=e=>{if(!pen||!e.isPrimary||pen.length>=1000)return;pen.push(...point(e));paint();sync()};
+canvas.onpointerup=canvas.onpointercancel=()=>{pen=null;sync()};
+el('clear').onclick=()=>{paths=[];paint();sync()};
+el('undo').onclick=()=>{paths.pop();paint();sync()};
+el('split').oninput=()=>{paint();sync()};
+el('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(videoURL)URL.revokeObjectURL(videoURL);videoURL=URL.createObjectURL(f);film.src=videoURL;film.muted=true;show('video');film.play().catch(()=>el('info').textContent='No se pudo reproducir. Prueba MP4 H.264.')};
+
+// Ephemeral demo only. No database access, patient content or auth session.
+const fragment=location.hash.slice(1), control=/^control=[a-f0-9]{32}$/.test(fragment);
+let channel=null,ready=false,peer=0,timer=null;
+function remoteViewer(){return !control&&ready&&Date.now()-peer<8000}
+function status(s){el('status').textContent=s}
+function send(payload){if(ready)channel.send({type:'broadcast',event:'demo',payload})}
+function sync(){
+ if(!control||timer)return;
+ timer=setTimeout(()=>{timer=null;send({m:mode,p:paths,s:+el('split').value})},130);
+}
+function receive({payload:d}){
+ if(!d)return;
+ if(d.ping===(control?'display':'control')){
+  const fresh=Date.now()-peer>=8000;peer=Date.now();
+  status(control?'Pantalla conectada':'Control conectado');
+  if(fresh){send({ping:control?'control':'display'});if(control)sync();}
+  return;
+ }
+ if(control||!['ad','quiet','consult'].includes(d.m)||!Number.isFinite(d.s)||!Array.isArray(d.p)||d.p.length>24)return;
+ if(!d.p.every(p=>Array.isArray(p)&&p.length>=2&&p.length<=1000&&p.length%2===0&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<3000)))return;
+ paths=d.p;el('split').value=d.s;show(d.m);
+}
+function connect(key){
+ status('Conectando…');
+ const script=document.createElement('script');
+ script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+ script.onerror=()=>status('No se cargó la conexión. Comprueba Internet y recarga.');
+ script.onload=()=>{
+ const db=supabase.createClient('https://qkjmrnqkoipdltauweub.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFram1ybnFrb2lwZGx0YXV3ZXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1MTkyMjgsImV4cCI6MjA4OTA5NTIyOH0.EGqgJ9RNY9vYfuVeeEcGoMu_cIaygRq0hnyT-iE7zTw',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ channel=db.channel('display-demo-'+key).on('broadcast',{event:'demo'},receive);
+ const beat=()=>{if(!ready)return;send({ping:control?'control':'display'});if(!control&&peer&&Date.now()-peer>=8000&&mode==="consult")show("ad");if(Date.now()-peer>=8000)status(control?'Esperando pantalla…':'Esperando iPad…')};
+ channel.subscribe(s=>{ready=s==='SUBSCRIBED';if(ready)beat();else status('Sin conexión · '+s)});
+ setInterval(beat,2500);
+ };
+ document.head.appendChild(script);
+}
+el('pair').onclick=()=>{
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>('0'+n.toString(16)).slice(-2)).join('');
+ el('pair').hidden=true;el('linkbox').hidden=false;
+ el('link').value=location.origin+location.pathname+'#control='+key;
+ connect(key);
+};
+el('link').onclick=()=>el('link').select();
+el('copylink').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('copylink').textContent='Copiado'}catch(e){el('link').select();el('copylink').textContent='Copia el texto seleccionado'}};
+el('stop').onclick=()=>location.replace(location.pathname);
+if(control){
+ el('pair').hidden=true;el('linkbox').hidden=false;el('link').hidden=el('copylink').hidden=true;
+ el('file').parentNode.hidden=true;
+ el('help').textContent='Control del iPad · Elige un modo. Los trazos se envían solo a esta sesión de prueba.';
+ connect(fragment.slice(8));
+}
+const args=new URLSearchParams(location.search);
+if(['90','270'].includes(args.get('rotate'))){angle=+args.get('rotate');el('angle').value=angle}
+show('ad');clean(args.get('screen')==='1');fit();
+</script></body></html>
