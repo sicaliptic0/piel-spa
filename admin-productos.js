@@ -47,11 +47,12 @@
         const root = $('products-view'); root.classList.add('prod');
         root.innerHTML = `<div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div class="flex flex-wrap gap-2"><button class="sub" data-t="inventario">Inventario</button><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras de productos</button><button class="sub" data-t="insumos">Insumos y kits</button><button class="sub" data-t="servicios">Servicios</button></div>
+              <div class="flex flex-wrap gap-2"><button class="sub" data-t="inventario">Inventario</button><button class="sub" data-t="productos">Productos</button><button class="sub" data-t="compras">Compras</button><button class="sub" data-t="servicios">Servicios</button></div>
               
             </div>
+            <div class="inv-seg" id="prod-switch" role="group" style="margin-bottom:16px;font-size:13.5px;display:none"><button type="button" data-t="compras">Para vender</button><button type="button" data-t="insumos">Insumos y kits</button></div>
             <div id="prod-body"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div></div>`;
-        root.querySelectorAll('.sub').forEach(b => b.onclick = () => { tab = b.dataset.t; return open(); });
+        root.querySelectorAll('.sub, #prod-switch button').forEach(b => b.onclick = () => { tab = b.dataset.t; return open(); });
         document.body.insertAdjacentHTML('beforeend', DIALOG + SERVICE_DIALOG);
         $('prod-form').addEventListener('submit', guardar);
         $('prod-location-form').addEventListener('submit', saveLocationStock);
@@ -103,7 +104,10 @@
     }
 
     function updateTabs() {
-        document.querySelectorAll('#products-view .sub').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+        const purchases = tab === 'compras' || tab === 'insumos';
+        document.querySelectorAll('#products-view .sub').forEach(b => b.classList.toggle('on', b.dataset.t === (purchases ? 'compras' : tab)));
+        $('prod-switch').style.display = purchases ? '' : 'none';
+        document.querySelectorAll('#prod-switch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
     }
 
     function pricingUpdate(base, mode, value) {

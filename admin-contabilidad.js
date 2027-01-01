@@ -18,8 +18,10 @@
     const FIXED_PAYERS = PAGADORES.slice(0, 6);
     const LIBROS = ['LLC', 'NJ (fuera de la LLC)', 'Revisar'];
     const PAY_LABEL = { cash: 'Efectivo', transfer: 'Transferencia', zelle: 'Zelle', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', cherry: 'Cherry', check: 'Cheque', other: 'Otro' };
-    const VIEWS = [['panel', 'Panel'], ['resumen', 'Resumen'], ['gastos', 'Gastos'], ['fijos', 'Gastos fijos'], ['socios', 'Socios'], ['estado', 'Estado de cuenta'], ['ingresos', 'Ingresos'],
-        ['impuestos', 'Impuestos'], ['conciliacion', 'Conciliación'], ['reportes', 'Reportes']];
+    // Each tab and its views; a tab with two views shows a switch above its content.
+    const TABS = [['Panel', { panel: 'Mes a mes', resumen: 'Resumen' }], ['Ingresos', { ingresos: 'Ingresos' }], ['Gastos', { gastos: 'Todos los gastos', fijos: 'Gastos fijos' }],
+        ['Socios', { socios: 'Movimientos', estado: 'Estado de cuenta' }], ['Impuestos', { impuestos: 'Impuestos' }], ['Reportes', { reportes: 'Reportes', conciliacion: 'Conciliación' }]];
+    const tabOf = v => TABS.find(([, views]) => v in views);
 
     // ---------- state
     let db = null, view = 'resumen', built = false, loading = null;
@@ -329,14 +331,18 @@
         const root = $('accounting-view'); root.classList.add('acc');
         root.innerHTML = `<div class="max-w-6xl mx-auto">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <div class="flex gap-2 overflow-x-auto pb-1" id="acc-tabs">${VIEWS.map(([v, t]) => `<button class="sub" data-v="${v}">${t}</button>`).join('')}</div>
-            <div class="flex gap-2 max-w-full overflow-x-auto md:flex-wrap [&>*]:shrink-0"><button class="soft" onclick="Acc.openSheets()">Google Sheets</button><button class="soft" onclick="Acc.openIphone()">iPhone</button><button class="soft" onclick="Acc.manageAccounts()">Cuentas y métodos de pago</button><button class="abtn" onclick="Acc.openMov()">+ Aporte de socio</button><button class="abtn rose hidden md:inline-block" onclick="Acc.openGasto()">+ Nuevo gasto</button></div>
+            <div class="flex gap-2 overflow-x-auto pb-1" id="acc-tabs">${TABS.map(([t, views]) => `<button class="sub" data-v="${Object.keys(views)[0]}">${t}</button>`).join('')}</div>
+            <div class="flex gap-2 max-w-full overflow-x-auto md:flex-wrap [&>*]:shrink-0"><button class="soft" onclick="Acc.manageAccounts()">Cuentas y métodos de pago</button><button class="abtn" onclick="Acc.openMov()">+ Aporte de socio</button><button class="abtn rose hidden md:inline-block" onclick="Acc.openGasto()">+ Nuevo gasto</button></div>
           </div>
+          <div class="inv-seg" id="acc-switch" role="group" style="margin-bottom:16px;font-size:13.5px" hidden></div>
           <div id="acc-body" class="pb-20 md:pb-0"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div>
           <button class="fab md:hidden" onclick="Acc.openGasto()" aria-label="Nuevo gasto">+</button></div>`;
-        root.querySelectorAll('#acc-tabs .sub').forEach(b => b.onclick = () => { view = b.dataset.v; try { localStorage.setItem('acc-view', view); } catch (e) {} render(); });
+        root.addEventListener('click', e => {
+            const b = e.target.closest('#acc-tabs [data-v], #acc-switch [data-v]'); if (!b) return;
+            view = b.dataset.v; try { localStorage.setItem('acc-view', view); } catch (err) {} render();
+        });
         try { view = localStorage.getItem('acc-view') || 'panel'; } catch (e) {}
-        if (!VIEWS.some(v => v[0] === view)) view = 'panel';
+        if (!tabOf(view)) view = 'panel';
         document.body.insertAdjacentHTML('beforeend', DIALOGS);
         $('acc-g-form').addEventListener('submit', saveGasto);
         $('acc-m-form').addEventListener('submit', saveMov);
@@ -353,7 +359,11 @@
 
     function render() {
         if (!db) return;
-        document.querySelectorAll('#acc-tabs .sub').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+        const views = tabOf(view)[1], sw = $('acc-switch');
+        document.querySelectorAll('#acc-tabs .sub').forEach(b => b.classList.toggle('on', b.dataset.v === Object.keys(views)[0]));
+        sw.hidden = Object.keys(views).length < 2;
+        sw.style.display = sw.hidden ? 'none' : '';
+        sw.innerHTML = Object.entries(views).map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === view}">${t}</button>`).join('');
         const body = $('acc-body');
         body.parentElement.classList.toggle('max-w-6xl', !SHEETS.includes(view));
         ({ panel: viewPanel, fijos: viewFijos, resumen: viewResumen, gastos: viewGastos, socios: viewSocios, estado: viewEstado, ingresos: viewIngresos,
