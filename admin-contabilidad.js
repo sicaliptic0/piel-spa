@@ -23,8 +23,8 @@
 
     // ---------- state
     let db = null, view = 'resumen', built = false, loading = null;
-    const sel = new Set();
-    const sortState = { resumen: { k: 'mes', d: 1 }, gastos: { k: 'fecha', d: -1 }, mov: { k: 'fecha', d: -1 }, ing: { k: 'fecha', d: -1 }, imp: { k: 'inicio', d: -1 } };
+    const sortState = { resumen: { k: 'mes', d: 1 } };
+    const SHEETS = ['gastos', 'fijos', 'socios', 'ingresos', 'impuestos']; // full width, edited like a spreadsheet
     let conc = null;
 
     // ---------- helpers
@@ -159,6 +159,16 @@
     }
 
     // ---------- data
+    const mapExpense = e => ({ id: e.id, fecha: e.spent_on, descripcion: e.description, proveedor: e.vendor || '', categoria: e.category, libro: e.ledger,
+        monto: Number(e.amount), cuenta: e.account || '', pagado_por: e.paid_by, estado: e.reimb_status, fecha_reembolso: e.reimbursed_on, metodo_pago: e.payment_method, reembolsado_desde: e.reimbursed_from, origen_fondos: e.reimbursement_funds, monto_reembolsado: Number(e.reimbursed_amount || 0), nota: e.note || '',
+        receipt: e.receipt_path, source: e.source, fijo: !!e.recurring_id });
+    const mapMov = m => ({ id: m.id, fecha: m.moved_on, socio: m.partner, tipo: m.kind, fondo: !!m.capital_fund, monto: Number(m.amount), concepto: m.concept,
+        confirmado: m.confirmed, nota: (m.note || '').replace(' [libro]', '').replace('[libro]', ''),
+        destino: m.allocation_kind, asignado: Number(m.allocation_amount || 0), detalle: m.allocation_detail,
+        metodo: m.payment_method, cuenta: m.receiving_account });
+    const mapIncome = i => ({ id: 'inc:' + i.id, tabla: 'acct_income', fecha: i.received_on, cliente: i.client, servicio: i.service || '', categoria: i.category || '',
+        metodo: i.method || '', cuenta: i.receiving_account || '', monto: i.amount == null ? null : Number(i.amount), impuesto: 0, recargo: 0, total: i.amount == null ? null : Number(i.amount),
+        libro: i.ledger, nota: i.note || '', anulado: false });
     async function load() {
         const q = (p) => p.then(r => { if (r.error) throw r.error; return r.data || []; });
         const [cfg, cats, exp, mov, inc, pay, fijos, cuentas, services] = await Promise.all([
@@ -182,17 +192,10 @@
             categorias: cats,
             fijos,
             cuentas,
-            gastos: exp.map(e => ({ id: e.id, fecha: e.spent_on, descripcion: e.description, proveedor: e.vendor || '', categoria: e.category, libro: e.ledger,
-                monto: Number(e.amount), cuenta: e.account || '', pagado_por: e.paid_by, estado: e.reimb_status, fecha_reembolso: e.reimbursed_on, metodo_pago: e.payment_method, reembolsado_desde: e.reimbursed_from, origen_fondos: e.reimbursement_funds, monto_reembolsado: Number(e.reimbursed_amount || 0), nota: e.note || '',
-                receipt: e.receipt_path, source: e.source, fijo: !!e.recurring_id })),
-            movimientos: mov.map(m => ({ id: m.id, fecha: m.moved_on, socio: m.partner, tipo: m.kind, fondo: !!m.capital_fund, monto: Number(m.amount), concepto: m.concept,
-                confirmado: m.confirmed, nota: (m.note || '').replace(' [libro]', '').replace('[libro]', ''),
-                destino: m.allocation_kind, asignado: Number(m.allocation_amount || 0), detalle: m.allocation_detail,
-                metodo: m.payment_method, cuenta: m.receiving_account })),
+            gastos: exp.map(mapExpense),
+            movimientos: mov.map(mapMov),
             ingresos: [
-                ...inc.map(i => ({ id: 'inc:' + i.id, tabla: 'acct_income', fecha: i.received_on, cliente: i.client, servicio: i.service || '', categoria: i.category || '',
-                    metodo: i.method || '', cuenta: i.receiving_account || '', monto: i.amount == null ? null : Number(i.amount), impuesto: 0, recargo: 0, total: i.amount == null ? null : Number(i.amount),
-                    libro: i.ledger, nota: i.note || '', anulado: false })),
+                ...inc.map(mapIncome),
                 ...pay.map(p => {
                     const servBase = r2(Number(p.amount) - Number(p.discount || 0)), prod = Number(p.product_amount || 0);
                     const packageLine = p.package_sessions ? [{
@@ -309,13 +312,9 @@
       .acc .stmt-line.total { border-bottom:none; border-top:2px solid #2A2330; font-weight:700; padding-top:8px; }
       dialog.acc { border:none; border-radius:16px; padding:0; width:min(560px, calc(100vw - 32px)); }
       dialog.acc::backdrop { background:rgba(42,35,48,.35); }
-      .acc .gcard { background:#fff; border:1px solid #EDE1E7; border-radius:12px; padding:12px; display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
       /* Only the "Pendiente" status is red, same as the Google Sheet */
       .acc .badge.b-pendr { background:#F8D4D4; color:#7A1F1F; }
-      .acc .gcard:active { background:#FBF0F3; }
       .acc .fab { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:40; width:56px; height:56px; border-radius:99px; background:#B76E88; color:#fff; font-size:30px; line-height:56px; text-align:center; box-shadow:0 6px 16px rgba(42,35,48,.25); }
-      .acc .bulkbar { position:fixed; left:0; right:0; bottom:0; z-index:41; background:#2A2330; color:#fff; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-      .acc .bulkbar .soft { background:transparent; color:#fff; border-color:rgba(255,255,255,.35); }
       @media (max-width: 767px) {
         .acc input, .acc select, .acc textarea { font-size:16px !important; }   /* iOS zooms in on smaller text */
         dialog.acc { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; }
@@ -331,7 +330,7 @@
         root.innerHTML = `<div class="max-w-6xl mx-auto">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div class="flex gap-2 overflow-x-auto pb-1" id="acc-tabs">${VIEWS.map(([v, t]) => `<button class="sub" data-v="${v}">${t}</button>`).join('')}</div>
-            <div class="flex gap-2 flex-wrap"><button class="soft" onclick="Acc.openSheets()">Google Sheets</button><button class="soft" onclick="Acc.openIphone()">iPhone</button><button class="soft" onclick="Acc.manageAccounts()">Cuentas y métodos de pago</button><button class="abtn" onclick="Acc.openMov()">+ Aporte de socio</button><button class="abtn rose hidden md:inline-block" onclick="Acc.openGasto()">+ Nuevo gasto</button></div>
+            <div class="flex gap-2 max-w-full overflow-x-auto md:flex-wrap [&>*]:shrink-0"><button class="soft" onclick="Acc.openSheets()">Google Sheets</button><button class="soft" onclick="Acc.openIphone()">iPhone</button><button class="soft" onclick="Acc.manageAccounts()">Cuentas y métodos de pago</button><button class="abtn" onclick="Acc.openMov()">+ Aporte de socio</button><button class="abtn rose hidden md:inline-block" onclick="Acc.openGasto()">+ Nuevo gasto</button></div>
           </div>
           <div id="acc-body" class="pb-20 md:pb-0"><p class="text-sm opacity-50 text-center py-10">Cargando…</p></div>
           <button class="fab md:hidden" onclick="Acc.openGasto()" aria-label="Nuevo gasto">+</button></div>`;
@@ -356,6 +355,7 @@
         if (!db) return;
         document.querySelectorAll('#acc-tabs .sub').forEach(b => b.classList.toggle('on', b.dataset.v === view));
         const body = $('acc-body');
+        body.parentElement.classList.toggle('max-w-6xl', !SHEETS.includes(view));
         ({ panel: viewPanel, fijos: viewFijos, resumen: viewResumen, gastos: viewGastos, socios: viewSocios, estado: viewEstado, ingresos: viewIngresos,
             impuestos: viewImpuestos, conciliacion: viewConciliacion, reportes: viewReportes })[view](body);
     }
@@ -378,94 +378,163 @@
     }
 
     // ---------- Gastos
-    const gf = { q: '', mes: '', pag: '', est: '', cat: '' };
-    function badgeEstado(e) {
-        const c = { 'Pendiente': 'b-pendr', 'Parcial': 'b-pendr', 'Reembolsado': 'b-ok', 'Aportado como capital': 'b-cap', 'No aplica (pagó la LLC)': 'b-llc', 'Sin dato': 'b-sd', 'Deuda pendiente': 'b-pendr', 'Deuda pagada parcialmente': 'b-pendr', 'Deuda pagada': 'b-ok' }[e] || 'b-llc';
-        return `<span class="badge ${c}">${esc(e === 'No aplica (pagó la LLC)' ? 'Pagó la LLC' : e === 'Aportado como capital' ? 'Capital' : e)}</span>`;
+    // A row changed in the database, and how to put it back.
+    async function putRow(table, id, row, target, map, before) {
+        const send = async values => {
+            const { data, error } = await _supabase.from(table).update(values).eq('id', id).select('*').single();
+            if (error) throw new Error(error.message);
+            Object.assign(target, map(data));
+        };
+        const changed = Object.fromEntries(Object.entries(row).filter(([key, value]) => (value ?? null) !== (before[key] ?? null)));
+        if (!Object.keys(changed).length) return null;
+        await send(changed);
+        return () => send(before);
+    }
+    async function addRow(table, row, list, map) {
+        const { data, error } = await _supabase.from(table).insert({ ...row, created_by: await userId() }).select('*').single();
+        if (error) throw new Error(error.message);
+        const saved = map(data);
+        db[list].push(saved);
+        return { row: saved, undo: () => hideRow(table, data.id, saved, list) };
+    }
+    // Deleted rows stay in the database with a date, so they can come back.
+    async function hideRow(table, id, row, list) {
+        const mark = async deleted_at => { const { error } = await _supabase.from(table).update({ deleted_at }).eq('id', id); if (error) throw new Error(error.message); };
+        await mark(new Date().toISOString());
+        db[list] = db[list].filter(x => x !== row);
+        return async () => { await mark(null); db[list].push(row); };
+    }
+    const accountNames = row => db.cuentas.filter(a => a.active || a.name === row?.cuenta || a.name === row?.account).map(a => a.name);
+    const byDate = (a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''));
+    const monthOptions = () => months().slice().reverse().map(m => ({ v: m, t: mesLabel(m) }));
+
+    // Which statuses an expense can have, and the one it starts with, depending on who paid. Used by the form and the sheet.
+    const tracksDebt = (payer, ledger) => companyPayer(payer) && ledger === 'LLC';
+    const settlementOptions = (payer, ledger) => companyPayer(payer)
+        ? [...(tracksDebt(payer, ledger) ? DEBT_STATES : []), 'No aplica (pagó la LLC)', 'Sin dato']
+        : ESTADOS.filter(status => status !== 'No aplica (pagó la LLC)');
+    function settlementDefault(payer, ledger, methodLabel, accountName) {
+        if (!companyPayer(payer)) return 'Pendiente';
+        const method = paymentMethodKey(methodLabel);
+        const credit = method === 'credit' || !method && findAccount(accountName)?.methods.includes('credit');
+        return tracksDebt(payer, ledger) && credit ? DEBT_STATES[0] : 'No aplica (pagó la LLC)';
+    }
+    const expenseDb = g => ({ spent_on: g.fecha, amount: g.monto, description: g.descripcion, vendor: g.proveedor || null, category: g.categoria, account: g.cuenta || null,
+        paid_by: g.pagado_por, reimb_status: g.estado, payment_method: g.metodo_pago || null, reimbursed_on: g.fecha_reembolso || null,
+        reimbursed_amount: isPartial(g.estado) ? g.monto_reembolsado || null : null, reimbursed_from: g.reembolsado_desde || null,
+        reimbursement_funds: g.origen_fondos || null, ledger: g.libro, note: g.nota || null });
+    // The rest of the expense after changing some of its cells. Returns null if the person cancels.
+    async function settleExpense(prev, patch, { ask } = {}) {
+        const g = { ...prev, ...patch }, has = key => key in patch, account = findAccount(g.cuenta);
+        if (has('cuenta') && account) {
+            if (!has('pagado_por') && account.default_payer) g.pagado_por = account.default_payer;
+            if (!has('metodo_pago') && !['other', ...account.methods].includes(paymentMethodKey(g.metodo_pago))) g.metodo_pago = account.methods.length === 1 ? PAY_LABEL[account.methods[0]] : '';
+        } else if (has('metodo_pago') && g.metodo_pago && account && !account.methods.includes(paymentMethodKey(g.metodo_pago))) {
+            throw new Error(`«${account.name}» no usa ${g.metodo_pago}. Cambia primero la cuenta.`);
+        }
+        const payer = g.pagado_por, options = settlementOptions(payer, g.libro);
+        if (has('pagado_por') && account?.allowed_payers?.length && !account.allowed_payers.includes(payer)) throw new Error(`«${account.name}» solo puede ser de ${account.allowed_payers.join(' o ')}.`);
+        if (has('estado')) {
+            if (!options.includes(g.estado)) throw new Error(`Si pagó ${payer}, el estado puede ser: ${options.join(', ')}.`);
+        } else if (payer !== prev.pagado_por || has('cuenta') || !options.includes(g.estado) && (has('libro') || has('metodo_pago'))) {
+            if (paymentRecorded(g.estado)) { if (!options.includes(g.estado)) throw new Error(`Este gasto ya está en «${g.estado}». Cambia primero su estado.`); }
+            else if (payer !== prev.pagado_por || !options.includes(g.estado) || g.estado !== 'Aportado como capital') g.estado = settlementDefault(payer, g.libro, g.metodo_pago, g.cuenta);
+        }
+        if (!paymentRecorded(g.estado)) return Object.assign(g, { fecha_reembolso: null, reembolsado_desde: null, origen_fondos: null, monto_reembolsado: 0 });
+        const partial = isPartial(g.estado), debt = DEBT_STATES.includes(g.estado);
+        if (has('estado') && ask) {
+            const answer = await Hoja.ask(g.estado, [
+                { key: 'fecha_reembolso', label: 'Fecha del pago', type: 'date', required: true, value: g.fecha_reembolso || today() },
+                ...(partial ? [{ key: 'monto_reembolsado', label: `Monto pagado, de ${money(g.monto)}`, type: 'money', required: true, value: g.monto_reembolsado || '' }] : []),
+                { key: 'reembolsado_desde', label: 'Pagado desde (cuenta o medio)', type: 'text', value: g.reembolsado_desde || '' },
+                { key: 'origen_fondos', label: 'Origen de los fondos', type: 'select', options: FUND_SOURCES, required: debt, value: g.origen_fondos || '' },
+            ]);
+            if (!answer) return null;
+            Object.assign(g, answer);
+        }
+        if (!partial) g.monto_reembolsado = 0;
+        if (!g.fecha_reembolso && has('estado') && g.estado === 'Reembolsado') g.fecha_reembolso = today();
+        if ((partial || debt) && !g.fecha_reembolso) throw new Error('Falta la fecha del pago.');
+        if (partial && !(g.monto_reembolsado > 0 && g.monto_reembolsado < g.monto)) throw new Error('El monto pagado debe ser mayor que cero y menor que el gasto.');
+        if (debt && !g.origen_fondos) throw new Error('Falta el origen de los fondos.');
+        return g;
+    }
+    async function saveExpense(g, patch, context) {
+        const next = await settleExpense(g, patch, context);
+        return next && putRow('acct_expenses', g.id, expenseDb(next), g, mapExpense, expenseDb(g));
+    }
+    const paidOnly = g => paymentRecorded(g.estado) ? '' : 'Primero cambia el Estado a Reembolsado, Parcial o Deuda pagada.';
+    async function attachReceipt(g) {
+        const input = document.createElement('input');
+        input.type = 'file'; input.accept = 'image/*,application/pdf';
+        input.onchange = async () => {
+            try {
+                const path = await uploadReceipt(input.files[0]);
+                const { data, error } = await _supabase.from('acct_expenses').update({ receipt_path: path }).eq('id', g.id).select('*').single();
+                if (error) throw error;
+                Object.assign(g, mapExpense(data)); render(); toast('Recibo guardado.');
+            } catch (error) { alert('No se pudo guardar el recibo: ' + error.message); }
+        };
+        input.click();
     }
     function viewGastos(body) {
-        if (!$('acc-gq')) {
-            body.innerHTML = `<div class="card p-3 md:p-4 mb-3 md:mb-4">
-                <div class="flex gap-2 items-end">
-                  <div class="flex-1"><label class="lbl" for="acc-gq">Buscar</label><input id="acc-gq" placeholder="Descripción o proveedor" type="search"></div>
-                  <button type="button" class="soft md:hidden whitespace-nowrap" onclick="Acc.toggleFiltros()" id="acc-gfbtn">Filtros</button>
-                </div>
-                <div id="acc-gfil" class="hidden md:grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
-                  <div><label class="lbl" for="acc-gmes">Mes</label><select id="acc-gmes"></select></div>
-                  <div><label class="lbl" for="acc-gpag">Titular del pago</label><select id="acc-gpag"></select></div>
-                  <div><label class="lbl" for="acc-gest">Estado</label><select id="acc-gest"></select></div>
-                  <div><label class="lbl" for="acc-gcat">Categoría</label><select id="acc-gcat"></select></div>
-                  <div class="col-span-2 md:hidden"><label class="lbl" for="acc-gord">Ordenar por</label><select id="acc-gord">
-                    <option value="fecha|-1">Más recientes</option><option value="fecha|1">Más antiguos</option><option value="monto|-1">Monto mayor</option><option value="monto|1">Monto menor</option><option value="descripcion|1">Descripción A–Z</option></select></div>
-                </div></div>
-              <div class="flex flex-wrap items-center justify-between gap-3 mb-3"><p class="text-sm" id="acc-gsum"></p>
-                <span id="acc-bulk" class="hidden flex flex-wrap gap-2 items-center"><span class="text-xs opacity-70" id="acc-bulkn"></span><input type="date" id="acc-bulkd" style="width:auto">
-                <button class="soft" onclick="Acc.bulkSet('Reembolsado')">Marcar reembolsado</button><button class="soft" onclick="Acc.bulkSet('Aportado como capital')">Pasar a capital</button><button class="soft md:hidden" onclick="Acc.clearSel()">Cancelar</button></span></div>
-              <div class="card overflow-hidden hidden md:block"><div class="overflow-auto max-h-[65vh]"><table class="t" id="acc-gtbl"></table></div></div>
-              <div class="md:hidden space-y-2" id="acc-gcards"></div>`;
-            $('acc-gq').oninput = e => { gf.q = e.target.value; gLimit = 50; tablaGastos(); };
-            [['acc-gmes', 'mes'], ['acc-gpag', 'pag'], ['acc-gest', 'est'], ['acc-gcat', 'cat']].forEach(([id, k]) => $(id).onchange = e => { gf[k] = e.target.value; gLimit = 50; tablaGastos(); });
-            $('acc-gord').onchange = e => { const [k, d] = e.target.value.split('|'); sortState.gastos = { k, d: Number(d) }; tablaGastos(); };
-        }
-        $('acc-gord').value = `${sortState.gastos.k}|${sortState.gastos.d}`;
-        fill($('acc-gmes'), months().slice().reverse().map(m => ({ v: m, t: mesLabel(m) })), 'Todos');
-        fill($('acc-gpag'), PAGADORES, 'Todos'); fill($('acc-gest'), [...ESTADOS, ...DEBT_STATES], 'Todos'); fill($('acc-gcat'), db.categorias.map(c => c.name), 'Todas');
-        $('acc-gq').value = gf.q; $('acc-gmes').value = gf.mes; $('acc-gpag').value = gf.pag; $('acc-gest').value = gf.est; $('acc-gcat').value = gf.cat;
-        tablaGastos();
+        Hoja.table(body, {
+            id: 'gastos', label: 'Gastos', search: 'Buscar gasto o proveedor', newLabel: 'Gasto', newText: 'Escribe un gasto…',
+            rows: () => db.gastos, key: g => g.id, sorter: byDate, settle: settleExpense, save: saveExpense,
+            blank: filters => ({ fecha: today(), libro: 'LLC', pagado_por: 'LLC', estado: 'No aplica (pagó la LLC)', categoria: filters.cat || '', descripcion: '', proveedor: '', cuenta: '', metodo_pago: '', monto_reembolsado: 0, nota: '' }),
+            create: g => addRow('acct_expenses', { ...expenseDb(g), source: 'admin' }, 'gastos', mapExpense),
+            columns: [
+                { key: 'descripcion', label: 'Gasto', required: true },
+                { key: 'fecha', label: 'Fecha', type: 'date', today: true, required: true },
+                { key: 'monto', label: 'Monto', type: 'money', required: true, total: true },
+                { key: 'categoria', label: 'Categoría', type: 'select', required: true, options: () => db.categorias.map(c => c.name), tone: g => g.categoria === 'Revisar' ? 'low' : '' },
+                { key: 'cuenta', label: 'Cuenta o tarjeta', type: 'select', options: accountNames },
+                { key: 'pagado_por', label: 'Quién pagó', type: 'select', required: true, options: g => (findAccount(g?.cuenta)?.allowed_payers?.length ? findAccount(g.cuenta).allowed_payers : PAGADORES).map(p => ({ v: p, t: payerLabel(p) })) },
+                { key: 'estado', label: 'Estado', type: 'select', required: true, options: g => settlementOptions(g?.pagado_por || 'LLC', g?.libro || 'LLC'),
+                    tone: g => ['Pendiente', 'Parcial', 'Deuda pendiente', 'Deuda pagada parcialmente', 'Sin dato'].includes(g.estado) ? 'old' : ['Reembolsado', 'Deuda pagada'].includes(g.estado) ? 'ok' : '' },
+                { key: 'proveedor', label: 'Proveedor', list: () => db.gastos.map(g => g.proveedor) },
+                { key: 'metodo_pago', label: 'Método', type: 'select', options: Object.values(PAY_LABEL).filter(m => m !== 'Otro') },
+                { key: 'receipt', label: 'Recibo', type: 'link', get: g => g.draft ? '' : g.receipt ? 'Ver' : 'Adjuntar', open: g => g.receipt ? verRecibo(g.id) : attachReceipt(g) },
+                { key: 'nota', label: 'Nota' },
+                { key: 'fecha_reembolso', label: 'Fecha de pago', type: 'date', today: true, ro: paidOnly },
+                { key: 'monto_reembolsado', label: 'Pagado', type: 'money', get: g => paymentRecorded(g.estado) ? refundAmount(g) : null, ro: g => isPartial(g.estado) ? '' : 'Solo se escribe cuando el estado es parcial.' },
+                { key: 'reembolsado_desde', label: 'Pagado desde', ro: paidOnly, list: () => db.cuentas.map(a => a.name) },
+                { key: 'origen_fondos', label: 'Origen de fondos', type: 'select', options: FUND_SOURCES, ro: paidOnly },
+                { key: 'libro', label: 'Libro', type: 'select', required: true, options: LIBROS },
+                { key: 'origen', label: 'Registrado', ro: true, hide: true, get: g => g.fijo ? 'Gasto fijo' : ({ telefono: 'iPhone', cobros: 'Cobros', libro: 'Libro anterior' })[g.source] || 'Aquí' },
+            ],
+            filters: [
+                { key: 'mes', label: 'Todos los meses', options: monthOptions, test: (g, v) => !v || ym(g.fecha) === v },
+                { key: 'cat', label: 'Todas las categorías', options: () => db.categorias.map(c => c.name), test: (g, v) => !v || g.categoria === v },
+                { key: 'pag', label: 'Pagó cualquiera', options: PAGADORES, test: (g, v) => !v || g.pagado_por === v },
+                { key: 'est', label: 'Todos los estados', options: [...ESTADOS, ...DEBT_STATES], test: (g, v) => !v || g.estado === v },
+            ],
+            info: list => {
+                const pend = list.filter(g => reembolsable(g) && ['Pendiente', 'Parcial'].includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
+                const debt = list.filter(g => DEBT_STATES.slice(0, 2).includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
+                return [`${list.length} gastos`, `Por reembolsar a socios ${money(pend)}`, `Deuda de la LLC ${money(debt)}`];
+            },
+            actions: [
+                { label: 'Abrir ficha', need: 'row', run: ({ row }) => openGasto(row.id) },
+                { label: 'Marcar reembolsado', need: 'rows', run: context => settleMany(context, 'Reembolsado') },
+                { label: 'Pasar a capital', need: 'rows', run: context => settleMany(context, 'Aportado como capital') },
+                { label: 'Eliminar', need: 'rows', run: ({ rows, saveMany, clear }) => {
+                    if (confirm(rows.length === 1 ? `¿Eliminar «${rows[0].descripcion}»? Deja de contar en los totales.` : `¿Eliminar ${rows.length} gastos? Dejan de contar en los totales.`)) { clear(); return saveMany(rows, null, g => hideRow('acct_expenses', g.id, g, 'gastos')); }
+                } },
+            ],
+        });
     }
-    let visibles = [];
-    function tablaGastos() {
-        const q = gf.q.toLowerCase();
-        const list = sortList('gastos', db.gastos.filter(g => (!q || (g.descripcion + ' ' + g.proveedor).toLowerCase().includes(q)) && (!gf.mes || ym(g.fecha) === gf.mes)
-            && (!gf.pag || g.pagado_por === gf.pag) && (!gf.est || g.estado === gf.est) && (!gf.cat || g.categoria === gf.cat)));
-        visibles = list.map(g => g.id);
-        const total = list.reduce((s, g) => s + g.monto, 0);
-        const pend = list.filter(g => reembolsable(g) && ['Pendiente', 'Parcial'].includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
-        const debt = list.filter(g => DEBT_STATES.slice(0, 2).includes(g.estado)).reduce((s, g) => s + g.monto - refundAmount(g), 0);
-        $('acc-gsum').innerHTML = `<b>${list.length}</b> gastos · total <b>${money(total)}</b> · pendiente de reembolso <b>${money(pend)}</b> · deuda pendiente de la LLC <b>${money(debt)}</b>`;
-        $('acc-gtbl').innerHTML = `<thead><tr><th><input type="checkbox" onchange="Acc.selAll(this)" aria-label="Seleccionar todos"></th>${th('gastos', 'fecha', 'Fecha')}${th('gastos', 'descripcion', 'Descripción')}${th('gastos', 'categoria', 'Categoría')}${th('gastos', 'monto', 'Monto', 'num')}${th('gastos', 'pagado_por', 'Pagado desde')}${th('gastos', 'estado', 'Estado')}<th>Origen de liquidación</th><th></th></tr></thead><tbody>` +
-            list.map(g => `<tr><td><input type="checkbox" ${sel.has(g.id) ? 'checked' : ''} onchange="Acc.toggleSel('${g.id}', this.checked)" aria-label="Seleccionar"></td>
-              <td class="whitespace-nowrap">${fdate(g.fecha)}</td>
-              <td><div>${esc(g.descripcion)}${g.receipt ? ` <button class="text-[11px] text-[#B76E88] underline" onclick="Acc.verRecibo('${g.id}')">recibo</button>` : ''}</div><div class="text-[11px] opacity-60">${esc(g.proveedor)}${g.libro !== 'LLC' ? ` <span class="badge ${g.libro.startsWith('NJ') ? 'b-nj' : 'b-sd'}">${esc(g.libro.startsWith('NJ') ? 'NJ fuera' : g.libro)}</span>` : ''}${/jornada NJ/.test(g.nota) ? ' <span class="badge b-nj">viaje NJ</span>' : ''}${g.source === 'telefono' ? ' <span class="badge b-llc">teléfono</span>' : ''}${g.fijo ? ' <span class="badge b-cap">fijo</span>' : ''}</div></td>
-              <td class="text-xs">${esc(g.categoria)}${g.categoria === 'Revisar' ? ' <span class="badge b-sd">revisar</span>' : ''}</td>
-              <td class="num">${money(g.monto)}</td><td class="text-xs whitespace-nowrap">${esc(paidFrom(g))}</td>
-              <td>${badgeEstado(g.estado)}${isPartial(g.estado) ? ` <span class="text-xs">${money(refundAmount(g))}</span>` : ''}${g.fecha_reembolso ? `<div class="text-[10px] opacity-60 mt-1">${fdate(g.fecha_reembolso)}</div>` : ''}</td>
-              <td class="text-xs">${esc(refundFrom(g) || '—')}</td>
-              <td><button class="text-xs text-[#B76E88] hover:underline" onclick="Acc.openGasto('${g.id}')">Editar</button></td></tr>`).join('') + '</tbody>';
-        // Phone: one card per expense; tap to edit, the box selects it for the bulk actions.
-        const corto = c => ({ 'Insumos y productos de tratamiento': 'Insumos', 'Envíos y aranceles de importación': 'Envíos', 'Comidas de negocio (50%)': 'Comidas',
-            'Equipo menor y mobiliario': 'Equipo menor', 'Software y suscripciones': 'Software', 'Limpieza y suministros': 'Limpieza', 'Licencias, trámites y legal': 'Trámites' }[c] || c);
-        $('acc-gcards').innerHTML = list.slice(0, gLimit).map(g => `<div class="gcard" onclick="Acc.openGasto('${g.id}')">
-              <input type="checkbox" class="mt-1 w-5 h-5 accent-[#B76E88] shrink-0" ${sel.has(g.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="Acc.toggleSel('${g.id}', this.checked)" aria-label="Seleccionar">
-              <div class="flex-1 min-w-0">
-                <div class="flex justify-between gap-2"><p class="text-[15px] font-medium leading-snug break-words min-w-0">${esc(g.descripcion)}</p><p class="text-[15px] font-semibold whitespace-nowrap">${money(g.monto)}</p></div>
-                <p class="text-[12px] opacity-60 mt-0.5">${fdate(g.fecha)} · ${esc(corto(g.categoria))}${g.proveedor ? ' · ' + esc(g.proveedor) : ''}</p>
-                <div class="flex flex-wrap gap-1 mt-1.5 items-center"><span class="badge b-llc">${esc(paidFrom(g))}</span>${badgeEstado(g.estado)}${g.categoria === 'Revisar' ? '<span class="badge b-sd">revisar</span>' : ''}${g.libro !== 'LLC' ? '<span class="badge b-nj">NJ fuera</span>' : ''}${g.source === 'telefono' ? '<span class="badge b-llc">teléfono</span>' : ''}${g.fijo ? '<span class="badge b-cap">fijo</span>' : ''}${g.receipt ? `<button class="text-[12px] text-[#B76E88] underline" onclick="event.stopPropagation();Acc.verRecibo('${g.id}')">recibo</button>` : ''}</div>
-                ${paymentRecorded(g.estado) ? `<p class="text-xs mt-1">${refundRecorded(g.estado) ? 'Reembolso' : 'Pago de deuda'} ${money(refundAmount(g))}${refundFrom(g) ? ' · ' + esc(refundFrom(g)) : ''}</p>` : ''}
-              </div></div>`).join('') +
-            (list.length > gLimit ? `<button class="soft w-full" onclick="Acc.masGastos()">Ver ${Math.min(50, list.length - gLimit)} más</button>` : '') +
-            (list.length ? '' : '<p class="text-sm opacity-60 text-center py-8">No hay gastos con estos filtros.</p>');
-        updateBulk();
-    }
-    let gLimit = 50;
-    function masGastos() { gLimit += 50; tablaGastos(); }
-    function toggleFiltros() { const f = $('acc-gfil'); f.classList.toggle('hidden'); f.classList.toggle('grid'); }
-    function clearSel() { sel.clear(); tablaGastos(); }
-    function updateBulk() {
-        const b = $('acc-bulk'); if (!b) return;
-        b.classList.toggle('hidden', !sel.size); $('acc-bulkn').textContent = sel.size + ' seleccionados';
-        b.classList.toggle('bulkbar', !!sel.size && window.innerWidth < 768);   // phone: fixed bar at the bottom
-    }
-    function toggleSel(id, on) { on ? sel.add(id) : sel.delete(id); updateBulk(); }
-    function selAll(cb) { visibles.forEach(id => cb.checked ? sel.add(id) : sel.delete(id)); tablaGastos(); }
-    async function bulkSet(estado) {
-        const d = $('acc-bulkd').value || today();
-        const eligible = db.gastos.filter(g => sel.has(g.id) && reembolsable(g) && g.estado === 'Pendiente');
-        const ids = eligible.map(g => g.id);
-        if (!ids.length) { toast('La selección no incluye gastos de socios sin reembolso registrado.'); return; }
-        const { error } = await _supabase.from('acct_expenses').update({ reimb_status: estado, reimbursed_on: estado === 'Reembolsado' ? d : null }).in('id', ids).eq('reimb_status', 'Pendiente').in('paid_by', PAGADORES.slice(3));
-        if (error) { alert('No se pudo guardar: ' + error.message); return; }
-        sel.clear(); await refresh(); toast(estado === 'Reembolsado' ? `${ids.length} gastos marcados como reembolsados.` : `${ids.length} gastos pasaron a capital.`);
+    async function settleMany({ rows, saveMany, clear }, estado) {
+        const eligible = rows.filter(g => reembolsable(g) && g.estado === 'Pendiente');
+        if (!eligible.length) { toast('La selección no incluye gastos de socios sin reembolso registrado.'); return; }
+        const total = `${eligible.length} ${eligible.length === 1 ? 'gasto' : 'gastos'}, ${money(eligible.reduce((s, g) => s + g.monto, 0))}.`;
+        const answer = estado === 'Reembolsado'
+            ? await Hoja.ask('Marcar reembolsado', [{ key: 'fecha_reembolso', label: 'Fecha del reembolso', type: 'date', required: true, value: today() }], { note: total })
+            : confirm(`¿Pasar a capital ${total}`.replace(/\.$/, '?')) && {};
+        if (!answer) return;
+        clear();
+        const n = await saveMany(eligible, { estado, ...answer });
+        toast(estado === 'Reembolsado' ? `${n} gastos marcados como reembolsados.` : `${n} gastos pasaron a capital.`);
     }
 
     // ---------- expense and movement forms
@@ -560,17 +629,11 @@
         const updateSettlementOptions = (preferred, keepLegacy = false) => {
             const payer = $('acc-g-pag').value;
             const state = $('acc-g-est');
-            const company = companyPayer(payer);
-            const tracksDebt = company && $('acc-g-lib').value === 'LLC';
-            const options = company
-                ? [...(tracksDebt ? DEBT_STATES : []), 'No aplica (pagó la LLC)', 'Sin dato']
-                : ESTADOS.filter(status => status !== 'No aplica (pagó la LLC)');
+            const company = companyPayer(payer), ledger = $('acc-g-lib').value;
+            const options = settlementOptions(payer, ledger);
             if (keepLegacy && preferred && !options.includes(preferred)) options.push(preferred);
             fill(state, options);
-            const method = paymentMethodKey($('acc-g-metodo').value);
-            const account = findAccount($('acc-g-cuenta').value);
-            const credit = method === 'credit' || !method && account?.methods.includes('credit');
-            const fallback = company ? (tracksDebt && credit ? DEBT_STATES[0] : 'No aplica (pagó la LLC)') : 'Pendiente';
+            const fallback = settlementDefault(payer, ledger, $('acc-g-metodo').value, $('acc-g-cuenta').value);
             state.value = options.includes(preferred) ? preferred : fallback;
             $('acc-g-est-label').textContent = company ? 'Estado de la deuda' : 'Estado del reembolso';
             updateSettlementFields();
@@ -776,7 +839,7 @@
     }
 
     // ---------- Socios
-    function viewSocios(body) {
+    function sociosCards() {
         const last = months().slice(-1)[0];
         const cards = SOCIOS.map(s => { const a = socioAcumulado(s, last);
             return `<div class="card p-5"><div class="flex items-baseline justify-between"><h3 class="text-3xl italic">${s}</h3><span class="lbl">${SHARE(s) * 100}% de la LLC</span></div>
@@ -786,14 +849,57 @@
                 <div><p class="lbl">La LLC le debe</p><p class="text-xl font-semibold">${money(a.debe)}</p><p class="text-[11px] opacity-60">gastos por reembolsar</p></div>
                 <div><p class="lbl">Préstamos</p><p class="text-xl font-semibold">${money(a.prestamo)}</p><p class="text-[11px] opacity-60">saldo</p></div></div>
               <div class="flex flex-wrap gap-2 mt-4"><button class="soft" onclick="Acc.openMov(null, '${s}')">+ Aporte</button><button class="soft" onclick="Acc.openFund('${s}')">+ ${fundName(s)}</button><button class="soft" onclick="Acc.verEstado('${s}')">Ver estado de cuenta</button></div></div>`; }).join('');
-        const list = sortList('mov', db.movimientos);
-        body.innerHTML = `<div class="grid md:grid-cols-2 gap-4 mb-6">${cards}</div><h3 class="text-2xl italic mb-3">Movimientos de los socios</h3>
-          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('mov', 'fecha', 'Fecha')}${th('mov', 'socio', 'Socio')}${th('mov', 'tipo', 'Tipo')}${th('mov', 'concepto', 'Concepto')}${th('mov', 'monto', 'Monto', 'num')}${th('mov', 'confirmado', 'Estado')}<th></th></tr></thead><tbody>` +
-            list.map(m => `<tr><td class="whitespace-nowrap">${fdate(m.fecha)}</td><td class="whitespace-nowrap">${esc(m.socio)}</td><td class="text-xs">${esc(m.fondo ? movLabel(m) : m.tipo)}</td>
-              <td><div>${esc(m.concepto)}</div>${m.destino ? `<div class="text-xs">Destinado a ${esc(m.destino)} · ${money(m.asignado)} · ${esc(m.detalle)}</div>` : ''}${m.metodo || m.cuenta ? `<div class="text-xs">${esc([m.metodo, m.cuenta].filter(Boolean).join(' · '))}</div>` : ''}${m.nota ? `<div class="text-[11px] opacity-60">${esc(m.nota)}</div>` : ''}</td>
-              <td class="num ${m.tipo.startsWith('Retiro') || m.tipo.startsWith('Pago') ? 'neg' : ''}">${money(m.monto)}</td>
-              <td>${m.confirmado ? '<span class="badge b-ok">Confirmado</span>' : '<span class="badge b-pend">Por confirmar</span>'}</td>
-              <td><button class="text-xs text-[#B76E88] hover:underline" onclick="Acc.openMov('${m.id}')">Editar</button></td></tr>`).join('') + '</tbody></table></div></div>';
+        return `<div class="grid md:grid-cols-2 gap-4 mb-5">${cards}</div>`;
+    }
+    const IS_IN = m => m.tipo === 'Aporte de capital';
+    const movDb = m => ({ moved_on: m.fecha, partner: m.socio, kind: m.tipo, capital_fund: !!m.fondo, amount: m.monto, concept: m.concepto, confirmed: !!m.confirmado,
+        allocation_kind: m.destino || null, allocation_amount: m.destino ? m.asignado : null, allocation_detail: m.destino ? m.detalle : null, payment_method: m.metodo || null, receiving_account: m.cuenta || null });
+    function settleMov(prev, patch) {
+        const { tipoLabel, ...rest } = patch, m = { ...prev, ...rest };
+        if (tipoLabel) { m.fondo = tipoLabel === FUND_IN || tipoLabel === FUND_OUT; m.tipo = tipoLabel === FUND_IN ? 'Aporte de capital' : tipoLabel === FUND_OUT ? 'Retiro de capital' : tipoLabel; }
+        if (!IS_IN(m)) Object.assign(m, { destino: null, asignado: 0, detalle: null, metodo: null, cuenta: null });
+        if ('monto' in patch && !(m.monto > 0)) throw new Error('Escribe un monto mayor que cero.');
+        if (m.destino && m.asignado > m.monto) throw new Error('El monto destinado es mayor que el aporte. Abre la ficha para corregirlo.');
+        return m;
+    }
+    function viewSocios(body) {
+        body.innerHTML = '<div data-cards></div><div data-sheet></div>';
+        const cards = () => { body.querySelector('[data-cards]').innerHTML = sociosCards(); };
+        const inOnly = m => IS_IN(m) ? '' : 'Solo se usa en los aportes.';
+        cards();
+        Hoja.table(body.querySelector('[data-sheet]'), {
+            id: 'socios', label: 'Movimientos de los socios', search: 'Buscar movimiento', newLabel: 'Movimiento', newText: 'Escribe un movimiento…',
+            rows: () => db.movimientos, key: m => m.id, sorter: byDate, settle: settleMov,
+            blank: filters => ({ fecha: today(), socio: filters.socio || '', tipo: 'Aporte de capital', fondo: false, monto: null, concepto: '', confirmado: true, nota: '', asignado: 0 }),
+            save: async (m, patch) => { const back = await putRow('acct_partner_movements', m.id, movDb(settleMov(m, patch)), m, mapMov, movDb(m)); refreshPayIncomeIfOpen(m.fecha); return back; },
+            create: m => addRow('acct_partner_movements', movDb(m), 'movimientos', mapMov),
+            after: cards,
+            columns: [
+                { key: 'concepto', label: 'Concepto', required: true },
+                { key: 'fecha', label: 'Fecha', type: 'date', today: true, required: true },
+                { key: 'socio', label: 'Socio', type: 'select', required: true, options: [...SOCIOS, 'Ambos (50/50)'] },
+                { key: 'tipoLabel', label: 'Tipo', type: 'select', required: true, get: movLabel, options: ['Aporte de capital', 'Retiro de capital', FUND_IN, FUND_OUT, 'Préstamo del socio', 'Pago de préstamo al socio'] },
+                { key: 'monto', label: 'Monto', type: 'money', required: true, tone: m => /^(Retiro|Pago)/.test(m.tipo) ? 'old' : '' },
+                { key: 'confirmado', label: 'Confirmado', type: 'bool', tone: m => m.confirmado ? 'ok' : 'low' },
+                { key: 'metodo', label: 'Método', ro: inOnly, max: 80 },
+                { key: 'cuenta', label: 'Cuenta que recibe', ro: inOnly, max: 120, list: () => db.cuentas.map(a => a.name) },
+                { key: 'destino', label: 'Uso previsto', type: 'link', get: m => m.draft || !IS_IN(m) ? '' : m.destino ? `${m.destino} · ${money(m.asignado)} · ${m.detalle}` : 'Asignar', open: m => openMov(m.id) },
+                { key: 'nota', label: 'Nota', ro: 'Esta nota viene del Libro anterior.' },
+            ],
+            filters: [
+                { key: 'socio', label: 'Todos los socios', options: [...SOCIOS, 'Ambos (50/50)'], test: (m, v) => !v || m.socio === v },
+                { key: 'mes', label: 'Todos los meses', options: monthOptions, test: (m, v) => !v || ym(m.fecha) === v },
+                { key: 'tipo', label: 'Todos los tipos', options: ['Aporte de capital', 'Retiro de capital', FUND_IN, FUND_OUT, 'Préstamo del socio', 'Pago de préstamo al socio'], test: (m, v) => !v || movLabel(m) === v },
+            ],
+            info: list => [`${list.length} movimientos`, list.some(m => !m.confirmado) ? `${list.filter(m => !m.confirmado).length} por confirmar` : ''],
+            actions: [
+                { label: 'Abrir ficha', need: 'row', run: ({ row }) => openMov(row.id) },
+                { label: 'Eliminar', need: 'rows', run: async ({ rows, saveMany, clear }) => {
+                    if (!confirm(rows.length === 1 ? `¿Eliminar «${rows[0].concepto}»?` : `¿Eliminar ${rows.length} movimientos?`)) return;
+                    clear(); await saveMany(rows, null, m => hideRow('acct_partner_movements', m.id, m, 'movimientos')); refreshPayIncomeIfOpen();
+                } },
+            ],
+        });
     }
 
     // ---------- Estado de cuenta
@@ -934,28 +1040,50 @@
         dialog.showModal();
     }
 
+    // Deposit accounts only (not credit/debit cards); a saved name stays even if it is no longer active.
+    const incomeAccountNames = row => db.cuentas.filter(a => (a.active && (a.methods || []).some(k => k !== 'credit' && k !== 'debit')) || a.name === row?.cuenta).map(a => a.name);
+    const incomeDb = i => ({ received_on: i.fecha || null, amount: i.monto, client: i.cliente, service: i.servicio || null, category: i.categoria || null, method: i.metodo || null, receiving_account: i.cuenta || null, ledger: i.libro, note: i.nota || null });
     function viewIngresos(body) {
-        const list = sortList('ing', db.ingresos);
-        body.innerHTML = `<div class="card p-4 mb-4 text-sm">Los cobros nuevos salen de <b>Cobros</b>. Los de antes vienen del Libro Contable. Todo cobro a un cliente es ingreso de la LLC, con cualquier método de pago.</div>
-          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('ing', 'fecha', 'Fecha')}${th('ing', 'cliente', 'Cliente')}${th('ing', 'servicio', 'Servicio')}${th('ing', 'categoria', 'Categoría')}${th('ing', 'metodo', 'Método')}${th('ing', 'cuenta', 'Cuenta')}${th('ing', 'monto', 'Venta', 'num')}${th('ing', 'impuesto', 'Impuesto', 'num')}${th('ing', 'total', 'Total cobrado', 'num')}${th('ing', 'libro', 'Libro')}<th></th></tr></thead><tbody>` +
-            list.map(i => `<tr class="${i.anulado ? 'opacity-40 line-through' : ''}"><td class="whitespace-nowrap">${i.fecha ? fdate(i.fecha) : '<span class="badge b-sd">sin fecha</span>'}</td><td>${esc(i.cliente)}</td>
-              <td><div>${esc(i.servicio)}</div>${i.nota ? `<div class="text-[11px] opacity-60">${esc(i.nota)}</div>` : ''}</td><td class="text-xs whitespace-nowrap">${esc(i.categoria)}</td>
-              <td class="text-xs">${esc(i.metodo)}</td><td class="text-xs">${i.cuenta ? esc(i.cuenta) : i.anulado ? '' : '<span class="badge b-sd">sin cuenta</span>'}</td><td class="num">${i.monto == null ? '<span class="badge b-sd">falta</span>' : money(i.monto)}</td>${cell(i.impuesto || 0)}
-              <td class="num">${i.total == null ? '' : money(i.total)}${i.original != null ? `<div class="text-[11px] opacity-70">Original ${money(i.original)}</div>` : ''}${i.propina ? `<div class="text-[11px] opacity-70">Propina ${money(i.propina)}</div>` : ''}${i.conjunto ? '<div class="text-[11px] opacity-70">Cobro conjunto</div>' : ''}</td>
-              <td><span class="badge ${i.anulado ? 'b-sd' : i.libro === 'LLC' ? 'b-llc' : 'b-nj'}">${i.anulado ? 'Anulado' : i.libro === 'LLC' ? (i.tabla === 'payments' ? 'Cobros' : 'LLC') : esc(i.libro)}</span></td>
-              <td>${i.anulado ? '' : `<div class="flex gap-2">
-                <button type="button" class="soft" data-income-id="${esc(i.id)}">Editar</button>
-                <button type="button" class="soft text-red-700" data-remove-income="${esc(i.id)}">${i.tabla === 'payments' ? 'Anular cobro' : 'Eliminar ingreso'}</button>
-              </div>`}</td></tr>`).join('') + '</tbody></table></div></div>';
-        body.querySelectorAll('[data-income-id]').forEach(button => {
-            button.onclick = () => editIncome(button.dataset.incomeId);
-        });
-        body.querySelectorAll('[data-remove-income]').forEach(button => {
-            button.onclick = () => {
-                const income = db.ingresos.find(row => row.id === button.dataset.removeIncome);
-                if (!income || income.anulado) return;
-                return income.tabla === 'payments' ? voidPayment(income.pid, income.conjunto) : deleteBookIncome(income.id.slice(4));
-            };
+        const own = i => i.anulado ? 'Este cobro está anulado.' : i.tabla === 'payments' ? 'Este ingreso viene de Cobros: usa «Abrir ficha» para corregirlo.' : '';
+        Hoja.table(body, {
+            id: 'ingresos', label: 'Ingresos', search: 'Buscar cliente o servicio', newLabel: 'Otro ingreso', newText: 'Escribe quién pagó…',
+            help: 'Los cobros a clientes salen solos de Cobros y se corrigen allá.',
+            rows: () => db.ingresos, key: i => i.id, sorter: byDate,
+            blank: () => ({ tabla: 'acct_income', fecha: today(), cliente: '', servicio: '', categoria: 'Otro ingreso', metodo: '', monto: null, libro: 'LLC', nota: '' }),
+            save: async (i, patch) => { const back = await putRow('acct_income', i.id.slice(4), incomeDb({ ...i, ...patch }), i, mapIncome, incomeDb(i)); refreshPayIncomeIfOpen(i.fecha); return back; },
+            create: i => {
+                if (!(i.monto > 0)) throw new Error('Escribe un monto mayor que cero.');
+                if (!i.cuenta) throw new Error('Elige la cuenta a la que entró el dinero.');
+                return addRow('acct_income', { ...incomeDb(i), source: 'admin' }, 'ingresos', mapIncome);
+            },
+            counts: i => !i.anulado, rowClass: i => i.anulado ? 'void' : '',
+            columns: [
+                { key: 'cliente', label: 'Cliente u origen', required: true, ro: own },
+                { key: 'fecha', label: 'Fecha', type: 'date', today: true, required: true, ro: own },
+                { key: 'servicio', label: 'Servicio o concepto', required: true, ro: own },
+                { key: 'monto', label: 'Venta', type: 'money', negative: true, required: true, total: true, ro: own },
+                { key: 'impuesto', label: 'Impuesto', type: 'money', ro: true, total: true, get: i => i.impuesto || null },
+                { key: 'propina', label: 'Propina', type: 'money', ro: true, hide: true, get: i => i.propina || null },
+                { key: 'total', label: 'Total cobrado', type: 'money', ro: true, total: true },
+                { key: 'metodo', label: 'Método', ro: own, list: () => Object.values(PAY_LABEL) },
+                { key: 'cuenta', label: 'Cuenta donde entró', type: 'select', ro: own, options: incomeAccountNames,
+                    tone: i => !i.cuenta && !i.anulado && !i.draft ? 'low' : '' },
+                { key: 'categoria', label: 'Categoría', ro: own, list: () => db.ingresos.map(i => i.categoria) },
+                { key: 'viene', label: 'Viene de', ro: true, get: i => i.draft ? '' : i.anulado ? 'Anulado' : i.tabla === 'payments' ? i.conjunto ? 'Cobro conjunto' : 'Cobros' : 'Libro' },
+                { key: 'original', label: 'Total original', type: 'money', ro: true, hide: true },
+                { key: 'libro', label: 'Libro', type: 'select', required: true, options: LIBROS, ro: own },
+                { key: 'nota', label: 'Nota', ro: own },
+            ],
+            filters: [
+                { key: 'mes', label: 'Todos los meses', options: monthOptions, test: (i, v) => !v || ym(i.fecha) === v },
+                { key: 'cat', label: 'Todas las categorías', options: () => [...new Set(db.ingresos.map(i => i.categoria).filter(Boolean))].sort(), test: (i, v) => !v || i.categoria === v },
+                { key: 'viene', label: 'De Cobros y del libro', options: [{ v: 'payments', t: 'Solo Cobros' }, { v: 'acct_income', t: 'Solo libro' }], test: (i, v) => !v || i.tabla === v },
+            ],
+            info: list => [`${list.filter(i => !i.anulado).length} ingresos`, list.some(i => i.anulado) ? `${list.filter(i => i.anulado).length} anulados` : ''],
+            actions: [
+                { label: 'Abrir ficha', need: 'row', run: ({ row }) => editIncome(row.id) },
+                { label: 'Eliminar o anular', need: 'row', run: ({ row }) => row.anulado ? null : row.tabla === 'payments' ? voidPayment(row.pid, row.conjunto) : deleteBookIncome(row.id.slice(4)) },
+            ],
         });
     }
 
@@ -988,60 +1116,88 @@
         r.estado = d?.status || 'Pendiente';
         return r;
     }
-    const dmoney = v => v == null ? '<span class="opacity-40">sin dato</span>' : money(v);
     function declAlerts(r) {
         const d = r.decl, out = [];
-        if (r.estado !== 'Presentada') {
-            if (r.vence < today()) out.push(r.total ? '<span class="badge b-sd">vencida sin presentar</span>' : '<span class="badge b-pend">sin registrar</span>');
-            return out;
-        }
-        if (d.tax_due != null && Math.abs(d.tax_due - r.total) >= 0.01) out.push(`<span class="badge b-pend" title="Impuesto cobrado en Cobros: ${money(r.total)}">difiere de Cobros (${money(r.total)})</span>`);
-        if (d.tax_due != null && d.amount_paid != null && d.amount_paid + 0.005 < d.tax_due) out.push(`<span class="badge b-sd">falta pagar ${money(r2(d.tax_due - d.amount_paid))}</span>`);
-        if (d.filed_on && d.filed_on > r.vence) out.push('<span class="badge b-sd">presentada tarde</span>');
-        if (!d.return_path) out.push('<span class="badge b-pend">falta PDF ST-100</span>');
-        if (!d.confirmation_path) out.push('<span class="badge b-pend">falta PDF confirmación</span>');
+        if (r.estado !== 'Presentada') return r.vence < today() ? [r.total ? 'Vencida sin presentar' : 'Sin registrar'] : out;
+        if (d.tax_due != null && Math.abs(d.tax_due - r.total) >= 0.01) out.push(`Difiere de Cobros (${money(r.total)})`);
+        if (d.tax_due != null && d.amount_paid != null && d.amount_paid + 0.005 < d.tax_due) out.push(`Falta pagar ${money(r2(d.tax_due - d.amount_paid))}`);
+        if (d.filed_on && d.filed_on > r.vence) out.push('Presentada tarde');
+        if (!d.return_path) out.push('Falta PDF ST-100');
+        if (!d.confirmation_path) out.push('Falta PDF de confirmación');
         return out;
     }
-    function declDetail(r) {
-        const d = r.decl;
-        if (!d) return '';
-        const item = (label, value, strong) => `<div><div class="lbl">${label}</div><div class="${strong ? 'font-bold' : ''} tabular-nums">${value}</div></div>`;
-        const doc = (key, label) => d[key] ? `<button type="button" class="soft" onclick="Acc.verDeclaracion('${r.inicio}','${key}')">📄 ${label}</button>` : '';
-        const alerts = declAlerts(r);
-        return `<tr class="st100"><td colspan="9" style="background:#FDFBFC"><div style="width:0;min-width:100%">
-            <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-4 gap-y-2 text-sm">
-              ${item('Presentada el', d.filed_on ? fdate(d.filed_on) : '<span class="opacity-40">—</span>')}
-              ${item('Confirmación', d.confirmation ? `<span class="font-mono">${esc(d.confirmation)}</span>` : '<span class="opacity-40">—</span>')}
-              ${item('Ventas brutas', dmoney(d.gross_sales))}
-              ${item('Ventas no gravables', dmoney(d.nontaxable_sales))}
-              ${item('Ventas gravables', dmoney(d.taxable_sales))}
-              ${item('Impuesto declarado', dmoney(d.tax_due), true)}
-              ${item('Monto pagado', dmoney(d.amount_paid), true)}
-            </div>
-            <div class="flex flex-wrap gap-2 items-center mt-3 text-xs">${doc('return_path', 'Ver PDF ST-100')}${doc('confirmation_path', 'Ver confirmación')}${alerts.join('')}${d.note ? `<span class="opacity-70">${esc(d.note)}</span>` : ''}</div>
-          </div></td></tr>`;
+    const TAX_MONEY = ['gross_sales', 'nontaxable_sales', 'taxable_sales', 'tax_due', 'amount_paid'];
+    const TAX_FIELDS = ['filed_on', 'confirmation', ...TAX_MONEY, 'note'];
+    const taxRow = q => { const r = trimestreData(q); return { ...r, ...Object.fromEntries(TAX_FIELDS.map(k => [k, r.decl?.[k] ?? null])) }; };
+    // Same rules as the form: a filed return has a date, and taxable = gross − non-taxable unless typed by hand.
+    function settleTax(r, patch) {
+        const d = { ...r, ...patch }, has = key => key in patch;
+        if (has('filed_on') && d.filed_on && !has('estado')) d.estado = 'Presentada';
+        if (d.estado === 'Presentada' && !d.filed_on) throw new Error('Escribe primero la fecha en «Presentada el».');
+        if (d.gross_sales != null && d.nontaxable_sales != null && d.nontaxable_sales > d.gross_sales) throw new Error('Las ventas no gravables no pueden ser mayores que las ventas brutas.');
+        const byHand = r.taxable_sales != null && r.gross_sales != null && Math.abs(r.taxable_sales - (r.gross_sales - (r.nontaxable_sales || 0))) >= 0.005;
+        if ((has('gross_sales') || has('nontaxable_sales')) && !has('taxable_sales') && !byHand) d.taxable_sales = d.gross_sales == null ? null : r2(d.gross_sales - (d.nontaxable_sales || 0));
+        return { status: d.estado, ...Object.fromEntries(TAX_FIELDS.map(k => [k, d[k] === '' ? null : d[k] ?? null])) };
+    }
+    async function saveTax(r, patch) {
+        const send = async values => {
+            const { data, error } = await _supabase.from('acct_sales_tax_returns').upsert({ period_start: r.inicio + '-01', ...values, updated_at: new Date().toISOString(), ...(r.decl ? {} : { created_by: await userId() }) }, { onConflict: 'period_start' }).select('*').single();
+            if (error) throw new Error(error.message);
+            db.declaraciones.set(r.inicio, data);
+            Object.assign(r, taxRow(trimestres().find(q => q.inicio === r.inicio)));
+        };
+        const before = { status: r.estado, ...Object.fromEntries(TAX_FIELDS.map(k => [k, r[k]])) };
+        await send(settleTax(r, patch));
+        return () => send(before);
     }
     function viewImpuestos(body) {
-        const rows = trimestres().map(trimestreData);
-        const presentadas = rows.filter(r => r.estado === 'Presentada');
-        const atrasadas = rows.filter(r => r.estado !== 'Presentada' && r.vence < today());
-        const proxima = rows.filter(r => r.estado !== 'Presentada' && r.vence >= today()).sort((a, b) => a.vence.localeCompare(b.vence))[0];
-        const anio = today().slice(0, 4), pagadoAnio = presentadas.filter(r => (r.decl.filed_on || '').startsWith(anio)).reduce((sum, r) => sum + (r.decl.amount_paid || 0), 0);
-        const kpi = (label, value, extra = '') => `<div class="card p-4"><div class="lbl">${label}</div><div class="text-xl font-bold mt-1">${value}</div>${extra ? `<div class="text-xs opacity-60 mt-0.5">${extra}</div>` : ''}</div>`;
-        body.innerHTML = `<div class="card p-4 mb-4 text-sm">Impuesto cobrado a los clientes por trimestre de NY. No es ingreso de la LLC: se guarda y se paga al estado antes de la fecha límite. Solo cuenta lo cobrado en Cobros.
-            Debajo de cada trimestre está lo que se declaró en la ST-100; usa <strong>Registrar</strong> o <strong>Editar</strong> para anotar la declaración y subir sus PDF.</div>
-          ${db.sinDeclaraciones ? '<div class="card p-4 mb-4 text-sm text-red-700">Falta correr el SQL de supabase/migrations/20261216_sales_tax_returns.sql para guardar las declaraciones ST-100.</div>' : ''}
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            ${kpi('Declaraciones presentadas', presentadas.length, `de ${rows.length} trimestres`)}
-            ${kpi('Atrasadas sin presentar', atrasadas.length, atrasadas.map(r => r.label).join(', '))}
-            ${kpi('Próxima fecha límite', proxima ? fdate(proxima.vence) : '—', proxima ? `${proxima.label} · ${money(proxima.total)} cobrado` : '')}
-            ${kpi(`Pagado al estado en ${anio}`, money(r2(pagadoAnio)), 'según las declaraciones')}
-          </div>
-          <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr>${th('imp', 'inicio', 'Trimestre')}${th('imp', 'cobros', 'Cobros', 'num')}${th('imp', 'baseServ', 'Ventas servicios', 'num')}${th('imp', 'baseProd', 'Ventas productos', 'num')}${th('imp', 'taxServ', 'Impuesto servicios', 'num')}${th('imp', 'taxProd', 'Impuesto productos', 'num')}${th('imp', 'total', 'Total a pagar', 'num')}${th('imp', 'vence', 'Fecha límite')}${th('imp', 'estado', 'ST-100')}</tr></thead><tbody>` +
-            sortList('imp', rows).map(r => `<tr><td class="whitespace-nowrap font-semibold">${r.label}</td><td class="num">${r.cobros}</td>${cell(r.baseServ)}${cell(r.baseProd)}${cell(r.taxServ)}${cell(r.taxProd)}<td class="num font-bold">${money(r.total)}</td>
-              <td class="whitespace-nowrap">${fdate(r.vence)}</td>
-              <td><div class="flex flex-col items-start gap-1.5">${r.estado === 'Presentada' ? '<span class="badge b-ok">presentada</span>' : '<span class="badge b-pendr">pendiente</span>'}${!r.decl ? declAlerts(r).join('') : ''}
-                ${db.sinDeclaraciones ? '' : `<button type="button" class="soft" style="padding:5px 12px" onclick="Acc.openDeclaracion('${r.inicio}')">${r.decl ? 'Editar' : 'Registrar'}</button>`}</div></td></tr>${declDetail(r)}`).join('') + '</tbody></table></div></div>';
+        const rows = trimestres().map(taxRow);
+        const kpis = () => {
+            const presentadas = rows.filter(r => r.estado === 'Presentada');
+            const atrasadas = rows.filter(r => r.estado !== 'Presentada' && r.vence < today());
+            const proxima = rows.filter(r => r.estado !== 'Presentada' && r.vence >= today()).sort((a, b) => a.vence.localeCompare(b.vence))[0];
+            const anio = today().slice(0, 4), pagadoAnio = presentadas.filter(r => (r.filed_on || '').startsWith(anio)).reduce((sum, r) => sum + (r.amount_paid || 0), 0);
+            const kpi = (label, value, extra = '') => `<div class="card p-4"><div class="lbl">${label}</div><div class="text-xl font-bold mt-1">${value}</div>${extra ? `<div class="text-xs opacity-60 mt-0.5">${extra}</div>` : ''}</div>`;
+            body.querySelector('[data-cards]').innerHTML = `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                ${kpi('Declaraciones presentadas', presentadas.length, `de ${rows.length} trimestres`)}
+                ${kpi('Atrasadas sin presentar', atrasadas.length, atrasadas.map(r => r.label).join(', '))}
+                ${kpi('Próxima fecha límite', proxima ? fdate(proxima.vence) : '—', proxima ? `${proxima.label} · ${money(proxima.total)} cobrado` : '')}
+                ${kpi(`Pagado al estado en ${anio}`, money(r2(pagadoAnio)), 'según las declaraciones')}</div>`;
+        };
+        body.innerHTML = '<div data-cards></div><div data-sheet></div>';
+        kpis();
+        const pdf = key => ({ type: 'link', get: r => r.decl?.[key] ? 'Ver' : 'Adjuntar', open: r => r.decl?.[key] ? verDeclaracion(r.inicio, key) : openDeclaracion(r.inicio) });
+        Hoja.table(body.querySelector('[data-sheet]'), {
+            id: 'impuestos', label: 'Impuestos por trimestre', search: 'Buscar trimestre',
+            help: 'Impuesto cobrado a los clientes por trimestre de NY; no es ingreso de la LLC. Lo de «Cobros» se calcula solo, y lo declarado en la ST-100 se escribe aquí.',
+            locked: db.sinDeclaraciones ? 'Falta activar el registro de declaraciones ST-100 en la base de datos.' : '',
+            rows: () => rows, key: r => r.inicio, sorter: (a, b) => b.inicio.localeCompare(a.inicio), save: saveTax, after: kpis,
+            columns: [
+                { key: 'label', label: 'Trimestre', ro: true, order: r => r.inicio },
+                { key: 'vence', label: 'Fecha límite', type: 'date', ro: true },
+                { key: 'estado', label: 'Estado', type: 'select', required: true, options: ['Pendiente', 'Presentada'], tone: r => r.estado === 'Presentada' ? 'ok' : r.vence < today() ? 'old' : 'low' },
+                { key: 'total', label: 'Impuesto cobrado', type: 'money', ro: true, total: true },
+                { key: 'filed_on', label: 'Presentada el', type: 'date', today: true },
+                { key: 'tax_due', label: 'Impuesto declarado', type: 'money', total: true },
+                { key: 'amount_paid', label: 'Monto pagado', type: 'money', total: true },
+                { key: 'confirmation', label: 'Confirmación', max: 40 },
+                { key: 'avisos', label: 'Avisos', ro: true, get: r => declAlerts(r).join(' · '), tone: () => 'low' },
+                { key: 'gross_sales', label: 'Ventas brutas', type: 'money', total: true },
+                { key: 'nontaxable_sales', label: 'No gravables', type: 'money', total: true },
+                { key: 'taxable_sales', label: 'Gravables', type: 'money', total: true },
+                { key: 'return_path', label: 'PDF ST-100', ...pdf('return_path') },
+                { key: 'confirmation_path', label: 'PDF confirmación', ...pdf('confirmation_path') },
+                { key: 'cobros', label: 'Cobros', type: 'total', total: true },
+                { key: 'baseServ', label: 'Ventas servicios', type: 'money', ro: true, total: true },
+                { key: 'baseProd', label: 'Ventas productos', type: 'money', ro: true, total: true },
+                { key: 'taxServ', label: 'Impuesto servicios', type: 'money', ro: true, total: true },
+                { key: 'taxProd', label: 'Impuesto productos', type: 'money', ro: true, total: true },
+                { key: 'note', label: 'Nota', max: 500 },
+            ],
+            filters: [{ key: 'anio', label: 'Todos los años', options: [...new Set(rows.map(r => r.inicio.slice(0, 4)))].reverse(), test: (r, v) => !v || r.inicio.startsWith(v) }],
+            info: list => [`${list.length} trimestres`],
+            actions: [{ label: 'Abrir ficha', need: 'row', run: ({ row }) => openDeclaracion(row.inicio) }],
+        });
     }
 
     async function openDeclaracion(inicio) {
@@ -1396,20 +1552,76 @@
         $('acc-pa').onchange = e => { pAnio = e.target.value; render(); };
         $('acc-pm').onchange = e => { pMes = e.target.value; render(); };
     }
-    function irGastos(cat, mes) { gf.q = ''; gf.cat = cat; gf.mes = mes; gf.pag = ''; gf.est = ''; view = 'gastos'; render(); }
+    function irGastos(cat, mes) { Hoja.filter('gastos', { cat, mes }); view = 'gastos'; render(); }
 
     // ---------- Gastos fijos (monthly, created by acct_generate_recurring)
+    const FIXED_KEYS = ['description', 'vendor', 'category', 'amount', 'day_of_month', 'paid_by', 'account', 'starts_on', 'ends_on', 'active', 'note'];
+    const fixedDb = f => Object.fromEntries(FIXED_KEYS.map(key => [key, key === 'active' ? !!f.active : key === 'amount' ? Number(f.amount) : f[key] === '' ? null : f[key] ?? null]));
+    function settleFixed(prev, patch) {
+        const f = { ...prev, ...patch };
+        if ('amount' in patch && !(f.amount > 0)) throw new Error('Escribe un monto mayor que cero.');
+        if ('day_of_month' in patch && !(f.day_of_month >= 1 && f.day_of_month <= 31)) throw new Error('El día debe estar entre 1 y 31.');
+        if (f.ends_on && f.starts_on && f.ends_on < f.starts_on) throw new Error('«Hasta» no puede ser antes de «Desde».');
+        const owner = 'account' in patch && !('paid_by' in patch) && findAccount(f.account)?.default_payer;
+        if (FIXED_PAYERS.includes(owner)) f.paid_by = owner;
+        return f;
+    }
+    // Months that already passed since "Desde" are created as expenses, as the form does.
+    const pastMonth = f => f.active && f.starts_on && f.starts_on.slice(0, 7) < today().slice(0, 7);
+    const agreePast = f => confirm(`«${f.description}» empieza el ${fdate(f.starts_on)}. Se crearán los gastos de los meses que ya pasaron y todavía no existen. ¿Seguir?`);
+    async function createDue() {
+        const { data: n, error } = await _supabase.rpc('acct_generate_recurring');
+        if (error) { toast('Guardado. No se pudieron crear los meses: ' + error.message); return 0; }
+        if (n > 0) {
+            const { data } = await _supabase.from('acct_expenses').select('*').is('deleted_at', null).order('spent_on', { ascending: false }).limit(5000);
+            if (data) db.gastos = data.map(mapExpense);
+            toast(`Se crearon ${n} gastos en Gastos.`);
+        }
+        return n || 0;
+    }
     function viewFijos(body) {
-        const list = db.fijos;
-        const mensual = list.filter(f => f.active).reduce((s, f) => s + Number(f.amount), 0);
-        body.innerHTML = `<div class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm">Cada gasto fijo se crea solo cada mes el día indicado, como pendiente si lo paga un socio. Si un mes fue distinto, corrige ese gasto en Gastos.<br><b>${money(mensual)}</b> al mes en gastos fijos activos.</p>
-            <button class="abtn rose" onclick="Acc.openFijo()">+ Gasto fijo</button></div>
-          <div class="grid md:grid-cols-2 gap-3">${list.length ? list.map(f => `<div class="gcard" onclick="Acc.openFijo('${f.id}')">
-              <div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><p class="font-medium">${esc(f.description)}</p><p class="font-semibold whitespace-nowrap">${money(Number(f.amount))}</p></div>
-              <p class="text-[12px] opacity-60">Día ${f.day_of_month} de cada mes · ${esc(f.category)}${f.vendor ? ' · ' + esc(f.vendor) : ''}</p>
-              <div class="flex flex-wrap gap-1 mt-1"><span class="badge b-llc">${esc(f.paid_by)}</span>${f.active ? '<span class="badge b-ok">Activo</span>' : '<span class="badge b-pend">Pausado</span>'}<span class="text-[11px] opacity-60">desde ${fdate(f.starts_on)}${f.ends_on ? ' hasta ' + fdate(f.ends_on) : ''}</span></div></div></div>`).join('')
-            : '<p class="text-sm opacity-60">Todavía no hay gastos fijos. Agrega la renta, Claude, el teléfono, el seguro…</p>'}</div>`;
+        Hoja.table(body, {
+            id: 'fijos', label: 'Gastos fijos', search: 'Buscar gasto fijo', newLabel: 'Gasto fijo', newText: 'Escribe un gasto fijo…',
+            help: 'Cada gasto fijo se crea solo en Gastos el día indicado. Si un mes fue distinto, corrígelo en Gastos.',
+            rows: () => db.fijos, key: f => f.id, sorter: (a, b) => b.active - a.active || String(a.description).localeCompare(String(b.description), 'es'), settle: settleFixed,
+            blank: () => ({ description: '', amount: null, day_of_month: null, category: '', vendor: '', paid_by: 'LLC', account: '', starts_on: today(), ends_on: null, active: true, note: '' }),
+            save: async (f, patch) => {
+                const next = settleFixed(f, patch), dates = ['starts_on', 'ends_on', 'day_of_month', 'active'].some(key => key in patch);
+                if (dates && pastMonth(next) && ('starts_on' in patch || patch.active) && !agreePast(next)) return null;
+                const back = await putRow('acct_recurring', f.id, fixedDb(next), f, x => x, fixedDb(f));
+                if (dates) await createDue();
+                return back;
+            },
+            create: async f => {
+                if (pastMonth(f) && !agreePast(f)) throw new Error('Cambia la fecha «Desde» para guardar la fila.');
+                const { data, error } = await _supabase.from('acct_recurring').insert({ ...fixedDb(f), created_by: await userId() }).select('*').single();
+                if (error) throw new Error(error.message);
+                db.fijos.push(data);
+                const n = await createDue();
+                // Once it has created expenses it is paused, never erased.
+                return { row: data, undo: async () => {
+                    const { error } = n ? await _supabase.from('acct_recurring').update({ active: false }).eq('id', data.id) : await _supabase.from('acct_recurring').delete().eq('id', data.id);
+                    if (error) throw new Error(error.message);
+                    if (n) data.active = false; else db.fijos = db.fijos.filter(x => x !== data);
+                } };
+            },
+            counts: f => f.active, rowClass: f => f.active ? '' : 'off',
+            columns: [
+                { key: 'description', label: 'Gasto fijo', required: true },
+                { key: 'amount', label: 'Monto al mes', type: 'money', required: true, total: true },
+                { key: 'day_of_month', label: 'Día', type: 'int', required: true },
+                { key: 'category', label: 'Categoría', type: 'select', required: true, options: () => db.categorias.filter(c => ['Gasto operativo', 'Costo de ventas'].includes(c.kind)).map(c => c.name) },
+                { key: 'vendor', label: 'Proveedor', list: () => db.gastos.map(g => g.proveedor) },
+                { key: 'account', label: 'Cuenta o tarjeta', type: 'select', options: accountNames },
+                { key: 'paid_by', label: 'Lo paga', type: 'select', required: true, options: FIXED_PAYERS.map(p => ({ v: p, t: payerLabel(p) })) },
+                { key: 'active', label: 'Activo', type: 'bool', tone: f => f.active ? 'ok' : 'low' },
+                { key: 'starts_on', label: 'Desde', type: 'date', today: true, required: true },
+                { key: 'ends_on', label: 'Hasta', type: 'date', today: true },
+                { key: 'note', label: 'Nota' },
+            ],
+            info: list => [`${list.filter(f => f.active).length} activos`, `${money(list.filter(f => f.active).reduce((s, f) => s + Number(f.amount), 0))} al mes`],
+            actions: [{ label: 'Abrir ficha', need: 'row', run: ({ row }) => openFijo(row.id) }],
+        });
     }
     function openFijo(id) {
         let dlg = $('acc-df');
@@ -1572,6 +1784,6 @@
         openIphone();
     }
 
-    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, masGastos, toggleFiltros, clearSel, sortBy, toggleSel, selAll, bulkSet, openGasto, delGasto, verRecibo, openMov, openContribution, openFund, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
+    window.Acc = { open, refresh, refreshIfOpen: () => db && refresh(), irGastos, openFijo, cierreMes, openSheets, openIphone, crearCodigo, revocarCodigo, sortBy, openGasto, delGasto, verRecibo, openMov, openContribution, openFund, delMov, verEstado, imprimir, editBookIncome, openOtherIncome,
         guardarConciliacion, irACobros, depAporte, exportContadora, exportFormatoSheet, deleteBookIncome, manageAccounts, openDeclaracion, verDeclaracion };
 })();

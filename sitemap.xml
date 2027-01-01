@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://piel-spa.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://piel-spa.com/agendar.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://piel-spa.com/links/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://piel-spa.com/privacidad.html</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://piel-spa.com/</loc><xhtml:link rel="alternate" hreflang="en" href="https://piel-spa.com/"/><xhtml:link rel="alternate" hreflang="es" href="https://piel-spa.com/es/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://piel-spa.com/"/></url>
+  <url><loc>https://piel-spa.com/es/</loc><xhtml:link rel="alternate" hreflang="en" href="https://piel-spa.com/"/><xhtml:link rel="alternate" hreflang="es" href="https://piel-spa.com/es/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://piel-spa.com/"/></url>
+  <url><loc>https://piel-spa.com/es/limpieza-facial/</loc></url>
+  <url><loc>https://piel-spa.com/es/botox/</loc></url>
+  <url><loc>https://piel-spa.com/es/manchas-y-melasma/</loc></url>
+  <url><loc>https://piel-spa.com/es/rellenos-faciales/</loc></url>
+  <url><loc>https://piel-spa.com/es/acne/</loc></url>
+  <url><loc>https://piel-spa.com/es/bioestimuladores/</loc></url>
+  <url><loc>https://piel-spa.com/es/peelings/</loc></url>
+  <url><loc>https://piel-spa.com/es/microagujas/</loc></url>
+  <url><loc>https://piel-spa.com/es/endolifting/</loc></url>
+  <url><loc>https://piel-spa.com/es/drenaje-linfatico-facial/</loc></url>
+  <url><loc>https://piel-spa.com/es/depilacion-laser/</loc></url>
+  <url><loc>https://piel-spa.com/agendar.html</loc></url>
+  <url><loc>https://piel-spa.com/links/</loc></url>
+  <url><loc>https://piel-spa.com/privacidad.html</loc></url>
 </urlset>

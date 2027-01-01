@@ -215,8 +215,23 @@ const TEMPLATE_BUTTONS: Record<string, Record<string, ButtonAction>> = {
   recomendaciones_tratamiento: { "ver recomendaciones": "accept" },
   seguimiento_tratamiento: { "todo bien": "fine", "tengo una pregunta": "question" },
   seguimiento_bienestar: { "estoy bien": "fine", "me siento mal": "unwell", "dolor, pero tolerable": "pain", "tengo una pregunta": "question" },
+  seguimiento_buenos_dias: { "estoy bien": "fine", "me siento mal": "unwell", "dolor, pero tolerable": "pain", "tengo una pregunta": "question" },
+  seguimiento_buenos_dias_foto: { "estoy bien": "fine", "me siento mal": "unwell", "dolor, pero tolerable": "pain", "tengo una pregunta": "question" },
   recordatorio_retoque: { "coordinar mi cita": "book" },
 };
+
+// The latest follow-up of this chat's patient asked for a photo ("Pedir foto" in
+// the encounter) and none has arrived since.
+async function photoStillWanted(db: SupabaseClient, conversationId: string): Promise<boolean> {
+  const { data: conv } = await db.from("wa_conversations").select("patient_id").eq("id", conversationId).maybeSingle();
+  if (!conv?.patient_id) return false;
+  const { data: check } = await db.from("wellbeing_checks").select("request_photo, sent_at")
+    .eq("patient_id", conv.patient_id).eq("status", "sent").order("sent_at", { ascending: false }).limit(1).maybeSingle();
+  if (!check?.request_photo) return false;
+  const { data: photo } = await db.from("wa_messages").select("id")
+    .eq("conversation_id", conversationId).eq("direction", "in").eq("media_type", "image").gte("created_at", check.sent_at).limit(1);
+  return !photo?.length;
+}
 
 // Returns "done" when nothing is left for staff, "staff" when someone should
 // follow up (reschedule, cancellation), null when it isn't one of our buttons.
@@ -274,6 +289,11 @@ async function handleTemplateButton(db: SupabaseClient, conversationId: string, 
   } else {
     reply = "Perfecto. Cuando quieras reagendar, escríbenos por aquí. 💕";
     outcome = "done";
+  }
+
+  // "Me siento mal" already asks for a photo.
+  if ((action === "fine" || action === "pain" || action === "question") && await photoStillWanted(db, conversationId)) {
+    reply += "\n\n📷 Si puedes, envíanos por aquí una foto de tu rostro de frente, con flash o con buena luz, para ver cómo vas.";
   }
 
   if (reply) {

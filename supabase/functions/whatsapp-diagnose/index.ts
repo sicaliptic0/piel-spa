@@ -94,7 +94,8 @@ Deno.serve(async (req) => {
   const templatesAction = url.searchParams.get("templates");
   if (waba && (templatesAction === "create" || templatesAction === "list")) {
     // What the senders see for the templates they wait for.
-    out.approved_check = { bienestar: await templateApproved("seguimiento_bienestar"), semana: await templateApproved("recordatorio_cita_semana") };
+    out.approved_check = { bienestar: await templateApproved("seguimiento_bienestar"), semana: await templateApproved("recordatorio_cita_semana"),
+      buenos_dias: await templateApproved("seguimiento_buenos_dias", true), buenos_dias_foto: await templateApproved("seguimiento_buenos_dias_foto", true) };
     const existing = await graph(`${waba}/message_templates?fields=name,status,category,language,rejected_reason&limit=200`);
     const have = new Set((existing?.data ?? []).map((t: { name: string; language: string }) => `${t.name}|${t.language}`));
     if (templatesAction === "create") {

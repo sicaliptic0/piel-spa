@@ -78,6 +78,23 @@ export const TEMPLATES: TemplateDef[] = [
     buttons: ["Estoy bien", "Dolor, pero tolerable", "Tengo una pregunta", "Me siento mal"],
   },
   {
+    // Morning version of seguimiento_bienestar (send-wellbeing-checks, before
+    // noon). {{2}} is "de ayer" or "del 20 de diciembre".
+    name: "seguimiento_buenos_dias",
+    params: ["nombre", "cuándo"],
+    body: "¡Buenos días, {{1}}! ¿Cómo amaneciste?\n\nQueremos saber cómo te sientes hoy después de tu procedimiento {{2}} y cómo ha sido tu evolución.\n\nSi tienes alguna molestia o inquietud, no dudes en escribirnos o tocar una de las opciones. Estamos pendientes de ti.\n\nUn abrazo,\nPiel Spa",
+    example: ["María", "de ayer"],
+    buttons: ["Estoy bien", "Dolor, pero tolerable", "Tengo una pregunta", "Me siento mal"],
+  },
+  {
+    // Same, also asking for a photo ("Pedir foto" in the encounter).
+    name: "seguimiento_buenos_dias_foto",
+    params: ["nombre", "cuándo"],
+    body: "¡Buenos días, {{1}}! ¿Cómo amaneciste?\n\nQueremos saber cómo te sientes hoy después de tu procedimiento {{2}} y cómo ha sido tu evolución.\n\nSi puedes, envíanos también una foto de tu rostro de frente, con flash o con buena luz, para ver cómo vas.\n\nSi tienes alguna molestia o inquietud, no dudes en escribirnos o tocar una de las opciones. Estamos pendientes de ti.\n\nUn abrazo,\nPiel Spa",
+    example: ["María", "de ayer"],
+    buttons: ["Estoy bien", "Dolor, pero tolerable", "Tengo una pregunta", "Me siento mal"],
+  },
+  {
     name: "mensaje_tratamiento",
     params: ["nombre", "tratamiento", "fecha"],
     body: "Hola {{1}}, el equipo de Piel Spa tiene información sobre tu {{2}} del {{3}}.\n\n¿Te la enviamos por aquí?",
