@@ -170,8 +170,8 @@ function syncNow() {
     writeTable('Gastos · Sistema', ['Fecha', 'Descripción', 'Proveedor', 'Categoría', 'Tipo', 'Libro', 'Monto', 'Cuenta / tarjeta', 'Titular del pago', 'Estado de liquidación', 'Fecha de liquidación', 'Origen', 'Recibo', 'Gasto fijo', 'Nota', 'Método de pago', 'Pagado desde', 'Pagado desde (liquidación)', 'Origen de fondos', 'Monto liquidado'],
       db.gastos.slice().reverse().map(g => [d(g.fecha), g.descripcion, g.proveedor || '', g.categoria, db.kind[g.categoria] || '', g.libro, g.monto, g.cuenta || '', g.pagado_por, g.estado, d(g.fecha_reembolso), g.origen, g.recibo ? 'Sí' : '', g.fijo ? 'Sí' : '', g.nota || '', g.metodo_pago || '', [g.metodo_pago, g.cuenta, g.pagado_por].filter(Boolean).join(' · '), g.reembolsado_desde || '', g.origen_fondos || '', ['Reembolsado', 'Deuda pagada'].includes(g.estado) ? g.monto : g.monto_reembolsado ?? '']),
       { money: [7, 20], dates: [1, 11], redWhen: { col: 10, value: 'Pendiente' } }, stamp);
-    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'ID cobro', 'Total original', 'Ajuste de cobro', 'Propina', 'ID cobro conjunto'],
-      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.cobro_id || '', i.total_original ?? '', i.ajuste, i.propina, i.cobro_conjunto || '']),
+    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'ID cobro', 'Total original', 'Ajuste de cobro', 'Propina', 'ID cobro conjunto', 'Cuenta'],
+      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.cobro_id || '', i.total_original ?? '', i.ajuste, i.propina, i.cobro_conjunto || '', i.cuenta || '']),
       { money: [6, 7, 8, 9, 10, 15, 16, 17], dates: [1] }, stamp);
     writeServiceDetails(db.ingresos, stamp);
     writeTable('Socios · Sistema', ['Fecha', 'Socio', 'Tipo', 'Monto', 'Concepto', 'Confirmado', 'Nota', 'Destino', 'Monto destinado', 'Detalle'],
@@ -306,7 +306,7 @@ function saveMonthPdf(mes) {
     .forEach(g => out.push([`${String(g.fecha).slice(8, 10)} · ${g.categoria} · ${g.descripcion} (${g.pagado_por})`, g.monto]));
   out.push(['', ''], ['Ingresos del mes', '']);
   db.ingresos.filter(i => !i.anulado && ym(i.fecha) === mes)
-    .forEach(i => out.push([`${String(i.fecha).slice(8, 10)} · ${i.cliente} · ${i.servicio || ''} (${i.metodo || ''})${i.libro === 'LLC' ? '' : ' · NJ fuera'}`, i.monto == null ? '' : i.monto]));
+    .forEach(i => out.push([`${String(i.fecha).slice(8, 10)} · ${i.cliente} · ${i.servicio || ''} (${[i.metodo, i.cuenta].filter(Boolean).join(' · ')})${i.libro === 'LLC' ? '' : ' · NJ fuera'}`, i.monto == null ? '' : i.monto]));
   out.push(['', ''], ['Firma Freddy: ____________________', ''], ['Firma Samuel: ____________________', '']);
   sh.getRange(1, 1, out.length, 2).setValues(out);
   sh.getRange(1, 2, out.length, 1).setNumberFormat(MONEY);
