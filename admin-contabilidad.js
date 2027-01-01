@@ -1689,7 +1689,7 @@
         if (!dlg) { document.body.insertAdjacentHTML('beforeend', `<dialog id="acc-ds" class="acc" style="width:min(640px,calc(100vw - 32px))"><div class="p-6 space-y-4 max-h-[85vh] overflow-y-auto" id="acc-ds-body"></div></dialog>`); dlg = $('acc-ds'); }
         const site = location.origin.includes('localhost') ? 'https://piel-spa.com' : location.origin;
         $('acc-ds-body').innerHTML = `<div class="flex items-start justify-between gap-3"><h3 class="text-3xl italic">Google Sheets</h3><button class="text-2xl opacity-40 hover:opacity-100 leading-none" onclick="this.closest('dialog').close()" aria-label="Cerrar">&times;</button></div>
-          <p class="text-sm">El Sheet se actualiza solo cada 10 minutos con todo lo de Contabilidad: Panel, Gastos, Ingresos, Socios, Estado de socios y Gastos fijos. El día 1 de cada mes guarda el cierre del mes anterior en PDF en tu Google Drive.</p>
+          <p class="text-sm">El Sheet se actualiza solo cada 10 minutos con todo lo de Contabilidad y de Productos y servicios, en 9 pestañas: Panel, Ingresos, Gastos, Socios, Impuestos, Inventario, Compras, Servicios y Ajustes. El día 1 de cada mes guarda el cierre del mes anterior en PDF en tu Google Drive.</p>
           <ol class="list-decimal pl-5 text-sm space-y-2">
             <li>Con la cuenta <b>pielspanyc@gmail.com</b>, abre <a class="underline text-[#B76E88]" href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> y llámalo <b>Libro Contable PIEL SPA</b> (uno solo para todos los años; la primera carga llena las pestañas).</li>
             <li>Menú <b>Extensiones → Apps Script</b>. Borra lo que haya y pega el código de <a class="underline text-[#B76E88]" href="${esc(site)}/tools/contabilidad-sheets-sync.gs" target="_blank" rel="noopener">${esc(site)}/tools/contabilidad-sheets-sync.gs</a>. Guarda.</li>
@@ -1699,7 +1699,7 @@
             <li>Menú → <b>Activar actualización automática</b> y acepta los permisos de Google.</li>
             <li>Menú → <b>Actualizar ahora</b> para la primera carga.</li>
           </ol>
-          <p class="text-[12px] opacity-70">Las pestañas que escribe el sistema terminan en "· Sistema" y se reescriben cada vez: no escribas en ellas. Tus otras pestañas no se tocan. La clave solo sirve para leer la contabilidad; no la compartas.</p>`;
+          <p class="text-[12px] opacity-70">Las pestañas que escribe el sistema terminan en "· Sistema" y se reescriben cada vez: no escribas en ellas. Tus otras pestañas no se tocan. La clave solo sirve para leer la contabilidad, los productos y los servicios; no la compartas.</p>`;
         if (!dlg.open) dlg.showModal();
     }
 

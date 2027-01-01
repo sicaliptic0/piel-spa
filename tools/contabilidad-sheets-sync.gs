@@ -5,11 +5,14 @@
  * "Piel Spa · Contabilidad" menu: Configurar clave (from the admin: Contabilidad →
  * Google Sheets), Activar actualización automática, Actualizar ahora.
  *
- * Every 10 minutes it rewrites these tabs from Supabase (read-only key, RPC
- * accounting_export): Panel <año> · Sistema (one per year), Gastos · Sistema, Ingresos · Sistema,
- * Socios · Sistema, Estado socios · Sistema, Gastos fijos · Sistema.
- * Tabs without "· Sistema" are never touched. One file serves every year: a new
- * year just adds its own Panel tab; the other tabs list all years (filter by Fecha).
+ * Every 10 minutes it brings all of Contabilidad and Productos y servicios from Supabase (read-only key):
+ *   accounting_export: Panel (every year, newest first, with the partners' balances).
+ *   sheets_tables_export: Ingresos, Gastos, Socios, Impuestos, Inventario, Compras, Servicios, Ajustes. The database
+ *   decides their columns, so a new column or tab there does not need this script pasted again.
+ * All tab names end in "· Sistema". A tab is only rewritten when its data changed (and once a day);
+ * "Actualizar ahora" rewrites them all.
+ * Tabs without "· Sistema" are never touched. One file serves every year (filter by Fecha).
+ * The tabs of earlier versions listed in RETIRED are deleted: their data now lives in the tabs above.
  * On the 1st of each month it saves the previous month's close as a PDF in the
  * Drive folder "Piel Spa · Cierres mensuales".
  *
@@ -26,6 +29,8 @@ const SOCIOS = ['Freddy', 'Samuel'];
 const METODOS = { cash: 'Efectivo', transfer: 'Transferencia', zelle: 'Zelle', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', cherry: 'Cherry', check: 'Cheque', other: 'Otro' };
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MONEY = '$#,##0.00;($#,##0.00);"-"';
+const PANEL = 'Panel · Sistema';
+const RETIRED = /^(Panel( \d{4})?|Detalle servicios|Estado socios|Gastos fijos|Cierre) · Sistema$/;
 const GRUPOS = [['Costo de ventas', 'Costos variables (insumos y productos)'], ['Gasto operativo', 'Gastos fijos y operativos'],
   ['Activo', 'Equipo (activos)'], ['No deducible', 'No deducible'], ['No es gasto', 'No es gasto (depósitos)'], ['Revisar', 'Por revisar']];
 
@@ -61,17 +66,18 @@ function removeTriggers(silent) {
 }
 
 // ---------- data
-function fetchData() {
+function callRpc(name) {
   const key = PropertiesService.getScriptProperties().getProperty(KEY_PROPERTY);
   if (!key) throw new Error('Falta la clave. Menú Piel Spa · Contabilidad → Configurar clave.');
-  const res = UrlFetchApp.fetch(`${SUPABASE_URL}/rest/v1/rpc/accounting_export`, {
+  const res = UrlFetchApp.fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     payload: JSON.stringify({ p_token: key }),
   });
   if (res.getResponseCode() !== 200) throw new Error('Supabase respondió ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
-  return prepare(JSON.parse(res.getContentText()));
+  return JSON.parse(res.getContentText());
 }
+function fetchData() { return prepare(callRpc('accounting_export')); }
 function prepare(raw) {
   const s = raw.settings || {};
   const db = {
@@ -161,31 +167,19 @@ function panelRows(db, ms, allMonths) {
 }
 
 // ---------- writing
-function syncNow() {
+// The 10-minute trigger passes an event; the menu does not, and then every tab is rewritten.
+function syncNow(event) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
   try {
-    const db = fetchData(), ms = months(db), stamp = Utilities.formatDate(new Date(), TIME_ZONE, 'yyyy-MM-dd HH:mm');
+    rewriteAll = !(event && event.triggerUid);
+    const db = fetchData(), tables = callRpc('sheets_tables_export'), ms = months(db), stamp = Utilities.formatDate(new Date(), TIME_ZONE, 'yyyy-MM-dd HH:mm');
     writePanel(db, ms, stamp);
-    writeTable('Gastos · Sistema', ['Fecha', 'Descripción', 'Proveedor', 'Categoría', 'Tipo', 'Libro', 'Monto', 'Cuenta / tarjeta', 'Titular del pago', 'Estado de liquidación', 'Fecha de liquidación', 'Origen', 'Recibo', 'Gasto fijo', 'Nota', 'Método de pago', 'Pagado desde', 'Pagado desde (liquidación)', 'Origen de fondos', 'Monto liquidado'],
-      db.gastos.slice().reverse().map(g => [d(g.fecha), g.descripcion, g.proveedor || '', g.categoria, db.kind[g.categoria] || '', g.libro, g.monto, g.cuenta || '', g.pagado_por, g.estado, d(g.fecha_reembolso), g.origen, g.recibo ? 'Sí' : '', g.fijo ? 'Sí' : '', g.nota || '', g.metodo_pago || '', [g.metodo_pago, g.cuenta, g.pagado_por].filter(Boolean).join(' · '), g.reembolsado_desde || '', g.origen_fondos || '', ['Reembolsado', 'Deuda pagada'].includes(g.estado) ? g.monto : g.monto_reembolsado ?? '']),
-      { money: [7, 20], dates: [1, 11], redWhen: { col: 10, value: 'Pendiente' } }, stamp);
-    writeTable('Ingresos · Sistema', ['Fecha', 'Cliente', 'Servicio', 'Categoría', 'Método', 'Venta', 'Descuento', 'Impuesto', 'Recargo', 'Total cobrado', 'Libro', 'Origen', 'Nota', 'ID cobro', 'Total original', 'Ajuste de cobro', 'Propina', 'ID cobro conjunto'],
-      db.ingresos.slice().reverse().map(i => [d(i.fecha), i.cliente, i.servicio || '', i.categoria || '', i.metodo || '', i.monto == null ? '' : i.monto, Number(i.descuento || 0), i.impuesto, i.recargo, i.total == null ? '' : i.total, i.anulado ? 'Anulado' : i.libro, i.origen, i.nota || '', i.cobro_id || '', i.total_original ?? '', i.ajuste, i.propina, i.cobro_conjunto || '']),
-      { money: [6, 7, 8, 9, 10, 15, 16, 17], dates: [1] }, stamp);
-    writeServiceDetails(db.ingresos, stamp);
-    writeTable('Socios · Sistema', ['Fecha', 'Socio', 'Tipo', 'Monto', 'Concepto', 'Confirmado', 'Nota', 'Destino', 'Monto destinado', 'Detalle'],
-      db.movimientos.slice().reverse().map(m => [d(m.fecha), m.socio, m.tipo, m.monto, m.concepto, m.confirmado ? 'Sí' : 'No', m.nota || '', m.destino || '', m.asignado ?? '', m.detalle || '']),
-      { money: [4, 9], dates: [1] }, stamp);
-    const est = [];
-    SOCIOS.forEach(s => { let cap = 0, debe = 0, pres = 0; ms.forEach(m => { const r = socioMes(db, s, m);
-      cap += r.aportes - r.retiros; debe += r.gastos - r.reembolsos; pres += r.prestamos - r.pagosPrestamo;
-      est.push([s, mesLabel(m), r2(r.aportes), r2(r.retiros), r2(cap), r2(r.gastos), r2(r.reembolsos), r2(debe), r2(pres)]); }); });
-    writeTable('Estado socios · Sistema', ['Socio', 'Mes', 'Aportes', 'Retiros', 'Capital acumulado', 'Gastos que pagó', 'Reembolsos recibidos', 'La LLC le debe', 'Saldo préstamos'],
-      est, { money: [3, 4, 5, 6, 7, 8, 9], text: [2] }, stamp);
-    writeTable('Gastos fijos · Sistema', ['Descripción', 'Proveedor', 'Categoría', 'Monto al mes', 'Día', 'Lo paga', 'Cuenta', 'Desde', 'Hasta', 'Activo'],
-      db.fijos.map(f => [f.descripcion, f.proveedor || '', f.categoria, Number(f.monto), f.dia, f.pagado_por, f.cuenta || '', d(f.desde), d(f.hasta), f.activo ? 'Sí' : 'No']),
-      { money: [4], dates: [8, 9] }, stamp);
+    tables.forEach(t => writeServerTable(t, stamp));
+    const ss = SpreadsheetApp.getActive();
+    ss.getSheets().filter(sh => RETIRED.test(sh.getName()) && sh.getName() !== PANEL).forEach(sh => ss.deleteSheet(sh));
+    if (rewriteAll) [PANEL, ...tables.map(t => `${t.name} · Sistema`)].forEach((name, k) => { ss.setActiveSheet(ss.getSheetByName(name)); ss.moveActiveSheet(k + 1); });
+    if (rewriteAll) ss.setActiveSheet(ss.getSheetByName(PANEL));
   } finally { lock.releaseLock(); }
 }
 function d(iso) { if (!iso) return ''; const [y, m, dd] = String(iso).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, dd); }
@@ -194,21 +188,39 @@ function sheetFor(name) {
   const ss = SpreadsheetApp.getActive();
   return ss.getSheetByName(name) || ss.insertSheet(name);
 }
-function writeServiceDetails(income, stamp) {
-  const details = income.slice().reverse().flatMap(i => (i.detalle_servicios || []).map(line => [
-    d(i.fecha), i.cobro_id || '', line.name || '', line.category || '', Number(line.amount), Number(line.discount || 0),
-    r2(Number(line.amount) - Number(line.discount || 0)), i.anulado ? 'Anulado' : i.libro
-  ]));
-  writeTable('Detalle servicios · Sistema', ['Fecha', 'ID cobro', 'Servicio', 'Categoría', 'Bruto', 'Descuento', 'Neto antes de impuestos', 'Libro'], details,
-    { money: [5, 6, 7], dates: [1] }, stamp);
+// A tab as the database sends it: cols = [[title, type]], rows = lists in the same order.
+function writeServerTable(t, stamp) {
+  const type = t.cols.map(c => c[1]);
+  const at = (...types) => type.map((x, k) => types.includes(x) ? k + 1 : 0).filter(Boolean);
+  const rows = t.rows.map(row => row.map((v, k) => v === null ? '' : type[k] === 'date' ? d(v) : type[k] === 'bool' ? (v ? 'Sí' : 'No') : v));
+  writeTable(`${t.name} · Sistema`, t.cols.map(c => c[0]), rows, { money: at('money'), dates: at('date'), text: at('text'),
+    redWhen: { col: t.cols.findIndex(c => c[0] === 'Estado') + 1, value: 'Pendiente' } }, stamp);
 }
-
+// True when the tab already shows exactly this. The date is part of the mark: once a day everything is rewritten,
+// which also undoes anything typed by hand in a "· Sistema" tab.
+let rewriteAll = true;
+function unchanged(name, content, stamp) {
+  const mark = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, stamp.slice(0, 10) + JSON.stringify(content), Utilities.Charset.UTF_8));
+  const same = !rewriteAll && SpreadsheetApp.getActive().getSheetByName(name) && PropertiesService.getScriptProperties().getProperty('tab ' + name) === mark;
+  return { same, done: () => PropertiesService.getScriptProperties().setProperty('tab ' + name, mark) };
+}
+function fitRows(sh, needed) {
+  if (sh.getMaxRows() < needed) sh.insertRowsAfter(sh.getMaxRows(), needed - sh.getMaxRows());
+}
 function writeTable(name, header, rows, fmt, stamp) {
+  // A text that starts with "=" would run as a formula; a space keeps it as text.
+  rows = rows.map(row => row.map(v => typeof v === 'string' && v.startsWith('=') ? ' ' + v : v));
+  const title = `Actualizado ${stamp} desde el admin. No escribas aquí: esta pestaña se reescribe sola.`;
+  const mark = unchanged(name, [header, rows, fmt], stamp);
   const sh = sheetFor(name);
+  if (mark.same) { sh.getRange(1, 1).setValue(title); return; }
   sh.clear();
-  sh.getRange(1, 1).setValue(`Actualizado ${stamp} desde el admin. No escribas aquí: esta pestaña se reescribe sola.`).setFontStyle('italic').setFontColor('#8A7F8F');
+  fitRows(sh, rows.length + 2);
+  sh.getRange(1, 1).setValue(title).setFontStyle('italic').setFontColor('#8A7F8F');
   sh.getRange(2, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#2A2330').setFontColor('#FFFFFF');
   if (rows.length) {
+    // Text columns first become plain text: codes keep their zeros and a lot like "12-3" is not read as a date.
+    (fmt.text || []).forEach(c => sh.getRange(3, c, rows.length, 1).setNumberFormat('@'));
     sh.getRange(3, 1, rows.length, header.length).setValues(rows);
     (fmt.money || []).forEach(c => sh.getRange(3, c, rows.length, 1).setNumberFormat(MONEY));
     (fmt.dates || []).forEach(c => sh.getRange(3, c, rows.length, 1).setNumberFormat('yyyy-mm-dd'));
@@ -218,12 +230,13 @@ function writeTable(name, header, rows, fmt, stamp) {
   sh.getRange(2, 1, Math.max(rows.length, 1) + 1, header.length).createFilter();
   // Only the "Pendiente" cell of the reimbursement status turns red (a rule, so it follows the filter and sorting).
   sh.clearConditionalFormatRules();
-  if (fmt.redWhen && rows.length) {
+  if (fmt.redWhen && fmt.redWhen.col && rows.length) {
     sh.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule()
       .whenTextEqualTo(fmt.redWhen.value).setBackground('#F8D4D4').setFontColor('#7A1F1F')
       .setRanges([sh.getRange(3, fmt.redWhen.col, rows.length, 1)]).build()]);
   }
   fitColumns(sh, header, rows, fmt);
+  mark.done();
 }
 
 // Column widths from the content: short columns fit, long text gets a capped width and wraps,
@@ -250,34 +263,52 @@ function fitColumns(sh, header, rows, fmt) {
   if (rows.length) sh.getRange(3, 1, rows.length, header.length).setVerticalAlignment('top');
   sh.getRange(1, 1).setWrap(false);   // the "Actualizado…" line runs across; it does not widen column A
 }
-function writePanel(db, ms, stamp) {
-  const ss = SpreadsheetApp.getActive(), old = ss.getSheetByName('Panel · Sistema');   // first version had one tab
-  if (old) ss.deleteSheet(old);
-  [...new Set(ms.map(m => m.slice(0, 4)))].forEach(year => writePanelYear(db, ms, year, stamp));
-}
-function writePanelYear(db, ms, year, stamp) {
-  const cols = ms.filter(m => m.startsWith(year));
-  const rows = panelRows(db, cols, ms);
-  const sh = sheetFor(`Panel ${year} · Sistema`);
-  sh.clear();
-  const width = cols.length + 2;
-  sh.getRange(1, 1).setValue(`Panel ${year} · actualizado ${stamp}. No escribas aquí: esta pestaña se reescribe sola.`).setFontStyle('italic').setFontColor('#8A7F8F');
-  sh.getRange(2, 1, 1, width).setValues([['Concepto', ...cols.map(mesLabel), 'Total']]).setFontWeight('bold').setBackground('#2A2330').setFontColor('#FFFFFF');
-  const data = rows.map(r => r.t === 'h' || r.t === 'sub' ? [r.label, ...cols.map(() => ''), '']
-    : [r.label, ...cols.map(m => r.v[m]), r.acum ? r.v[cols[cols.length - 1]] : r2(cols.reduce((s, m) => s + r.v[m], 0))]);
-  sh.getRange(3, 1, data.length, width).setValues(data);
-  sh.getRange(3, 2, data.length, width - 1).setNumberFormat(MONEY);
-  rows.forEach((r, k) => {
-    const rg = sh.getRange(3 + k, 1, 1, width);
-    if (r.t === 'h') rg.setFontWeight('bold').setFontColor('#B76E88').setBackground('#FFFFFF');
-    else if (r.t === 'sub') rg.setFontStyle('italic').setBackground('#FDFBFC');
-    else if (r.t === 'tot') rg.setFontWeight('bold').setBackground('#FBF0F3');
+// One tab, one block per year (newest first). Under the same rows as the admin, each partner's movements of the month.
+function partnerRows(db, cols, allMonths) {
+  const rows = [{ t: 'h', label: 'E · Movimientos de cada socio' }];
+  SOCIOS.forEach(s => {
+    const add = (label, fn, acum) => rows.push({ t: 'r', label: `${s} · ${label}`, v: Object.fromEntries(cols.map(m => [m, r2(fn(m))])), acum });
+    add('aportes', m => socioMes(db, s, m).aportes);
+    add('retiros', m => socioMes(db, s, m).retiros);
+    add('gastos que pagó', m => socioMes(db, s, m).gastos);
+    add('reembolsos recibidos', m => socioMes(db, s, m).reembolsos);
+    add('saldo de préstamos', m => socioAcumulado(db, s, m, allMonths).prestamo, true);
   });
-  sh.setFrozenRows(2); sh.setFrozenColumns(1);
+  return rows;
+}
+function writePanel(db, ms, stamp) {
+  const years = [...new Set(ms.map(m => m.slice(0, 4)))].reverse().map(year => {
+    const cols = ms.filter(m => m.startsWith(year));
+    return { year, cols, rows: [...panelRows(db, cols, ms), ...partnerRows(db, cols, ms)] };
+  });
+  const title = `Panel · actualizado ${stamp}. No escribas aquí: esta pestaña se reescribe sola.`;
+  const mark = unchanged(PANEL, years, stamp), sh = sheetFor(PANEL);
+  if (mark.same) { sh.getRange(1, 1).setValue(title); return; }
+  sh.clear();
+  fitRows(sh, years.reduce((n, y) => n + y.rows.length + 3, 1));
+  sh.getRange(1, 1).setValue(title).setFontStyle('italic').setFontColor('#8A7F8F').setWrap(false);
+  let top = 2;
+  years.forEach(({ year, cols, rows }) => {
+    const width = cols.length + 2;
+    sh.getRange(top, 1, 1, width).setValues([[`Año ${year}`, ...cols.map(m => MESES[Number(m.slice(5)) - 1]), `Total ${year}`]]).setFontWeight('bold').setBackground('#2A2330').setFontColor('#FFFFFF');
+    const data = rows.map(r => r.t === 'h' || r.t === 'sub' ? [r.label, ...cols.map(() => ''), '']
+      : [r.label, ...cols.map(m => r.v[m]), r.acum ? r.v[cols[cols.length - 1]] : r2(cols.reduce((s, m) => s + r.v[m], 0))]);
+    sh.getRange(top + 1, 1, data.length, width).setValues(data);
+    sh.getRange(top + 1, 2, data.length, width - 1).setNumberFormat(MONEY);
+    sh.getRange(top + 1, 1, data.length, 1).setWrap(true).setVerticalAlignment('top');
+    rows.forEach((r, k) => {
+      if (r.t === 'r') return;
+      const rg = sh.getRange(top + 1 + k, 1, 1, width);
+      if (r.t === 'h') rg.setFontWeight('bold').setFontColor('#B76E88').setBackground('#FFFFFF');
+      else if (r.t === 'sub') rg.setFontStyle('italic').setBackground('#FDFBFC');
+      else rg.setFontWeight('bold').setBackground('#FBF0F3');
+    });
+    top += data.length + 3;   // header + two empty rows before the next year
+  });
+  sh.setFrozenRows(0); sh.setFrozenColumns(1);
   sh.setColumnWidth(1, 250);
-  sh.getRange(3, 1, data.length, 1).setWrap(true).setVerticalAlignment('top');
-  for (let c = 2; c <= width; c++) sh.setColumnWidth(c, 92);
-  sh.getRange(1, 1).setWrap(false);
+  for (let c = 2; c <= 14; c++) sh.setColumnWidth(c, 92);
+  mark.done();
 }
 
 // ---------- monthly close as PDF in Drive
@@ -323,5 +354,6 @@ function saveMonthPdf(mes) {
   const old = folder.getFilesByName(pdf.getName());
   while (old.hasNext()) old.next().setTrashed(true);   // one PDF per month: the newest replaces the old one
   folder.createFile(pdf);
+  ss.deleteSheet(sh);   // only needed to make the PDF
   ss.toast(`PDF guardado en Drive: ${PDF_FOLDER} / ${pdf.getName()}`, 'Piel Spa', 8);
 }
